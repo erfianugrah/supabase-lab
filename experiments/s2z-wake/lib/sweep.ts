@@ -127,14 +127,21 @@ export async function sweepOps(
         if (v !== undefined && v !== null) caps[name] = String(v);
       }
     }
+    const http = r?.status ?? 0;
+    // 2xx bodies are withheld: on this surface they carry account listings
+    // (org, member and project names), claim tokens, API keys, the pgsodium
+    // root key and a login-role password, none of which the publish redactor
+    // catches by shape (2026-10-26). Error bodies carry the refusal reason,
+    // which is the reading; the size is kept for every answer.
+    const ok = http >= 200 && http < 300;
     const reading: OpReading = {
       tier: op.tier,
       verb: op.verb,
       path: op.path,
-      http: r?.status ?? 0,
+      http,
       ms,
       bytes: r?.text.length ?? 0,
-      bodyHead: (r?.text ?? "").replace(/\s+/g, " ").slice(0, 160),
+      bodyHead: ok ? "(2xx body withheld)" : (r?.text ?? "").replace(/\s+/g, " ").slice(0, 160),
     };
     if (opts.checkWake) {
       if (opts.settleS) await new Promise((res) => setTimeout(res, opts.settleS! * 1000));

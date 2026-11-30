@@ -67,7 +67,8 @@ one-row probe table. The awake baseline on the free-plan ladder project was
 ## Status - CLOSED 2026-09-23, Z01 run 2026-10-13
 
 Pause-path wake matrix, reads: DONE (Z01, 2026-10-13), 52 GETs, zero wakers.
-Pause-path wake matrix, writes: Z02 is built and has never run.
+Pause-path wake matrix, writes: not measured. Z02 first ran 2026-10-26 on a
+free-plan org and its pause was refused both times (RUNLOG 2026-10-26).
 Auto-pause: DONE - two free-plan projects auto-paused within 13 days and lost
 their public DNS record (NXDOMAIN).
 Scale-to-zero (hibernation) path: UNREACHABLE on any account available here,
@@ -107,8 +108,8 @@ Read the scope carefully: this is the manual-pause path. Whether the same holds
 in the scale-to-zero state is NOT answered here - that is a different mechanism
 and this experiment never reached it.
 
-Scope: GETs only. The 91 project-scoped write operations are untested (Z02 has
-never run), and `POST /restore` wakes a project by definition.
+Scope: GETs only. The 91 project-scoped write operations are untested (Z02 ran
+once, 2026-10-26, and its pause was refused), and `POST /restore` wakes a project by definition.
 
 ### Four reads answer 200 with an empty body while parked
 

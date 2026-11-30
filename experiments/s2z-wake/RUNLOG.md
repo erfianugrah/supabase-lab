@@ -227,3 +227,50 @@ Expected, not run: given the same readings, the next Z01 run passes Z01e with
 four known degraders, and a fifth endpoint still fails it as new. The
 2026-10-13 FAIL stays recorded as measured; its cause was the stale expected
 list in the module.
+
+## 2026-10-26 - Z02 executed for the first time: awake pass only, the pause was refused (#45)
+
+Two module runs on a production free-plan org, local vantage, from source,
+ap-southeast-1, each creating and deleting its own project. Not the staging
+platform-plan org the 2026-09-09 throwaway script used: no staging PAT is
+available on the orchestrator this time (no staging token file, no mapped
+secret), and a free org is the pausable production plan the 2026-10-13 Z01 run
+used. Other agents ran live work from the same Mac at the same time; no timing
+here is load-bearing. Published artifact (second run): `out/2026-10-26/`.
+
+| Probe | run 1, 07:05 UTC (private evidence, not published) | run 2, 07:19 UTC (`out/2026-10-26/`) |
+|---|---|---|
+| Z02a | pass, healthy at the first status read | pass, `provision_s` 0 |
+| Z02b | 100 ops, 16 skipped, 8 ids captured | 100 ops, 16 skipped, 8 ids captured, 52 answered 2xx |
+| Z02c | `POST /pause` 400 while the project was `RESTARTING`; never `INACTIVE` in 600 s | healthy again after 31 s, then `POST /pause` 500 `"Failed to verify backup status before pausing"`; never `INACTIVE` |
+| Z02d | skip: project never parked | skip: project never parked |
+| Z02e | skip | skip |
+
+- **No wake matrix came out of either run.** The write-surface "73 exercised,
+  zero wakers" reading from 2026-09-09 is still script-only and staging-only;
+  these runs neither confirm nor contradict it.
+- Run 1 exposed a module defect: the awake pass ends with `POST /restart` (T5)
+  and the deletes, so the pause went out while the project was restarting.
+  Z02c now waits for `ACTIVE_HEALTHY` and retries a `400` pause up to 20 times
+  at 15 s; run 2 waited 31 s, so the retry path was not exercised.
+- Run 2's `500` came from a project minutes old, on its first pause attempt.
+  One reading: a fresh free project has no backup for the pause precheck to
+  find yet. That separating probe (pause the same project after its first
+  backup exists) was not run.
+- The awake pass on a free org differs from the staging platform-plan script:
+  `POST /branches`, `PATCH /config/auth`, `read-replicas/setup` and
+  `backups/schedule` answer `402`; `GET /profile` answers `403 "This endpoint
+  requires a user-scoped access token"` for the PAT used here.
+- Run 1's artifact carried 2xx response heads with org, member and project
+  names, a claim token, API key material, the pgsodium root key and a
+  login-role password. `lib/sweep.ts` now withholds every 2xx body (size kept,
+  error bodies kept), and only run 2, taken after that change, is published.
+
+Not run, carried to the next attempt:
+
+- Z02d, the wake matrix over the write surface, and Z02e, the timed restore.
+- The pause on an older free project (after its first backup), which is what
+  Z02c needs before Z02d can run.
+- Z02 on the staging platform-plan org (needs a fresh staging PAT; they expire
+  after 24 hours).
+- The terminal operations (`PVLAB_S2Z_TERMINAL=1`), never part of any run.
