@@ -87,7 +87,10 @@ facts):
   measured: nano is the create default (correcting instance-sizing I01's
   "Nano absent" reading, which measured the upgrade catalogue), pausing is
   enforced, migrations are not gated, restore points 400, the OAuth BYO
-  bridge 404. Self-provisioning modules, no OpenTofu state.
+  bridge 404 (S05 probed `POST /projects/{ref}/claim` and `/transfer`, which
+  are not documented routes, so the 404 is not a platform finding; the
+  documented claim-token route returned a token in s2z-wake).
+  Self-provisioning modules, no OpenTofu state.
 - `byo-oauth` - the Management API OAuth2 surface: authorize behaviour,
   the full token lifecycle (24 h tokens, refresh rotation, org-scoped
   grants, instant revocation), the contract-gated claim flow, and the

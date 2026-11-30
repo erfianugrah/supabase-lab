@@ -1,12 +1,15 @@
 # Tenant Cost Ledger Implementation Plan
 
-> **Status (stocktake 2026-10-13): ARCHIVED, not built.** The `tenant-ledger`
-> repo never got past its scaffold (one commit, 2490cc2) and was archived on
-> Forgejo on 2026-10-13; its board cards were closed and
-> folded into one. Unticked boxes below are unbuilt
-> work, not stale ticks. Blockers at archive time: no Gatekeeper checkout on
-> the work Mac; the M03-M07 results this plan builds on were never written to
-> RUNLOG.
+> **Status: CLOSED 2026-11-30** Archived, not built: the `tenant-ledger` repo
+> never got past its scaffold (Task 1, one commit, 2490cc2 in that repo, not
+> this one) and was archived on Forgejo on 2026-10-13, and its board cards are
+> scrapped by the owner's decision. Tasks 2-12 stay unbuilt with their boxes
+> unticked; the M03-M07 results this plan builds on are now in
+> `experiments/usage-metering/RUNLOG.md` (691f59c, section "2026-08-18 - M03
+> to M07, written up from the run artifacts"), so that earlier blocker is
+> gone. Dropped until a new issue needs this harness (owner, 2026-11-30):
+> Tasks 2-12; Tasks 11-12 would also need a Gatekeeper checkout, which the
+> work Mac still lacks. Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or implement this plan task-by-task in-session. Steps use checkbox (`- [ ]`) syntax for tracking.
 

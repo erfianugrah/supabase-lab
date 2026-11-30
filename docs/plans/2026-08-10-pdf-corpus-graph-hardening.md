@@ -1,11 +1,20 @@
 # pdf-corpus-graph: hardening, editorial reshape, and the open scale questions
 
-> **STATUS (stocktake 2026-10-13):** the checkboxes below were never ticked;
-> the 2026-08-11 banner that follows is the record (all tracks done, project
-> destroyed).
+> **Status: CLOSED 2026-11-30** All four tracks shipped 2026-08-10 and
+> 2026-08-11: A security cleanup and RLS (6ac4d1d), B1 person and org
+> extraction with the Track D probes G08-G10 (981f530), B2 cross-document
+> connection (232a894), C UI polish (90c318f); the record is
+> `experiments/pdf-corpus-graph/RUNLOG.md` (sections "Track D measured
+> findings" and "Teardown (2026-08-11)") and the project is destroyed. The
+> checkboxes below were never ticked; A2 Step 2 and A3 Step 1 are obsolete now
+> that the project is gone. Open and dropped until a new issue needs this
+> harness (owner, 2026-11-30): A1 Step 4, the deploy-on-demand warning comment
+> at the top of `runtimes/cloudflare-worker/src/index.ts` (`wrangler.jsonc`
+> still has `workers_dev: true`, so a casual deploy there recreates the open
+> fetch proxy). Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
 > **STATUS 2026-08-11: DESTROYED.** All tracks done and committed
-> (`327301c`, `883de45`), then the throwaway project was torn down
+> (`6ac4d1d`, `981f530`, `232a894`, `90c318f`), then the throwaway project was torn down
 > (`make destroy`, `supabase_project.probe` ref `<ref>`, medium,
 > ap-southeast-1) - plan: 0 add, 0 change, 1 destroy; apply complete; ref now
 > unreachable; tofu state gone. Rebuild is `make up` (~446s) whenever the demo

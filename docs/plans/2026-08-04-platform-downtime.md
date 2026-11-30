@@ -1,10 +1,19 @@
 # Platform downtime matrix - implementation plan
 
-> **STATUS (stocktake 2026-10-13): SHIPPED** 2026-08-04: sampler and
-> `ctx.endpoints` in 4771889, D01/D02 with the Makefile and RUNLOG in f11146c,
-> D03/D04 in 597be6c (bite-time fix 04771e4, 2026-08-05); D05 added
-> 2026-10-01 in 91ba409. The checkboxes below were never ticked;
-> `experiments/platform-downtime/RUNLOG.md` is the record of what ran.
+> **Status: CLOSED 2026-11-30** Shipped 2026-08-04: the sampler,
+> `ctx.endpoints` and the run diff (5897025), D01/D02 with the Makefile and
+> RUNLOG (b8bd1b3), D03/D04 (7e9e0f3), the bite-time fix (822f8ba,
+> 2026-08-05), and D05 on 2026-10-01 (d7a8539);
+> `experiments/platform-downtime/RUNLOG.md` is the record and the checkboxes
+> below were never ticked. The HTTP-tier `restProbe` and `realtimeProbe` in
+> Task 4 measured the gateway 401 and a WebSocket handshake; they are
+> superseded by the data-path probes in `harness/src/real-probes.ts` (RUNLOG
+> section "2026-10-23 - data-path re-measure"), so do not re-derive "REST and
+> Realtime never failed". Major upgrade, PITR restore and replica add/remove
+> under the sampler were deferred by this plan and are covered by
+> upgrade-integrity, restore-paths and replica-routing; anything left is
+> dropped until a new issue needs this harness (owner, 2026-11-30).
+> Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to implement this plan task-by-task.

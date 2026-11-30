@@ -528,6 +528,11 @@ tofu state gone. The Cloudflare Worker serving pggraph.erfi.dev was left up as
 a separate wrangler step, with the demo redeployed to explain the dead backend
 ("data source unavailable" error state, 6f527aa). Rebuild is `make up` (~446s).
 
+2026-11-30: the `pggraph` Worker and its custom domain were deleted (owner's
+lab cleanup, work-supabase-lab#351). Before deletion the page still loaded but
+an uncached RPC answered Cloudflare 530 / 1016 (no origin). Rebuilding the
+demo is now `make up` plus a `wrangler deploy` from `demo/`.
+
 ## Demo-readiness review (2026-08-14)
 
 A review of the demo against the editorial use case it stands for produced a

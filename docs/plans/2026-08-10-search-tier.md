@@ -1,9 +1,16 @@
 # search tier: document search + cross-document discovery
 
-> **STATUS (stocktake 2026-10-13): SHIPPED** 2026-08-11 in 83b6f8b
-> (`search_documents`, `cross_document_entities`, the UI panel); loop outcome
-> in 595ab29. The checkboxes below were never ticked;
-> `experiments/pdf-corpus-graph/RUNLOG.md` is the record.
+> **Status: CLOSED 2026-11-30** Shipped 2026-08-11 in 232a894
+> (`search_documents`, `cross_document_entities`, the UI panel); the loop
+> outcome is in ccdfcfd and `docs/plans/2026-08-10-search-tier-loop.md`, and
+> the record is the "Search tier" section of
+> `experiments/pdf-corpus-graph/RUNLOG.md`. The Task 1 red-first check was
+> superseded by the loop's `search-documents-live` sensor, and the checkboxes
+> below were never ticked. Open and dropped until a new issue needs this
+> harness (owner, 2026-11-30): the Task 2 Step 4 `demo.provenance`
+> spot-check, which was never recorded and cannot be re-run without a
+> rebuild; the e2e bridging spec covers the claim.
+> Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
 > **For agentic workers:** Steps use checkbox (`- [ ]`) syntax for tracking.
 > Built by hand (Anthropic API is usage-limited until 2026-09-01, so no loop).

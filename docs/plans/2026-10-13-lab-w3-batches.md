@@ -1,9 +1,19 @@
 # Lab W3 batches (2026-10-13) Implementation Plan
 
+> **Status: CLOSED 2026-11-30** Executed: O1 (5d54a56, runs in 9242fd9), O2
+> (25ad275), O3 (c4eaab0, run in 48189f2), O4 (cc2bbf4), the live batches B01
+> and B02, and module K10 for the first-call 502 (affe34d,
+> governed-starter-kit RUNLOG "2026-10-26 - K10"); B03-B06, B09-B12, B16 and
+> B17 ran per the board, not re-checked commit by commit. B01's teardown Step
+> 4 is answered by B02-3, and B18 (s2z-wake Z02) was scrapped after both
+> pauses were refused (256eee0). Dropped until a new issue needs this harness
+> (owner, 2026-11-30): the H1 and H2 human Dashboard and interactive-client
+> sessions, the live T22 re-run, the scoped-token run, the unfinished B07, B08
+> and B13-B15 batches and the paid P1-P3 batches; H1 and H2 stay as reference
+> procedures. Review: docs/research/2026-11-30-lab-plan-relevance.md.
+
 > **For agentic workers:** Execute this plan inline, task by task, in the current session. Steps use checkbox (`- [ ]`) syntax for tracking. Per-task subagents (subagent-driven-development) only if the user asks for them.
 
-> **STATUS 2026-10-16: IN PROGRESS - remaining work: batches B03-B18, H1, H2, P1-P3 (cards on the board; #41 board move open; B01 teardown Step 4 unverified).**
->
 > **STATUS 2026-10-13: O1-O5, B01 and B02 EXECUTED; every other batch
 > planned, not run.** Each executed task carries an "Executed" note with its
 > deviations; commits and card moves are the operator's. Covers the 41 W3 cards of

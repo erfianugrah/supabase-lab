@@ -53,7 +53,7 @@ BYO-backend bridge. On this org:
 | project_cloning | DECLARED but no Management API endpoint (404) |
 | migrations endpoint | 200, transactional rollback verified, recorded in supabase_migrations |
 | restore points | 400 (not enabled on this org) |
-| OAuth project-claim / apps / transfer | 404 / 404 / 404 (BYO bridge not enabled) |
+| OAuth project-claim / apps / transfer | 404 / 404 / 404 (S05 probed `POST /projects/{ref}/claim` and `/transfer`, which are not documented routes, so the 404 is not a platform finding; the documented claim-token route returned a token in s2z-wake) |
 | scale-to-zero / nano | **DEFAULT create tier**: SfP-path create (no `desired_instance_size`) provisions `infra_compute_size: nano` (224MB shared_buffers, vs 256MB on the paid micro default); pausable. Nano is NOT in any catalogue because it is the default, not a purchasable variant |
 | realtime ceiling / branching / functions | 10000 concurrent / unlimited / unlimited |
 | audit_logs_days / PITR / private_link / HA | 366 / off / off / off |
