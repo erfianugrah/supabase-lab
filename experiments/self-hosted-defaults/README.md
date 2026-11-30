@@ -36,7 +36,11 @@ make publish-evidence RUN=evidence/<ts>/run-<stamp>.json   # redacted copy into 
 A second stack can run beside any other on the machine:
 `make stack up probe SLOT=b GW_PORT=8200 PG_PORT=5632 TXN_PORT=6743` uses
 `work/stack-b`, compose project `sd-b`, those host ports, and no fixed
-container names (see the Makefile comment). SD11 starts from
+container names (see the Makefile comment). `make stack SLOT=...` writes
+`PG_PORT` into the slot's `.env` as `SD_PG_HOST_PORT`; the patched
+`docker-compose.yml` publishes the database on `${SD_PG_HOST_PORT:-${POSTGRES_PORT}}`,
+so without a slot (no `SD_PG_HOST_PORT`) it stays on `POSTGRES_PORT`. Set it by
+passing `PG_PORT`, not by hand. SD11 starts from
 `make stack up-pg15 SLOT=...`; SD12 from
 `make stack amd64-layer pull up SLOT=... LAYERS=amd64`, which runs the core
 services from their linux/amd64 images by digest. `make clean SLOT=...`

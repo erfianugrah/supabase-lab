@@ -22,11 +22,11 @@ gen:
 surface: gen
 	$(PVLAB) --only RP01 --out experiments/restore-paths/$(OUT)
 
-# RP02: PITR restore (pitr_7 on a Small project for roughly 30-60 minutes).
+# RP02: PITR restore (pitr_7 on a Small project, about 10 minutes per run; RUNLOG 2026-10-20).
 pitr: gen
 	$(PVLAB) --only RP02 --out experiments/restore-paths/$(OUT)
 
-# RP10: pitr_7 on a Micro project, the restart question, a second database across a PITR restore (~1 h of pitr_7).
+# RP10: pitr_7 on a Micro project, the restart question, a second database across a PITR restore (about 5 minutes per run, well under an hour of pitr_7; RUNLOG 2026-11-18).
 pitr-micro: gen
 	$(PVLAB) --only RP10 --out experiments/restore-paths/$(OUT)
 

@@ -205,9 +205,8 @@ endpoints are database access, not org membership. v2
 `x-allowed-plans: ["Enterprise"]` when read on 2026-10-07 and
 `["Team","Enterprise"]` on 2026-11-12. Not measured on an Enterprise org; on
 2026-11-12 platform-facts F08b measured a Team org past the invitation-delete
-plan check. The README's "no Management API for member roles on Pro or Team"
-now holds for Pro only; for Team the spec and F08b disagree with it, and the
-role PATCH itself is not measured.
+plan check. The README now lists the role and invitation writes for Team and
+Enterprise (v2 OpenAPI, 2026-11-13); the role PATCH itself is not measured.
 
 - [ ] Owner account has MFA enrolled (two authenticator apps, per the docs)
       before anything else in this list.

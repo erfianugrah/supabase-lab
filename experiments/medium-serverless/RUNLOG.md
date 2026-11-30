@@ -539,7 +539,14 @@ wrapper (`lib/selfprov.ts`, now with `PD_EXPERIMENT`, `PD_REGION`,
 `PD_PLAN`) to create a throwaway Medium project on the Pro org, run
 `MS02;MS07;MS07@3600` (the IPv4 add-on, a resize pair about 4 minutes after
 the create call, another pair once the project is an hour old), remove the
-IPv4 add-on and delete the project. Two projects ran side by side from the
+IPv4 add-on and delete the project. `make selfprov` takes `MS_REGION` (default
+`ap-southeast-2`) and `MS_PLAN` (default `MS02;MS07;MS07@3600`) and passes them
+on as `PD_REGION` and `PD_PLAN`; it also sets `PD_OUT`, the wrapper's evidence
+directory relative to the repo root (here
+`experiments/medium-serverless/evidence/<ts>-<region>`, one `pass<n>/` per
+pass; unset, the wrapper writes under
+`experiments/platform-downtime/evidence/selfprov-<epoch>`). It needs
+`SUPABASE_ACCESS_TOKEN` and `PVLAB_ORG_PRO` in the environment. Two projects ran side by side from the
 same vantage: project E in ap-southeast-2 (the 2026-09-30 region) and project
 F in ap-southeast-1 (platform-downtime's region). Each pass's project facts
 are in `run-<stamp>.project.json` beside the artifact in `out/2026-10-23/`.

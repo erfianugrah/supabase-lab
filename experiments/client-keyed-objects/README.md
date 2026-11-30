@@ -71,6 +71,15 @@ make unit                       # envelope layout and AEAD binding, offline
 make clean                      # stacks, key service, KEKs, fixtures, run dir
 ```
 
+`CK_MANAGED` (default: both targets, `region-a` and `region-b`) limits
+`bun scripts/ck.ts managed-up` to those managed targets. Names are separated by
+commas or spaces only when you call `scripts/ck.ts managed-up` directly (export
+`CK_MANAGED` yourself then). `make managed MANAGED=...` takes space-separated
+names (`MANAGED="region-a region-b"`): the Makefile also passes `$(MANAGED)`
+unquoted to `run-init` and `setup`, so a comma list reaches them as one target
+name. `make managed MANAGED=region-b` sets `CK_MANAGED` for you. A value that
+matches no target aborts.
+
 `CK_SLOT=b make onprem ...` uses its own run dir, key service container and
 port (8791), so a self-hosted run can proceed while a managed run holds the
 default slot. A managed run from a far region takes hours from one laptop

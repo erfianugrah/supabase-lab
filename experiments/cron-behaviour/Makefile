@@ -4,7 +4,7 @@ TS := $(shell date +%Y%m%d-%H%M%S)
 LABEL ?= a
 
 # Self-provisioning, no OpenTofu state. One process = one fresh Pro-org Micro:
-#   make run LABEL=a   CB01-CB05 on it, then CB99 deletes it (about 40 minutes)
+#   make run LABEL=a   CB01-CB05 on it, then CB99 deletes it (about 20 minutes)
 # Run two at once (LABEL=a, LABEL=b) for n=2 on separate projects.
 # Environment (never argv):
 #   SUPABASE_ACCESS_TOKEN     Management API token

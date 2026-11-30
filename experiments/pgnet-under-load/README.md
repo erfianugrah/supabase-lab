@@ -45,5 +45,9 @@ make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 `PVLAB_NL_ARM_S` (default 600) and `PVLAB_NL_MECH_S` (default 180) set the
 NL03 arm length and the NL04 retry and pgmq deadline (raw is fixed at 90 s).
 `PVLAB_NL_REF_MICRO` / `PVLAB_NL_REF_LARGE` reuse a project (development
-only; NL99 leaves it, and the burners then need `PVLAB_NL_DB_PASS`). Results
-and their limits are in RUNLOG.md.
+only; NL99 leaves it, and the burners then need `PVLAB_NL_DB_PASS`).
+`PVLAB_NL_REGION` (default `ap-southeast-1`) is the region of the projects a
+run creates and of the pooler host it connects to. `PVLAB_NL_PREFIX` (default
+`pvlab-nl-`) is the name prefix of created projects and the only scope of `make
+clean`: use a prefix no other project of yours shares. Results and their limits
+are in RUNLOG.md.

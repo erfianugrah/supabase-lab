@@ -23,6 +23,19 @@ old-issuer third-party-auth bridge, many moves in parallel, and anything
 that needs a platform-plan organisation (Nano as the default size, pausing
 the source as a rollback hold).
 
+## Run it
+
+```
+SUPABASE_ACCESS_TOKEN=... PVLAB_ORG_PRO=<pro org slug> make run                 # RM01,RM02,RM99
+SUPABASE_ACCESS_TOKEN=... PVLAB_ORG_PRO=<pro org slug> make run ONLY=RM01,RM99
+make teardown                                                                  # delete every project in .run/projects.json
+```
+
+Optional environment (`lib/projects.ts`): `RM_SRC_REGION` (default
+`ap-southeast-1`) is the region of the source project and `RM_TGT_REGION`
+(default `ap-northeast-1`) the region of the target; the runs below used the
+defaults. Keep RM99 last in `ONLY`, it deletes the pair.
+
 ## Prior art (sweep 2026-11-23)
 
 | Store | Hits | What it settles |

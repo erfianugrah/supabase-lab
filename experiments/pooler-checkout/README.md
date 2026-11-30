@@ -19,6 +19,7 @@ Measured results and their limits: `RUNLOG.md`.
 | PC07 | Set `default_pool_size` 5 through the Management API: effective pool and the checkout timeout |
 | PC08 | pgjdbc + HikariCP on direct, Supavisor session, Supavisor transaction and the dedicated pooler, with pgjdbc's default server-side prepare and with `prepareThreshold=0` (plus `simple` and `extendedCacheEverything` on the transaction poolers); a Hikari pool bigger than the session pool; 40 connections against the transaction pools |
 | PC09 | Teardown and confirm the project left `GET /projects` |
+| PC10 | Does the shared Supavisor pooler keep one pool per role: `default_pool_size` 5, four roles each send 8 transaction-mode clients at once. Not in the default `ONLY` (`make probe ONLY=PC10`); 2026-11-17: 6 backends per role, 24 in total, so per role (RUNLOG.md) |
 
 `lib/lint-pooler-hosts.ts` is the lint as a CLI:
 `bun lib/lint-pooler-hosts.ts [--all-prefixes] <paths...>`, exit 1 when it
@@ -30,6 +31,10 @@ Needs bun, node, docker (toxiproxy for PC03, the pinned Temurin JDK image for
 PC08) and a Pro org. PC08 runs `drivers/java/Probe.java` in that image with
 the JDK source launcher; `lib/java.ts` downloads the four pinned jars from
 Maven Central into the ignored `drivers/java/lib/` and checks each sha256.
+`PVLAB_PC_JAVA_DIR` (default `drivers/java` under the working directory, so run
+from this directory) is the directory that holds `Probe.java` and `lib/`; it is
+mounted read-only into the container, so set it only when the process does not
+start here.
 PC08 needs the IPv4 add-on for the direct and dedicated rows from an IPv4-only
 vantage: it switches the add-on on if it is off and removes it at the end
 (`PVLAB_PC08_KEEP_IPV4=1` leaves it on); an add-on already on at start is
@@ -51,8 +56,9 @@ make sweep     # delete leftover projects named with PREFIX (default pc-checkout
 PC01 holds backends for up to 75 s per trial and PC02 waits out one 60 s
 checkout timeout, so the PC01-PC04 run is about 40 minutes; PC01 with PC05 to
 PC07 took 24 minutes on 2026-10-23. Project names start
-with `PREFIX`; set `PVLAB_PC_PREFIX` to change it, `PVLAB_PC_REGION` for the
+with `PREFIX` (`make probe PREFIX=...`; `PVLAB_PC_PREFIX` applies only when
+run.ts is called directly, the Makefile overrides it), `PVLAB_PC_REGION` for the
 region, `PVLAB_PC_SIZE` for the compute size (default `micro`).
-`PVLAB_PC_ADOPT=<json with ref and pw>` reuses an existing project and PC09
+`PVLAB_PC_ADOPT=<path to a JSON file with ref and pw>` reuses an existing project and PC09
 will not delete it. PC07 changes the project's pool size and PC06 creates and
 drops a `login` event trigger, so run them on a throwaway project only.

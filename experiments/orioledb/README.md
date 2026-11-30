@@ -12,7 +12,8 @@ Sources for the claims under test: the public beta changelog
 (https://supabase.com/blog/select-2026-scale-without-limits) and the OrioleDB
 guide (https://supabase.com/docs/guides/database/orioledb), all read
 2026-10-10. This experiment measures; it does not repeat the vendor's
-TPC-C-derived benchmark (dbarena).
+full TPC-C-derived benchmark (dbarena); OR12 runs one cell of it from outside
+the region.
 
 ## Method
 
@@ -67,7 +68,8 @@ same project) and `heap_heap` (a heap table in the heap control).
 
 ```bash
 # needs SUPABASE_ACCESS_TOKEN and PVLAB_ORG_PRO (and pgbench on PATH);
-# PVLAB_ORG_TEAM / PVLAB_ORG_FREE add OR01c / OR10
+# PVLAB_ORG_TEAM / PVLAB_ORG_FREE add those orgs to OR01c's entitlement read;
+# PVLAB_ORG_FREE also enables OR10
 cd experiments/orioledb
 make probe                                   # OR01-OR10 then OR99, about 40 minutes
 make facts                                    # newest run's measurements as markdown
@@ -95,14 +97,16 @@ OR12 knobs: `OR12_WAREHOUSES` (80), `OR12_PREP_THREADS` (12), `OR12_DISK_GB`
 transaction), `OR12_JSONL` (append each result to a file as it is produced). OR13:
 `OR13_ROWS` (10000). The direct host is IPv6-only; this machine reached it
 over a tunnel interface. `OR_RELEASE_CHANNEL` (default `preview`) is sent with
-`postgres_engine: "17-oriole"`: on 2026-10-23 the create call without it
-answered HTTP 400 (RUNLOG OR12).
+`postgres_engine: "17-oriole"` on the pair and the extra OrioleDB projects
+(`lib/pair.ts`): on 2026-10-23 the create call without it answered HTTP 400
+(RUNLOG OR12). OR10 and OR11 create their 17-oriole projects without it.
 
 Knobs: `OR_SIZES` (default `100000,1000000`), `OR_REPS` (3), `OR_TARGETS`,
 `OR_SIZE` (compute, default `small`), `OR_REGION`, `OR_PB_SCALE` / `OR_PB_CLIENTS`
 / `OR_PB_SECONDS` / `OR_PB_REPS` (20 / 12 / 30 / 2), `OR_AV_WAIT_S`,
-`OR_RT_WAIT_S`, `OR_CONV_WAIT_S`, `OR_PITR_WAIT_S`, `OR_NO_EXTRAS` (skip the three
-extra projects), `OR_HEAP_DISK_GB` (resize the heap control's disk after
+`OR_RT_WAIT_S`, `OR_CONV_WAIT_S`, `OR_PITR_WAIT_S`, `OR_NO_EXTRAS` (do not pre-start the
+three extra projects at OR01; OR06 to OR08 still create them when they run unless
+`PVLAB_PEER_SCRATCH` / `PVLAB_PEER_CONVA` / `PVLAB_PEER_CONVB` are set), `OR_HEAP_DISK_GB` (resize the heap control's disk after
 creation; the control was created with 2 GB and the OrioleDB project with 8 GB,
 and the control's 2 GB disk filled during the 1,000,000-row cases, RUNLOG OR02).
 To iterate on a module

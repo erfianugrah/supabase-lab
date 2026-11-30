@@ -39,6 +39,13 @@ PVLAB_AR_REF=<ref> PVLAB_AR05_LABEL=large PVLAB_AR05_RESIZE_TO=ci_large make run
 make clean DELETE=1                                           # delete leftovers by name prefix (pvlab-ar-)
 ```
 
+Optional environment for the self-provisioned AR05/AR06 project (`lib/ar-project.ts`):
+
+- `PVLAB_AR_REGION` - region of the project it creates (default `ap-southeast-1`); ignored when `PVLAB_AR_REF` reuses one.
+- `PVLAB_AR_SIZE` - starting `desired_instance_size` of the created project (default `small`).
+- `PVLAB_AR_PREFIX` - name prefix of created projects and the scope of `make clean` (default `pvlab-ar-`).
+- `PVLAB_AR_DELETE_REUSED` - set to any non-empty value to let AR99 delete a project reused through `PVLAB_AR_REF`; by default a reused project is left alone.
+
 Needs `make secrets-decrypt` at the repo root first. The probe targets fetch the
 anon, service_role and secret keys at run time. AR02 self-skips without an
 sb_secret_ key. Every module restores the auth config it changed and deletes the

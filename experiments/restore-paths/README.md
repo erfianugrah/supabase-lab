@@ -49,7 +49,7 @@ refs and hostnames).
 
 ## Measured
 
-See RUNLOG.md (2026-10-10, 2026-10-20, 2026-10-22/23, and RP08 and RP09 on 2026-10-23). Short form, from one vantage (an IPv4-only
+See RUNLOG.md (2026-10-10, 2026-10-20, 2026-10-22/23, RP08 and RP09 on 2026-10-23, and RP10 on 2026-11-18). Short form, from one vantage (an IPv4-only
 workstation; it had an IPv6 route for RP09), ap-southeast-1 projects:
 
 | finding | value | module |
@@ -77,6 +77,7 @@ workstation; it had an IPv6 route for RP09), ap-southeast-1 projects:
 | Logical slots across resize Small to Medium and back, read-replica create/remove, restart | all 3 slots present after every step in 3 of 3 runs (2026-10-23, S1 to S3); `confirmed_flush_lsn` after each Postgres restart equal to what the consumer had confirmed; every acked row (3421, 3767, 3143) delivered once to each consumer, 0 duplicates, 0 gaps; the replica listed no slots | RP09 |
 | Slot limits on Small and Medium | `max_replication_slots` and `max_wal_senders` 10 (the compute guide says 5); `max_slot_wal_keep_size` `2GB` on Small | RP09 |
 | Pro: `restore-point` and `undo` | `400` "This endpoint is unavailable at the moment" for GET, POST and undo, 3 of 3 projects, 2026-10-23; Enterprise not run | RP09 |
+| PITR on Micro, restart, a second database (2026-11-18) | `pitr_7` on `ci_micro` answered 200; Postgres did not restart between the PATCH and the read; a second database `rp10_extra` came back from a PITR restore with marker A only | RP10 |
 
 Not measured: restore-to-new-project, the Dashboard's physical-backup restore (so no daily-backup restore downtime),
 direct 5432 during restores, restore time at production data sizes, and any
