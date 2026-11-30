@@ -1,0 +1,20 @@
+[OB06 2026-10-23T10:35:41.968Z] P1 ready (12 s to healthy)
+[OB06 2026-10-23T10:35:46.187Z] P2 ready (11 s to healthy)
+[OB06 2026-10-23T10:35:46.187Z] H1=2026-10-23T11:00:00.000Z H2=2026-10-23T12:00:00.000Z end~2026-10-23T13:06:00.000Z
+[OB06 2026-10-23T11:03:11.018Z] P1 read at1: H0
+[OB06 2026-10-23T11:03:21.403Z] P2 read at1: H0
+[OB06 2026-10-23T11:20:48.061Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:21:16.406Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:21:46.423Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:22:17.785Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:22:46.413Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:23:16.414Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:23:49.030Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:24:16.596Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:24:46.500Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:25:17.548Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:25:46.427Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:26:16.411Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:26:49.118Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:27:16.438Z] P2 advisor: log_auth_error_rate_high
+[OB06 2026-10-23T11:27:46.447Z] P2 advisor: log_auth_error_rate_high
