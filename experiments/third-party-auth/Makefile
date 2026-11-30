@@ -5,10 +5,12 @@ REF := $(shell tofu output -raw project_ref 2>/dev/null)
 TOK := $(shell grep -E '^supabase_access_token' $(ROOT)/secrets.tfvars 2>/dev/null | cut -d'"' -f2)
 TS := $(shell date +%Y%m%d-%H%M%S)
 
-# Every module registers an in-process ES256 issuer as third-party auth, so all
-# are destructive (they deploy a JWKS function, register an issuer, and create
-# tables/users, all cleaned up in finally).
-IDS ?= TPA01,TPA02,TPA03,TPA04,TPA05,TPA06
+# Every module registers an in-process ES256 issuer (TPA07/TPA08: Ed25519) as
+# third-party auth, so all are destructive (they deploy a JWKS function,
+# register an issuer, and create tables/users, all cleaned up in finally).
+# TPA08 polls two rotation rounds of up to 10 + 10 + 15 min each; shorten with
+# TPA08_PHASE_MS / TPA08_REREG_MS / TPA08_ROUNDS for a smoke run.
+IDS ?= TPA01,TPA02,TPA03,TPA04,TPA05,TPA06,TPA07,TPA08
 
 .PHONY: init fmt validate apply probe publish-evidence destroy
 

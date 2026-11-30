@@ -66,9 +66,17 @@ export class RtSock {
     });
   }
 
+  /** True while the socket can send. `closedWhy` is set only once the close event lands. */
+  get isOpen(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN;
+  }
+
   push(topic: string, event: string, payload: unknown, joinRef?: string): string {
     const ref = String(this.seq++);
-    this.ws?.send(JSON.stringify({ topic, event, payload, ref, join_ref: joinRef ?? null }));
+    // send() on a CLOSING/CLOSED socket throws InvalidStateError ("The object
+    // is in an invalid state", TPA08 2026-10-23); a dropped push then shows up
+    // as a no_reply instead of an exception in the module.
+    if (this.isOpen) this.ws!.send(JSON.stringify({ topic, event, payload, ref, join_ref: joinRef ?? null }));
     return ref;
   }
 
