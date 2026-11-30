@@ -1,0 +1,44 @@
+# Relevance review: docs/plans/2026-08-10-search-tier.md
+
+- Plan: `docs/plans/2026-08-10-search-tier.md`
+- Reviewed: 2026-11-30, against `main` at 63c4afa
+- Open checkboxes: 20 (`grep -c '^\s*- \[ \]'` = 20)
+- Verdict counts: SHIPPED 16, SUPERSEDED 3, OBSOLETE 0, STILL OPEN 0, UNSURE 1 (total 20)
+- Recommendation: close. No remaining work needs a card. The one UNSURE item is a one-off verification whose claim is now covered by the editorial bridging work and the e2e suite, and it cannot be re-run without a rebuild.
+- Status-line verdict: true in substance, wrong in two commit ids. The banner says SHIPPED 2026-08-11 in `83b6f8b`, loop outcome in `595ab29`. Both ids resolve to commit objects in the local object store but neither is an ancestor of `main`, and neither is reachable from any ref (checked against `main`, `origin/main` and the local `refs/tmp/rewritten`), so they are unreachable objects that a gc would drop. The commits on `main` are `232a894` (feat(demo): search tier, 2026-08-11) and `ccdfcfd` (docs: search-tier loop outcome, 2026-08-11). Same subjects, same dates, same diff stat. The 2026-10-23 id remap (`33186ac`) rewrote this banner to those ids (the diff shows `834dfa5` -> `83b6f8b` and `f55d768` -> `595ab29`); the cause is not investigated here. Suggested banner fix: replace `83b6f8b` with `232a894` and `595ab29` with `ccdfcfd`.
+
+## Evidence sources used
+
+- Commit `232a894` touches `experiments/pdf-corpus-graph/{RUNLOG.md,demo/README.md,demo/db/07-search.sql,demo/src/components/Explorer.tsx,demo/src/lib/api.ts,scripts/seed.sh}`.
+- Loop plan with outcome: `docs/plans/2026-08-10-search-tier-loop.md` (sensors list, "Outcome (2026-08-11)").
+- Experiment record: `experiments/pdf-corpus-graph/RUNLOG.md` "Search tier" section (line 328 onward).
+- Later work: `demo/e2e/{bridging,search,landing}.spec.ts` (6d99957), `demo/db/08-editorial.sql` (adds `bridges_as_at`), `seed.sh` lines 128-133.
+
+## Checkbox table
+
+| line | task (short) | verdict | evidence |
+|---|---|---|---|
+| 60 | T1 S1: assert `search_documents` absent (expect 0) | SUPERSEDED | The red check was replaced by the loop's `search-documents-live` sensor, declared "expect: fail at baseline" (search-tier-loop.md, Sensors, and Go/no-go item 2: baseline must show the feature sensors red). Function now exists: `07-search.sql:22`. |
+| 64 | T1 S2: write the SQL (generated tsvector, GIN, RPC) | SHIPPED | `232a894`; `07-search.sql:15` (`search_tsv` generated column), `:17` (`documents_search_gin`), `:22` (`demo.search_documents`), `:59` (grant to anon, authenticated). Adds a `set search_path` header and a `simplify:` note for the `left(...,100000)` bound, as the plan asked. |
+| 99 | T1 S3: apply and verify by hand (rows for a term, zero rows for gibberish) | SHIPPED | `search-documents-live` sensor asserted both (search-tier-loop.md Sensors). Live proof from a browser: `demo/e2e/search.spec.ts` document search for "White Rock" returns a first row whose snippet matches `/white rock/i`. |
+| 103 | T1 S4: EXPLAIN ANALYZE, confirm GIN used, record median ms | SHIPPED | RUNLOG.md "search_documents" block: `index_size=3192 kB`, `search_documents_exec_ms=112.6` (median of 3 warm runs). Index use was proven by the repaired sensor (EXPLAIN of the `search_tsv @@ tsquery` query with `enable_seqscan=off`; search-tier-loop.md outcome item 2). RUNLOG states the planner seq-scans at 7 rows, so the literal "Bitmap Index Scan" line from the plan was not recorded at default settings. Not re-measured since the corpus grew to about 110 documents. |
+| 105 | T1 S5: anon direct read of `corpus.documents` still 42501 | SHIPPED | `232a894` message: "RLS surface unchanged (anon direct read still 42501)". `raw-tables-denied` sensor in the loop plan. `db/05-security.sql` header documents the 42501 contract and runs after 07 in `seed.sh`. |
+| 111 | T2 S1: assert `cross_document_entities` absent | SUPERSEDED | Replaced by the `cross-document-live` sensor, "expect: fail at baseline" (search-tier-loop.md Sensors). |
+| 113 | T2 S2: write `cross_document_entities` SQL | SHIPPED | `232a894`; `07-search.sql:42` (function), `:60` (grant). Later extended, not replaced: `08-editorial.sql` adds `bridges_as_at` (Explorer.tsx still calls `api.crossDocumentEntities(50)` at line 209). |
+| 137 | T2 S3: verify exactly 20 rows, each with docs array >= 2 | SHIPPED | RUNLOG.md: "20 of 1521 entities appear in 2+ documents (18 in 2, 2 in 3)"; `demo/README.md` "20 cross-document entities". The count is a 7-document-corpus fact; the corpus is now about 110 documents (RUNLOG "Editorial layer + AU corpus"), so 20 is no longer the live number. The loop sensor deliberately asserts `docs_count >= 2` only, not 20. |
+| 141 | T2 S4: spot-check one row via `demo.provenance(id,10)` returns snippets from >= 2 documents | UNSURE | Looked for a recorded provenance spot-check in RUNLOG.md, the loop plan outcome, the `232a894` message and `demo/e2e/`. Found none. Adjacent evidence only: `bridging.spec.ts` opens a row's document expander and asserts it names real slugs (`inv-minutes-`), and `cross_document_entities` builds `docs` from `demo.mentions` rows rather than from the counter, so the claim holds by construction. No live database exists to re-run it now (the project is destroyed between engagements). Treat as superseded by the e2e bridging check; no card needed. |
+| 150 | T3 S1: zod schemas and client functions | SHIPPED | `232a894`; `demo/src/lib/api.ts` `SearchResult` and `CrossDocEntity` schemas, `api.searchDocuments` (line 252) and `api.crossDocumentEntities` (line 254), parsed through `rpc(..., z.array(...))`. |
+| 153 | T3 S2: cross-document panel above entity search | SHIPPED | `Explorer.tsx:407` "Cross-document entities" Section precedes "Document search" (`:486`) and "Entity search" (`:531`). Kind badge, label, docs, mentions, OPEN button present in `232a894`; Hint tooltips on the headers. |
+| 158 | T3 S3: document search box, no raw `dangerouslySetInnerHTML` | SHIPPED | `Explorer.tsx:56-64` `Headline`: escapes `&`, `<`, `>` first, then re-opens only `<b>` and `</b>`; the file comment at line 54 states the rule. Exercised by `search.spec.ts`. |
+| 163 | T3 S4: `bun run check && bun run build` clean | SHIPPED | Loop sensors `typecheck` and `demo-builds` were green after iteration 1 (search-tier-loop.md outcome: "everything green except the then-broken search-documents-live"). Not re-run in this review. |
+| 165 | T3 S5: headless screenshots at 1500px and 760px, panel shows 20 rows | SUPERSEDED | Replaced by the Playwright e2e suite against the live deployment (`6d99957`: landing, bridging, entity, search, offline) plus the 2026-08-14 overflow measurement at 1280px (`edbda6b`, RUNLOG "Editorial UI"). No 760px check is recorded, and "20 rows" is stale since the bridging panel now reads `bridges_as_at` over about 110 documents. |
+| 171 | T4 S1: add `07-search.sql` to `seed.sh` after `04-api.sql` | SHIPPED | `scripts/seed.sh:128` (`04-api.sql`), `:129` (`t "search tier" ... 07-search.sql`), added in `232a894`. Runs under `-v ON_ERROR_STOP=1`. |
+| 173 | T4 S2: re-run `seed.sh` live to confirm idempotence | SHIPPED | Indirect evidence, no discrete record. `07-search.sql` is re-runnable by construction (`add column if not exists` line 15, `create index if not exists` line 17, `create or replace function` lines 22 and 42). The file was re-applied on the 2026-08-14 rebuilds ("first fast rebuild", "second fast rebuild, same day", `seed.sh:136-141` comment; RUNLOG "Editorial layer" loop incident re-ran `seed.sh` on a populated project). |
+| 176 | T4 S3: `wrangler deploy`, confirm live page shows the panel | SHIPPED | search-tier-loop.md outcome: "UI deployed to pggraph.erfi.dev; anon RPC path verified end-to-end". `demo/e2e/bridging.spec.ts` asserts the panel on the deployed site. |
+| 178 | T4 S4: README API table, two endpoints | SHIPPED | `demo/README.md:22-23` (both rows) and `:156` (`psql ... -f db/07-search.sql`), in `232a894`. |
+| 179 | T4 S5: RUNLOG measured `search_documents` cost | SHIPPED | `RUNLOG.md:328-345` "Search tier" section: index size, 112.6 ms median, instance size, the EXPLAIN-on-inner-query note. |
+| 180 | T4 S6: commit | SHIPPED | `232a894` (2026-08-11), plus `ccdfcfd` for the loop outcome. |
+
+## Not checkboxes, noted for completeness
+
+The plan's "Out of scope" list is prose, not checkboxes, so it is outside the 20. State today: Track B (person and org entities) shipped in `06-entities-people-orgs.sql` and `08-editorial.sql` (commit 925f390 "mark Tracks B+D done"). Semantic and hybrid search stays parked; `docs/plans/2026-08-14-pdf-corpus-graph-demo-readiness.md` H3 holds it, and `vkctl match --open` finds no card in the lab project for it (best hit is an unrelated docs-ssh card at 0.36). `ts_rank` relevance tuning: no card, no recorded finding.

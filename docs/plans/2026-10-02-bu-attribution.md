@@ -5,11 +5,20 @@ deterministic, self-service per-business-unit cost attribution inside a
 single `platform`-plan organization, and write the requirements pattern they
 implement on their own control plane.
 
+**Status: CLOSED 2026-11-30** Shipped: Tasks 1, 2 and 6, with Q1-Q8, Q10, Q11
+and Q13 answered (`experiments/bu-attribution/RUNLOG.md`, the two 2026-10-02
+sections "first runs" and "BA06 (Team org)"; commits 2f4c4fa, fbb344f). Q13
+moved after 2026-10-08: the v2 role and invitation endpoints were listed
+for Team and Enterprise on 2026-11-12, not Enterprise only
+(`experiments/bu-attribution/README.md`, 57debba). Dropped until a new issue
+needs this harness (owner, 2026-11-30): Q9 (BA04, a second org), Q10's
+optional BA05 run (a second user), Q12 (M07 on a platform-plan invoice) and
+Q14 (SP04, an org-scoped PAT created in the dashboard).
+Review: docs/research/2026-11-30-lab-plan-relevance.md.
+
 **Status (2026-10-08):** Tasks 1, 2 and 6 done; Q1-Q8, Q10, Q11 and Q13
 answered. Open: Q9 (Task 3, second org), Q12 (Task 5, invoice), Q14 (Task 5b,
 scoped token), optional BA05 run (Task 4).
-
-**Status 2026-10-16:** still open, carded: Q14, Q9, Q10 (BA05), Q12 and Q13 each have a board card.
 
 **Scope boundary:** the operator builds the attribution system. This lab
 supplies the measured platform facts the pattern rests on, and the pattern
@@ -71,7 +80,9 @@ org's project list against the map catches anything that took another path.
    on the Management API is Enterprise-only by default per the spec: v2 has
    `PATCH /v2/organizations/{slug}/members/{user_id}/roles` and
    `POST /v2/organizations/{slug}/members/invitations`, both with
-   `x-allowed-plans: ["Enterprise"]` (v2 OpenAPI, read 2026-10-07); v1 has
+   `x-allowed-plans: ["Enterprise"]` (v2 OpenAPI, read 2026-10-07; note
+   2026-11-30: the same two endpoints were listed for Team and Enterprise on
+   2026-11-12, see `experiments/bu-attribution/README.md`); v1 has
    only `GET /v1/organizations/{slug}/members`. On this `platform`-plan org
    `api.members.roles` reads false (BA01a), so the provisioning service
    cannot grant roles. An org admin assigns them in the dashboard: a
@@ -103,7 +114,7 @@ org's project list against the map catches anything that took another path.
 | Q10 | Which roles can create projects; does a project-scoped member see other units' projects; do org-wide roles cover future projects | Public docs (Access Control guide): Owner and Administrator create projects, Developer and Read-only cannot; a project-scoped member cannot view, access or see other projects in the dashboard; org-level roles cover current and future projects. BA05 would confirm the same on the Management API | answered by docs; BA05 optional |
 | Q11 | Does the org audit log entry for a create name the token or only the user | Public: the Platform Audit Logs guide lists actor and token type; the open-source Studio types each actor with `token_type`, `token_hash`, `token_alias` (the token's dashboard name) and `oauth_app_id`/`name`. Dashboard only - no `/v1` path, no export, no drain; BA06 measured a PAT refused on the dashboard route (401) | answered - security review only, not an attribution input (step 7 revised 2026-10-07) |
 | Q12 | Does the platform invoice itemise per ref; which lines stay org-level | M07 against a platform-plan invoice PDF | open |
-| Q13 | Can the provisioning service assign member roles as it creates a project | BA01a (`api.members.roles` false); v1 OpenAPI: GET only; v2 OpenAPI (read 2026-10-07): role PATCH and invitations POST, both `x-allowed-plans: ["Enterprise"]` | answered - not on this org (entitlement false); Enterprise-only by default on v2 (per-org entitlement), unmeasured |
+| Q13 | Can the provisioning service assign member roles as it creates a project | BA01a (`api.members.roles` false); v1 OpenAPI: GET only; v2 OpenAPI (read 2026-10-07): role PATCH and invitations POST, both `x-allowed-plans: ["Enterprise"]` | answered - not on this org (entitlement false); Enterprise-only by default on v2 (per-org entitlement), unmeasured; note 2026-11-30: the v2 role and invitation endpoints were listed for Team and Enterprise on 2026-11-12 (`experiments/bu-attribution/README.md`) |
 | Q14 | Does an org-scoped PAT create projects, reach projects created after it was issued, and share the user's rate budget | Scoped PATs are public (Personal Access Tokens guide); L01b measured the cumulative budget with classic PATs | open |
 
 ---

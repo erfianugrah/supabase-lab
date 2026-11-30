@@ -1,6 +1,6 @@
 # corpus-graph-demo
 
-**Live: <https://pggraph.erfi.dev>**
+**Retired 2026-11-30:** the Worker at pggraph.erfi.dev was deleted (RUNLOG "Teardown"); rebuild with `make up` and `wrangler deploy`.
 
 A document corpus turned into a queryable citation graph in Postgres. Seven
 public-domain US federal documents (legislation, regulation, budget, standards,
