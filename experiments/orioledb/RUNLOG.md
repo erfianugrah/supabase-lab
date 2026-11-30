@@ -19,7 +19,7 @@ this experiment did with each:
 |---|---|
 | no table bloat, no VACUUM (launch post) | partly: OR04 (ten all-row UPDATE rounds) and the VACUUM columns of OR02/OR03; one table shape, one size, no long-running readers |
 | up to 1.8x throughput vs heap, TPC-C-derived, 8xlarge (guide, launch post) | not tested; OR05 is a 30 s TPC-B-like run on `small` |
-| 64-bit transaction ids (launch post) | not tested; OR06b records types and small values only |
+| 64-bit transaction ids (launch post) | partly: OR12 (2026-10-23, 2026-10-26) counts Postgres xids against OrioleDB's own counter under the same workload; OR14 (2026-10-26) shows an OrioleDB-only write takes no Postgres xid; no wraparound was driven |
 | per-table `USING heap` / `USING orioledb` (launch post) | yes: OR02 to OR06 |
 | chosen at project creation, cannot be added or removed later (guide) | not tested |
 | Free, Pro, Team and Enterprise can create OrioleDB projects (changelog) | yes: OR01c, OR10 |
@@ -403,14 +403,237 @@ refusal above is a role permission, not the build flag; supabase/postgres at
 What S3 mode does when it is on is measured on a local rig in
 `experiments/wal-on-s3` (WS01).
 
+## OR12 - go-tpc, 80 warehouses on `small` (2026-10-23, partial)
+
+The cheapest cell where DBArena's published runs separate OrioleDB from heap
+(`docs/research/2026-10-23-dbarena-orioledb.md`): `small`, 80 warehouses
+(about 4x RAM), TPC-C-derived go-tpc with no think time, direct TLS. Two
+projects in the Pro org, `ap-southeast-1`, `small`, disk set to gp3 20 GB
+3000 IOPS 125 MiB/s on both, load generator github.com/supabase/go-tpc at
+`885b859c2784abd122163600c3a119b6f15429ce`, run from this machine. Artifacts
+in `out/2026-10-23/`: `run-2026-10-23T10-37-45-564Z` (environment),
+`run-2026-10-23T10-38-17-717Z` (load), `run-2026-10-23T10-58-16-278Z` (sweep).
+The run was stopped at the end of the day: only the 2- and 4-client cells of
+the first pass completed, n = 1 each. No conclusion about the 1.47x DBArena
+publishes for this cell can be drawn from it.
+
+Creating the OrioleDB project (manual, 2026-10-23 about 10:33 UTC, `POST
+/v1/projects` with `postgres_engine: "17-oriole"`): without `release_channel`
+and with `"ga"` the API answered HTTP 400 `{"message":"No compatible image
+exists for the selected database engine and release channel."}`; `"beta"`
+answered HTTP 400 `{"message":"Organization does not have access to the beta
+release channel."}`; `"preview"` created it. OR11 created an OrioleDB project
+without the field on 2026-10-21. `lib/pair.ts` now sends `release_channel:
+"preview"` (`OR_RELEASE_CHANNEL`).
+
+Environment (OR12-env):
+
+| read | OrioleDB project | heap project |
+|---|---|---|
+| `version()` | PostgreSQL 17.11 on x86_64-pc-linux-gnu | PostgreSQL 17.11 on x86_64-pc-linux-gnu |
+| `orioledb_version()` | OrioleDB beta 19 | function does not exist |
+| API `release_channel` / `postgres_engine` | `preview` / `17-oriole` | `ga` / `17` |
+| `shared_buffers` / `orioledb.main_buffers` | 100MB / 512MB | 512MB / (none) |
+| `default_table_access_method` | orioledb | heap |
+| `select 1` median over the direct connection | 10.831 ms | 10.258 ms |
+
+The build and architecture confound OR01b found on 2026-10-10 (17.6 aarch64
+against 17.11 x86_64) is gone in this pair: both read 17.11 on x86_64. The
+direct host is IPv6-only; this machine reached it through a tunnel interface,
+at about 10 ms against the 7.1 to 7.8 ms OR05 measured to the pooler.
+
+Load (OR12-prepare, `go-tpc tpcc prepare --warehouses 80 -T 12 --no-check
+--dropdata`, both projects at once): OrioleDB 1111.2 s, heap 1058 s, exit 0
+on both, 80 warehouse rows and 8,000,000 stock rows on both, every go-tpc
+table `orioledb` (9) and `heap` (9) respectively. `pg_database_size()` after
+the load: 8,000,200,807 bytes (OrioleDB), 8,492,291,763 (heap); mid-load it
+read 11 MB on the OrioleDB project while its relations summed to 429 MB
+(manual), so it is not a reliable size for an OrioleDB database while data
+is being written. Cumulative `pg_stat_wal.wal_bytes` after the load:
+6,339,930,044 (OrioleDB) and 12,011,796,323 (heap).
+
+Sweep, client-side mode (DBArena's), after a discarded 600 s warm-up at 4
+clients; each cell 120 s discarded then 300 s measured, both projects driven
+at the same time. `tpm` is go-tpc's NEW_ORDER per minute:
+
+| clients | OrioleDB tpm | heap tpm | NEW_ORDER avg ms (O / H) | round trip before/after ms (O / H) | node CPU busy % (O / H) | data-disk read/write IOPS (O / H) | WAL bytes (O / H) |
+|---|---|---|---|---|---|---|---|
+| 2 | 331.9 | 332.6 | 220 / 213.6 | 9.989-13.083 / 10.112-11.453 | 7.1 / 5 | 125/102 / 186/169 | 11,945,334 / 204,279,629 |
+| 4 | 594.7 | 589 | 244.3 / 244.4 | 9.704-10.372 / 9.66-9.417 | 8.4 / 8.2 | 229/134 / 306/287 | 21,196,938 / 328,499,753 |
+
+n = 1 per cell. Not run or not usable: 8 and 12 clients (both passes), and
+the whole second pass. In the 8-client cell of the first pass the server
+reset every connection to both projects at 11:30 UTC and the Go resolver then
+answered `no such host` for both direct hosts (evidence in the artifact);
+every later cell failed at connect. `dig` still resolved both names, so the
+cause is on this machine's path (inference). The module now hands go-tpc the
+IPv6 literal; a second sweep with that change was stopped by hand before its
+first cell finished and wrote no artifact.
+
+What the two cells show: at 2 and 4 clients both engines sit at the round-trip
+bound. A NEW_ORDER in go-tpc's client-side mode is about 20 round trips
+(BEGIN, seven statements, one stock UPDATE per order line, 5 to 15 lines, the
+order-line INSERT and COMMIT; read from `tpcc/new_order.go`), and 20 x 10 ms
+is close to the 213.6 to 244.4 ms averages measured (derived). tpm grew
+1.79x (OrioleDB) and 1.77x (heap) for 2x the clients (derived), node CPU
+stayed under 9% and data-disk IOPS under 310 against a 3000 provisioned. The
+server was not the bound in either cell, so these cells cannot separate the
+engines. DBArena's heap runs peaked at 4 clients in-region at 4344 to 4669 tpm,
+so a server-side bound here would need 8 or more clients at this vantage, the
+cells that did not run (inference). The planned separator, the same cells
+with go-tpc `--stored-procs` (one round trip per transaction), did not run.
+
+Measured differences that do not depend on the bound: the heap project wrote
+17.1x (2 clients) and 15.5x (4 clients) the WAL bytes of the OrioleDB project
+for the same tpm (derived from the table), and `pg_stat_database.blks_read`
+was 0 on the OrioleDB project (its tables bypass shared buffers, as DBArena's
+scenario notes) against 58,932 and 97,483 on heap.
+
+Transaction ids (OR12-xid, before the warm-up and after the last cell of the
+first pass; the window includes the failed cells' partial work):
+
+| read | OrioleDB before | OrioleDB after | heap before | heap after |
+|---|---|---|---|---|
+| next xid (`pg_snapshot_xmax(pg_current_snapshot())`) | 1341 | 1402 | 41354 | 78122 |
+| `orioledb_get_current_oxid()` | 40588 | 77213 | - | - |
+| `age(datfrozenxid)` | 611 | 672 | 40624 | 77392 |
+| `pg_stat_database.xact_commit` | 42366 | 86374 | 42490 | 86370 |
+
+Over the same window the heap project's Postgres xid advanced 36,768 and
+OrioleDB's own counter 36,625, while the OrioleDB project's Postgres xid
+advanced 61 (derived). Writes to OrioleDB tables took ids from OrioleDB's
+64-bit counter (`typedef uint64 OXid` in `include/orioledb.h` at tag beta19)
+and not from the 32-bit Postgres xid, so they did not age `datfrozenxid`. The
+OrioleDB source assigns a heap xid only when the transaction already has one
+(`src/transam/oxid.c` at beta19), so a transaction that also writes a heap
+table still takes a Postgres xid (source read, not measured). No wraparound
+was driven.
+
+## OR12 - the full client-side sweep (2026-10-26)
+
+Same cell, method and go-tpc commit as 2026-10-23, on a fresh pair: two
+projects in the Pro org, `ap-southeast-1`, `small`, both disks set to gp3
+20 GB 3000 IOPS 125 MiB/s by OR12-env, created by a manual `POST
+/v1/projects` with the body `lib/pair.ts` sends (`release_channel`
+`preview` on the OrioleDB project) and one shared password so that separate
+module runs could reuse them, deleted by hand afterwards. Vantage: this
+machine (laptop vantage), direct TLS over IPv6 through a tunnel interface,
+about 7 to 9 ms round trip; other agents ran live work from the same machine
+during the run. Artifacts in `out/2026-10-26/`:
+`run-2026-10-26T06-09-09-609Z` (environment and load) and
+`run-2026-10-26T06-28-26-923Z` (warm-up, both passes, transaction ids). All
+16 cells finished with exit 0 and 0 errors.
+
+Environment (OR12-env): the OrioleDB project read PostgreSQL 17.11 on
+x86_64-pc-linux-gnu and OrioleDB beta 19, `shared_buffers` 100MB,
+`orioledb.main_buffers` 512MB; the heap project read PostgreSQL 17.11 on
+aarch64-unknown-linux-gnu, `shared_buffers` 512MB. The architecture confound
+is back, the other way round from OR01b on 2026-10-10: every cross-project
+figure below compares an x86_64 OrioleDB server with an aarch64 heap server.
+`select 1` median: 7.404 ms (OrioleDB), 8.019 ms (heap).
+
+Load (OR12-prepare, both at once): OrioleDB 993.3 s, heap 623 s, exit 0, 80
+warehouse rows and 8,000,000 stock rows on both, 9 go-tpc tables per engine.
+Relations after the load: 8255127552 bytes (OrioleDB), 8477999104 (heap).
+Cumulative `pg_stat_wal.wal_bytes`: 6338655370 (OrioleDB), 14144034096
+(heap).
+
+Sweep, after a discarded 600 s warm-up at 4 clients (exit 0 on both); each
+cell 120 s discarded then 300 s measured, both projects at the same time.
+`tpm` is go-tpc's NEW_ORDER per minute; ratio is OrioleDB tpm over heap tpm
+(derived):
+
+| clients | pass | OrioleDB tpm | heap tpm | ratio | NEW_ORDER avg ms (O / H) | rtt before ms (O / H) | node CPU busy % (O / H) | WAL bytes (O / H) |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 1 | 438.6 | 412.1 | 1.06 | 168.2 / 175.5 | 7.037 / 7.543 | 5 / 7.4 | 15838563 / 236223777 |
+| 4 | 1 | 851.1 | 797.1 | 1.07 | 172.2 / 180 | 7.087 / 7.739 | 8.4 / 11.1 | 30324671 / 425049847 |
+| 8 | 1 | 1564.6 | 1460.9 | 1.07 | 184.8 / 197.6 | 7.654 / 8.095 | 12.7 / 17.7 | 56433500 / 678982792 |
+| 12 | 1 | 2324.9 | 2133.6 | 1.09 | 189.5 / 201.9 | 7.989 / 7.652 | 20.5 / 25.8 | 82605003 / 858834291 |
+| 2 | 2 | 431.6 | 404.9 | 1.07 | 166.8 / 178.3 | 7.279 / 7.707 | 5.1 / 7.1 | 15688397 / 213712245 |
+| 4 | 2 | 838.3 | 812.4 | 1.03 | 171.9 / 176.6 | 7.142 / 8.15 | 7.3 / 11.3 | 30623236 / 422642480 |
+| 8 | 2 | 1657.2 | 1513 | 1.1 | 177.4 / 188.9 | 7.51 / 7.733 | 14.7 / 19.8 | 58747193 / 681981287 |
+| 12 | 2 | 2411 | 2163.5 | 1.11 | 181.9 / 199.5 | 9.145 / 7.904 | 22.2 / 25.7 | 85986644 / 848354845 |
+
+What the sweep shows:
+
+- Both engines stay at the round-trip bound through 12 clients. From 2 to 12
+  clients (6x) tpm grew 5.30x on OrioleDB (438.6 to 2324.9, pass 1) and
+  5.17x on heap (412.1 to 2133.6) (derived), NEW_ORDER average latency rose
+  21.3 ms (OrioleDB) and 26.4 ms (heap) over that range (pass 1, derived),
+  and node CPU stayed at or under 25.8%. Neither sweep peaked and fell, the
+  shape DBArena's in-region heap runs show at 8 clients (4344 to 4669 tpm at
+  4, 1292 to 1461 at 8; research doc). This vantage did not reach a
+  server-side bound, so DBArena's 1.47x for this cell is neither reproduced
+  nor contradicted.
+- OrioleDB was ahead in 8 of 8 cells, by 1.03x to 1.11x (derived); the
+  ratio was 1.07 to 1.11 at 8 and 12 clients and 1.03 to 1.07 at 2 and 4.
+  The tpm gap follows the lower NEW_ORDER average latency (4.7 to 17.6 ms
+  lower per transaction, derived), which at a round-trip bound is
+  per-statement server time; with the x86_64 vs aarch64 confound above, the
+  run cannot say how much of that is the engine (not separated).
+- Heap wrote 9.9x to 14.9x the WAL bytes of OrioleDB per cell (derived),
+  falling as clients rose; per committed transaction about 2.8 to 3.1 kB on
+  OrioleDB against 33.9 to 48.2 kB on heap (derived from `wal_bytes` and
+  `xact_commit`). `blks_read` was 0 in every OrioleDB cell and 58,169 to
+  346,994 on heap.
+
+Transaction ids (OR12-xid, before the warm-up and after pass 2):
+
+| read | OrioleDB before | OrioleDB after | heap before | heap after |
+|---|---|---|---|---|
+| next xid (`pg_snapshot_xmax(pg_current_snapshot())`) | 1264 | 1402 | 41320 | 195184 |
+| `orioledb_get_current_oxid()` | 40495 | 206688 | - | - |
+| `age(datfrozenxid)` | 534 | 672 | 40590 | 194454 |
+| `pg_stat_database.xact_commit` | 41961 | 233535 | 42174 | 219228 |
+
+Over the window the OrioleDB project's Postgres xid advanced 138 while its
+OrioleDB counter advanced 166,193; the heap project's xid advanced 153,864
+(derived). Same reading as 2026-10-23, at about 4x the transaction count.
+
+## OR14 - which transaction id a write takes (2026-10-26)
+
+Artifact `out/2026-10-26/run-2026-10-26T06-10-33-821Z`, the OrioleDB project
+of the 2026-10-26 pair, before its go-tpc load. The launch post's claim, read
+2026-10-26: "OrioleDB uses 64-bit transaction IDs (XIDs) by default, so it
+avoids Postgres's wraparound problem." The guide
+(https://supabase.com/docs/guides/database/orioledb) makes no
+transaction-id claim; it lists `orioledb.xid_buffers` among its settings.
+
+`orioledb_get_current_oxid()` is `bigint`; `pg_current_xact_id_if_assigned()`
+is `xid8` (OR14a). One transaction per row, one single-row INSERT per table:
+
+| write to | Postgres xid in the transaction | next xid before -> after | oxid before -> in the transaction |
+|---|---|---|---|
+| OrioleDB table | null | 1179 -> 1179 | 407 -> 408 |
+| heap table | 1179 | 1179 -> 1180 | 409 -> 410 |
+| both | 1180 | 1180 -> 1181 | 411 -> 412 |
+
+A write that touches only OrioleDB tables took no Postgres xid; a write to a
+heap table took one, alone or alongside an OrioleDB write. On a hosted
+OrioleDB project wraparound pressure therefore comes from heap writes only,
+and the catalog and every heap table still use 32-bit xids (inference from
+the three rows). The oxid also advanced in the heap-only transaction. The
+counter's width is its SQL type, not a measurement past 2^32; no wraparound
+was driven.
+
 ## What this experiment did not do
 
 - Compute sizes other than `small`; regions other than `ap-southeast-1`; one
   Pro org, one Free org.
 - The 8xlarge TPC-C-derived benchmark behind the 1.8x claim; any run longer
   than 30 s; secondary indexes in OR02 to OR04; long-running readers.
-- The 64-bit transaction id claim; PITR restore; a logical-replication
-  subscriber; Replication/ETL pipelines; Realtime with RLS.
+- The 64-bit transaction id claim beyond OR12's counter readings and OR14's
+  per-transaction reading (no wraparound driven).
+- Not run on 2026-10-26 (stopped for budget after the client-side sweep):
+  PITR (OR09's add-on call was not re-run on the `preview` image, so whether
+  it still answers 400 is unknown, and no restore of an OrioleDB table was
+  attempted); the logical-replication subscriber (OR13 written, never run
+  against a project); OR12's `--stored-procs` separator and its `after`
+  phase; the optional same-project heap-default database that would remove
+  the x86_64 vs aarch64 confound; Replication/ETL pipelines; Realtime with
+  RLS.
+- An in-region runner for OR12 (no usable cloud credentials for one), so
+  no OR12 cell reached a server-side bound.
 - A checkpoint-controlled WAL comparison (the hosted role cannot checkpoint).
 - Why the heap control's 2 GB disk filled (the WAL-retention explanation is
   not isolated), and whether a converted table can wedge the server (OR08).
