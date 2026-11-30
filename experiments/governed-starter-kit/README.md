@@ -7,7 +7,7 @@ Team-plan org, rebuilt with `make up` and removed with `make destroy`.
 | Project | What it holds | Used for |
 |---|---|---|
 | `kit-live` | Kit baseline only (`sql/00-baseline.sql`) | A coding agent builds the app on it |
-| `kit-ready` | Baseline + example app (`sql/10-app.sql`) + in-app agent schema (`sql/20-agent.sql`) + decision webhook (`sql/30-integrations.sql`) | Fallback, the target of K01-K04, and the troubleshooting segment |
+| `kit-ready` | Baseline + example app (`sql/10-app.sql`) + in-app agent schema (`sql/20-agent.sql`) + decision webhook (`sql/30-integrations.sql`) | Fallback, the target of K01-K05, and the troubleshooting segment |
 
 ## What the kit enforces
 
@@ -60,8 +60,8 @@ make app-deploy                   # https://starter-kit.erfi.dev, needs wrangler
 
 `make app-env` writes `app/.env.production` (gitignored) with the project URL
 and publishable key; `NEXT_PUBLIC_*` values are inlined at build time.
-`make destroy` deletes the Worker before destroying the projects (wrangler may
-ask for confirmation).
+`make destroy` deletes the Worker (`wrangler delete --force`, no prompt) before
+destroying the projects.
 
 ## Manual steps tofu cannot do
 
@@ -163,7 +163,9 @@ through the same check, `make apps` lists them, and `PLAN=1` stops after the
 plan. Deploys go to Cloudflare Workers at erfi.dev custom domains (workers.dev off): `make app-deploy`
 for the example app, and for a `create-next-app -e with-supabase` app
 `make live-app-prep` (OpenNext adapter, next pinned to 16.4.2, no
-cacheComponents - both broke on Workers) then `npm run deploy`;
+cacheComponents; on Workers next 16.4.0 500'd every page and cacheComponents
+hung, and 16.4.2 is checked locally under `wrangler dev`, not deployed) then
+`npm run deploy`;
 `make live-app-delete` / `make app-delete` remove them.
 
 ## Change management (K08, K09)
@@ -185,7 +187,8 @@ sx SUPABASE_ACCESS_TOKEN -- make roles-teardown PEER_ROLES=<ref>
 ```
 
 The kit targets the supabase CLI 3.x: hosted projects are selected with
-`--remote=<ref>` (`--project-ref` is deprecated there), and `db push`,
+`--remote=<ref>` (`--project-ref` is deprecated there; K10's deploy still
+passes it without `--yes`, work-supabase-lab#353), and `db push`,
 `db pull` and `db diff` go to the local database unless `--remote` is given.
 
 ## Integration: decision webhook
@@ -241,8 +244,8 @@ sx SUPABASE_ACCESS_TOKEN -- make probe ONLY="--only K05"    # same checks, deplo
 sx SUPABASE_ACCESS_TOKEN -- caffeinate -i make first-call-probe   # K10: first call after a deploy, own project
 ```
 
-`make bff-local` and K05 run the same checks (`lib/bff-checks.ts`): all
-upstreams ok, a cache hit on the next call, one upstream slow past the
+`make bff-local` and K05 run the same checks (`lib/bff-checks.ts`): no JWT or
+a tampered JWT refused, all upstreams ok, a cache hit on the next call, one upstream slow past the
 timeout, one failing, all failing, a second user never served the first
 user's cached data, and the cache closed to Data API writes. Local timings are
 in RUNLOG.md (2026-10-08). The deployed path passed K05 8/8 on every hosted

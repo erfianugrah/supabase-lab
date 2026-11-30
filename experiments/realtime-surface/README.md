@@ -48,6 +48,7 @@ make install        # the old supabase-js RT04 receives on (supabase-js-2-90)
 SUPABASE_ACCESS_TOKEN=... PVLAB_ORG_PRO=<pro-org-slug> make run
 SUPABASE_ACCESS_TOKEN=... PVLAB_ORG_PRO=<pro-org-slug> make run ONLY=RT03
 make facts RUN=evidence/<ts>/run-<stamp>.json
+make facts RUN=evidence/<ts>/run-<stamp>.json ONLY=RT05   # ONLY defaults to RT01-RT04; name the modules in the run
 ```
 
 `PVLAB_PEER_RT=<ref>` reuses an existing project (never deleted) while

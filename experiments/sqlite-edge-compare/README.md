@@ -469,16 +469,24 @@ key, Turso DB token, probe key) and renders `wrangler.jsonc` (gitignored).
 `evidence/fixture-ids-<stamp>.json` so `make publish-evidence` can redact them
 after the resources are gone.
 
+`scripts/rows-written-probe.ts` is a standalone probe (no fixture, prints a
+table): it creates and deletes `sec-rw-*` Turso databases, one per engine and
+insert shape, and reads each one's usage `rows_written` once after the writes.
+It needs `TURSO_API_TOKEN` and `PVLAB_TURSO_ORG` (names only, per command).
+`WAIT_MS` (default 300000) is how long it waits before that read, because the
+usage counter lags by more than 20 s; `SHAPES=rg,ro,ra,r0` picks a subset of
+shape keys (default all).
+
 ## Fixture
 
 | backend | resource | notes |
 |---|---|---|
-| Supabase | Micro project on the Pro org, `ap-southeast-2` | waited past ACTIVE_HEALTHY until management SQL, the pooler (6543), the direct host and PostgREST answer |
+| Supabase | Micro project on the Pro org, `ap-southeast-2` | waited past ACTIVE_HEALTHY until management SQL, the pooler (6543) and PostgREST answer (the direct host is also polled but not required) |
 | Turso | group `sec-syd` (`aws-ap-southeast-2`), one libSQL database and, where the org allows `use_tursodb`, one Turso-engine database (`sec-tdb-<stamp>`), full-access DB tokens (7-day expiry) | Free allows one group; `down` deletes the group once it is empty; a refused Turso-engine create is recorded and the `tursodb` backend reports "not configured" |
 | D1 | one database, location hint `oc`, read replication at default | the landing region is undocumented; `served_by_region` is recorded per op |
 | Hyperdrive | two configs on the Supabase direct string: caching disabled (`HD`), caching enabled (`HD_CACHED`) | |
 | Durable Object | class `ProbeDO` in the probe Worker (`new_sqlite_classes`), objects by name, `locationHint` `oc` | the namespace goes with the Worker; `make cleanup` lists `sec-` namespaces |
-| Worker | `sec-probe-<stamp>`, `nodejs_compat`, workers.dev, Smart Placement off | bindings `DB`, `HD`, `HD_CACHED`, `PDO`; secrets `PROBE_KEY`, `TURSO_TOKEN`, `TURSODB_TOKEN`, `SUPABASE_SECRET_KEY` |
+| Worker | `sec-probe-<stamp>`, `nodejs_compat`, workers.dev, Smart Placement off | bindings `DB`, `HD`, `HD_CACHED`, `PDO`; vars `SUPABASE_URL`, `TURSO_URL`, `TURSODB_URL` (rendered into `wrangler.jsonc` by `make up`; `TURSODB_URL` is empty when no Turso-engine database was created, which is what makes the `tursodb` backend report "not configured"); secrets `PROBE_KEY`, `TURSO_TOKEN`, `TURSODB_TOKEN`, `SUPABASE_SECRET_KEY` (names only, from the fixture) |
 
 ## Probe Worker contract
 

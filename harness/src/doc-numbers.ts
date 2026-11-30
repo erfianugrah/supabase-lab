@@ -13,7 +13,8 @@
  * than the files.
  *
  * simplify: a prefix that is also ordinary notation (P99, PG17) marks its line
- * as measured; that only adds lines to the report, it never hides one.
+ * as measured; that only adds lines to the report, it never hides one. Add a
+ * stop-list of such prefixes if the extra lines ever bury a real miss.
  */
 import { readdirSync } from "node:fs";
 import { join } from "node:path";

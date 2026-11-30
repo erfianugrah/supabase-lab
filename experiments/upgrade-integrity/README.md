@@ -27,6 +27,7 @@ Run from source with bun; `harness/dist/pvlab` is built for linux-x64.
 | UI04 | After: amcheck, sequences, every acknowledged write (per path) and every baseline row present, lost and kept writes grouped by server identity, pg_cron rows in each restarted old-version postmaster's window, cron and pgmq catalog before and after |
 | UI05 | After: `VACUUM (FREEZE, VERBOSE)` on `cron.job_run_details`, the pgmq queue and archive tables and the two busy public tables; relfrozenxid and age before and after |
 | UI06 | After a settle: the last cron run on 15, the first on 17, the runs the gap skipped, job_run_details by status, pgmq send / read / archive on 17, every acknowledged write re-read through a fresh pooler connection |
+| UI07 | Roles `postgres` created on 15, after the in-place upgrade to 17 (PG16's CREATEROLE change): can `postgres` still alter, grant, revoke and drop them, and does an `ADMIN OPTION` grant made on 15 remedy it. Not in the default `ONLY` (`make run ONLY=UI07,UI99`); 2026-11-18: password change ok, grant/revoke/drop 42501, the remedy works (RUNLOG.md) |
 | UI99 | Delete the project and wait until `GET /v1/projects` stops listing it |
 
 ## Run
@@ -41,7 +42,18 @@ make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 
 Knobs: `PVLAB_UI_WARMUP_S` (default 180), `PVLAB_UI_SETTLE_S` (default 180),
 `PVLAB_UI_SIZE` (default micro), `PVLAB_UI_ENGINE` (default 15),
-`PVLAB_UI_UPGRADE_TIMEOUT_MIN` (default 120).
+`PVLAB_UI_UPGRADE_TIMEOUT_MIN` (default 120), `PVLAB_UI_REGION` (default
+`ap-southeast-1`, the region of the project a run creates), `PVLAB_UI_PREFIX`
+(default `pvlab-ui-`, the name prefix of created projects and the only scope of
+`make clean`).
+
+`PVLAB_UI_REF=<ref>` reuses an existing project (development only: UI99 leaves
+it alone, and UI03 upgrades whatever it points at). The checks that log in
+to the database (UI03's writers on the direct and pooler paths, UI05's VACUUM
+through the session pooler, UI06's per-path reads) need that project's database
+password in `PVLAB_UI_DB_PASS`; the name only, from the vault, never a value in a command
+line or file. On a run that creates its project, `PVLAB_UI_DB_PASS` is optional
+and sets the new project's password instead of a random one.
 
 ## Result (2026-10-23 runs 1-3 and 2026-10-26 run 4, Micro, 15.19 to 17.11)
 

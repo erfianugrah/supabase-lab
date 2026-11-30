@@ -155,9 +155,11 @@ Recurring public misread (expect per-request absorbed by caching).
 - 503 PGRST002 x3 then 200 => 4 attempts, success in ~7.0s. Transient 5xx
   ridden out with backoff.
 - Connection refused => "Unable to connect" after ~7.0s.
-- Docs (guides/api/automatic-retries-in-supabase-js.md): built-in retries
-  for 408/409/503/504 + network failures, default ON since v2.102.0;
-  `fetch-retry` for custom policies (e.g. retryOn [520]).
+- Docs (guides/api/automatic-retries-in-supabase-js.md): built-in retries,
+  default ON since v2.102.0; measured set (experiments/client-retries/RUNLOG.md):
+  GET/HEAD/OPTIONS calls (not POST) on 503, 520 + network failures, up to 3
+  retries honouring Retry-After; `fetch-retry` for custom policies (e.g.
+  retryOn [520]).
 
 ## Class 9: Warm standby + cutover (the real HA tier)
 

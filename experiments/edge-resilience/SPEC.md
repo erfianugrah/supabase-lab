@@ -77,8 +77,9 @@ NOT destructive. No project access - runs against a local mock.
 
 Background: supabase-js (v2.102.0 and later, per
 /docs/supabase/guides/api/automatic-retries-in-supabase-js.md) retries
-PostgREST calls on 408/409/503/504 and network failures by default, but a JWT
-claims rejection (401 PGRST303) is a terminal client error. The incident-class
+GET/HEAD/OPTIONS PostgREST calls (not POST) on 503, 520 and network failures
+by default, up to 3 retries honouring Retry-After (measured in
+experiments/client-retries/RUNLOG.md), but a JWT claims rejection (401 PGRST303) is a terminal client error. The incident-class
 question: does the default client retry the incident class (amplifying load)
 and does it ride out a transient 503?
 
@@ -92,7 +93,7 @@ Steps:
    attempt.
 4. Case C: point the client at a CLOSED port (network refusal). Record
    attempts + elapsed (do not assert; document).
-5. Record the supabase-js version (from harness/package.json) in
+5. Record the installed `@supabase/supabase-js` package version in
    measurements.
 
 Pass criteria: case A attempts == 1 AND case B final success with attempts
@@ -158,9 +159,10 @@ Steps:
    Authorization: Bearer ctx.anonKey) until a response carries
    `x-drill-cache: HIT` (up to 5 attempts, 1s apart; record attempts).
 3. Capture the HIT body.
-4. Trigger outage: run `wrangler deploy --config <wrangler.jsonc path
-   resolved relative to this module file> --var "OUTAGE:true"` via Bun `$`.
-   Timeout 120s.
+4. Trigger outage: run `wrangler deploy --config
+   <experiment-root>/wrangler.jsonc --var "OUTAGE:true"` via Bun `$`
+   (the path is resolved from process.cwd(); the Makefile runs from the
+   experiment dir). No deploy timeout.
 5. Warm read under outage: GET the same URL again. The worker checks its
    cache BEFORE the origin, so a warm URL serves `hit` (or `stale`) while the
    origin is unreachable - expect 200 with a body byte-identical to step 3
@@ -348,12 +350,13 @@ Steps (single-statement SQL - W05 lesson):
 5. Fresh password grant ON THE STANDBY for the streamed user
    (apikey=standby_anon). Record status + body verbatim. Success here =
    no forced re-login for users created after the replication start.
-6. Manual backfill demonstration: copy one pre-existing user's row from
-   primary to standby via the admin API (GET user on primary admin API,
-   POST /auth/v1/admin/users on the standby with the standby's secret
-   key - fetch standby keys via ctx.pat; include the user's id and
-   password hash is NOT portable via admin API - record THAT as the
-   backfill limitation verbatim).
+6. Manual backfill demonstration: copy one pre-existing user's id and email
+   from primary to standby (read id and email from the primary's auth.users
+   through the query endpoint, not the primary admin API; then POST
+   /auth/v1/admin/users on the standby's admin API with the standby's secret
+   key - fetch standby keys via ctx.pat; the body carries id, email and
+   email_confirm:true; the password hash is NOT portable via admin API -
+   record THAT as the backfill limitation verbatim).
 7. Finally: disable + slot_name=none + drop the subscription (recovery
    sequence), drop the publication, drop the primary slot, delete
    created users on both projects.
@@ -382,7 +385,8 @@ Steps:
    Expect the gap signal: the storage API answers a MISSING BUCKET with
    HTTP 400 carrying {"statusCode":"404","code":"NoSuchBucket"} in the body
    (measured - the real 404 lives in the body, not the status line).
-   Accept HTTP 400 or 404; match on the body code. Record verbatim.
+   Any non-200 counts as the gap (measured: HTTP 400 with statusCode "404" in
+   the body); the body is recorded verbatim, not matched.
 3. Sync path: download the object from the primary public URL, upload it
    to the standby (create the bucket on the standby first with the
    standby's secret key - fetch standby keys via ctx.pat like W09 step 5).
@@ -418,8 +422,12 @@ Pass criteria: gap measured, parity after remediation measured.
 ## W12 - realtime probe (connect, subscribe, event latency, reconnect)
 
 File: `tests/w12-realtime-probe.ts`. where: "local".
-requires: ["pat", "anon-key"]. destructive: true (alters the
-supabase_realtime publication for the canary table; restores in finally).
+requires: ["pat", "anon-key"]. destructive: true (drops and recreates the
+`supabase_realtime` publication with `probe_canary` as its only table; not
+restored; cleanup deletes rows only - work-supabase-lab#352 tracks changing
+the code to ADD TABLE).
+`run(ctx, grants)` takes an optional `grants` parameter ("all" by default,
+which is what the runner uses; "table"; "none") for data-api-defaults DD05.
 
 Steps:
 1. STABLE canary table (measured 2026-08-15: dropping and recreating a
@@ -427,9 +435,15 @@ Steps:
    recreated table has a new OID while realtime's channel metadata
    references the dead one; a fresh name delivers in ~0.5s). Create
    public.probe_canary(id serial primary key, payload text) IF ABSENT
-   and NEVER drop it - cleanup deletes ROWS only. Add it to
-   supabase_realtime if not already a member, and leave it a member
-   (record prior membership state for evidence only).
+   and NEVER drop it - cleanup deletes ROWS only. Then run
+   `DROP PUBLICATION IF EXISTS supabase_realtime` and `CREATE PUBLICATION
+   supabase_realtime FOR TABLE public.probe_canary` (the code records no prior
+   membership and restores nothing, so any other table's membership is lost).
+   Same setup call also issues the GRANT statements: `GRANT SELECT, INSERT,
+   UPDATE, DELETE ON TABLE public.probe_canary TO anon, authenticated,
+   service_role` unless `grants` is "none", and `GRANT USAGE, SELECT ON
+   SEQUENCE public.probe_canary_id_seq` to the same roles only when `grants`
+   is "all".
 2. Bun WebSocket to
    `wss://<ref>.supabase.co/realtime/v1/websocket?apikey=<publishable>&vsn=1.0.0`.
    Send phoenix join: topic `realtime:public:probe_canary`, event
@@ -438,6 +452,10 @@ Steps:
 3. Insert a row via REST; measure ms until the postgres_changes event
    arrives on the socket. Record.
 4. Close the socket, reconnect, rejoin, insert again, measure again.
+   Each of the two probes (first connection, reconnect) retries the whole
+   probe up to 4 attempts with a backoff of 3000 * attempt ms; each failed
+   attempt's error is recorded verbatim (`attempt_<id>_<n>_error`) and
+   `retry_used_<id>` records the attempt that passed when it was not the first.
 5b. VERIFIED-WORKING skeleton (measured 2026-08-15: open at ~388ms,
    phx_reply ok at ~396ms on the drill project) - use this shape:
    const url = new URL(`wss://${ctx.apiHost}/realtime/v1/websocket`);
@@ -449,11 +467,11 @@ Steps:
     payload:{config:{postgres_changes:[{event:"INSERT",schema:"public",
     table:"probe_canary"}]}}, ref:"1"}
    // expect phx_reply with payload.status === "ok" before inserting.
-5. Finally: delete inserted ROWS only - never drop the table or alter
-   the publication.
+5. Finally: `DELETE FROM public.probe_canary` (all rows) - never drop the
+   table; the publication is not restored.
 Pass criteria: connect + join + event received with latency recorded;
-reconnect + second event recorded. Any measured behavior passes; record
-verbatim errors if the socket fails.
+reconnect + second event recorded. A probe that still fails after 4
+attempts is a `fail` with the verbatim error.
 
 ## W13 - edge function wall-clock limit
 
@@ -632,7 +650,7 @@ own project rather than touching the drill pair, because the free org
 cannot have a spend cap.
 
 Steps:
-1. POST /v1/projects in the Pro org (ErfiCorp), poll ACTIVE_HEALTHY
+1. POST /v1/projects in the Pro org (`PVLAB_ORG_PRO`), poll ACTIVE_HEALTHY
    (~154s measured). Note the fresh-project storage lags: TenantNotFound
    until the tenant provisions, 429 SlowDown while the pool settles -
    both need retry, not failure.

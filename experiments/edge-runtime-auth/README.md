@@ -47,6 +47,23 @@ the ER03 project ref appended (keep it outside the repo). `ER_CYCLES` (default 5
 `bun harness/scripts/gen-registry.ts` after adding this directory so the runner
 finds the modules.
 
+`server/bun.ts` reads these `ER_*` variables; ER03 sets them per process on a
+clean environment, so set them yourself only to start the server alone:
+
+- `ER_ENV_PATH` - `auto` (default): the library reads `SUPABASE_*` from
+  `process.env`; `override`: no `SUPABASE_*` variables, and the URL, key sets
+  and JWKS are passed as the library's `env` option from the `ER_*` variables
+  below.
+- `ER_PORT` - loopback port (default `0`, an OS-assigned one; the server prints
+  the bound port as `ER_LISTENING <port>`). The host is always `127.0.0.1`.
+- `ER_URL` - project URL, used only with `ER_ENV_PATH=override` (default empty).
+- `ER_PUBLISHABLE_KEYS`, `ER_SECRET_KEYS` - JSON objects of key name to key,
+  used only with `override` (default `{}`). Credentials: name only, they come
+  from the project's API keys at run time and stay in the environment.
+- `ER_JWKS` - optional JWKS JSON, passed as the `jwks` option with `override`
+  (default unset). ER03 sets it to the project's fetched JWKS when that
+  endpoint answers 200; ER01 does the same for its Workers-runtime legs.
+
 The versions under test are pinned in this directory's `package.json`:
 `@supabase/server` and `@supabase/supabase-js`. ER01 runs `bun install` here
 itself (the Worker bundle and the recorded `@supabase/server` version come from

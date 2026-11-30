@@ -6,7 +6,7 @@
 #   SUPABASE_ACCESS_TOKEN=... PVLAB_ORG_PRO=<slug> make run            # RT01-RT04 (RT05 is the long burst battery, about 70 min)
 #   SUPABASE_ACCESS_TOKEN=... PVLAB_ORG_PRO=<slug> make run ONLY=RT03  # one module
 #   ... make run ONLY=RT05 RT05_LEVELS=100,500 RT05_REPS=1             # a shorter burst battery
-#   ... make run ONLY=RT06                                           # filter vs shared-topic joins, per-user Broadcast (about 45 min)
+#   ... make run ONLY=RT06                                           # filter vs shared-topic joins, per-user Broadcast (about 10 to 16 min)
 #
 # Reuse a project while iterating (never deleted): PVLAB_PEER_RT=<ref>, with
 # PVLAB_RT_DBPASS=<its db password> for the modules that open a pooler session.

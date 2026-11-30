@@ -23,6 +23,7 @@ it. CB05 resizes it to Small, so it runs last. Sibling context:
 | CB03 | `pgmq`: queue and archive table size for 10,000 messages archived vs deleted; a `pg_cron` consumer (`pgmq.read(q, 30, n)` then `pgmq.archive` / `pgmq.delete`) with n = 10, 100, 1000: run duration from the function's own clock and from `job_run_details` |
 | CB04 | `POST /v1/projects/{ref}/restart` with an every-minute job, a `'10 seconds'` job and a `pg_sleep(120)` run in flight: outage from a Management API probe and from the jobs' own rows, last run before and first after, scheduled instants missed, runs executed late or doubled after recovery; the in-flight run's status and `return_message`, and whether it re-runs |
 | CB05 | the same across a compute resize Micro -> Small (`PATCH /v1/projects/{ref}/billing/addons`, `ci_small`) |
+| CB06 | pg_cron concurrency (not in the default `IDS`): 16 jobs of `pg_sleep(40)` and 40 jobs of `pg_sleep(30)`, each stage scheduled for one UTC minute; peak backends running the sleep (`pg_stat_activity` every 2 s through the Management API), spread of `start_time`, each run's status and `return_message`; the pg_cron and connection settings are read first (`cron.max_running_jobs`, `max_connections`, `cron.timezone`). Results: RUNLOG.md, 2026-11-17 |
 | CB99 | teardown |
 
 ## Measured (2026-10-28, Pro org, Micro, ap-southeast-1, Postgres 17.11, pg_cron 1.6.4, pgmq 1.5.1)
@@ -45,12 +46,16 @@ Details, caveats and what was not run: RUNLOG.md.
 
 ```bash
 export PVLAB_ORG_PRO=<pro-org-slug>
-sx SUPABASE_ACCESS_TOKEN -- make run LABEL=a   # CB01-CB05, CB99; about 45 minutes
+sx SUPABASE_ACCESS_TOKEN -- make run LABEL=a   # CB01-CB05, CB99; about 20 minutes
 sx SUPABASE_ACCESS_TOKEN -- make run LABEL=b   # a second project in parallel, for n=2
+sx SUPABASE_ACCESS_TOKEN -- make run IDS=CB06,CB99   # CB06 is not in the default IDS; 6 to 8 minutes on its own fresh project
 sx SUPABASE_ACCESS_TOKEN -- make clean         # list leftover cb-* projects; DELETE=1 deletes
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 ```
 
 `PVLAB_CB_OBS_S` (default 240) is how long CB04/CB05 watch after the new
 postmaster answers. `PVLAB_CB_REF` reuses a project (development only; CB99
-leaves it). Results and their limits are in RUNLOG.md.
+leaves it). `PVLAB_CB_REGION` (default `ap-southeast-1`) is the region of the
+project a run creates; the measured results above are for the default.
+`PVLAB_CB_PREFIX` (default `cb-`) is the name prefix of created projects and
+the scope of `make clean`. Results and their limits are in RUNLOG.md.

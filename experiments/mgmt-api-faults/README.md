@@ -49,6 +49,26 @@ sx SUPABASE_ACCESS_TOKEN -- env PVLAB_ORG_PRO=<pro-org-slug> make reconcile LEDG
 make sweep
 ```
 
+`make reconcile` runs `bun lib/reconcile.ts` (read-only: it lists projects and
+reports, deleting is yours to decide) with these flags:
+
+- `--ledger <file>` - required. JSON Lines, one `{"name": "...", "ref": "..."}`
+  per create the tool heard a 2xx for (`ref` optional). A listed project
+  matching a ledger line by ref or name is `tracked`. Make variable `LEDGER`.
+- `--prefix <p>` - only projects whose name starts with it are looked at
+  (default `mf-`). `PREFIX`.
+- `--state <file>` - JSON file of when the reconciler first saw each unmatched
+  project, read and rewritten each run; without it every unmatched project is
+  first seen now, so none can age into an orphan. `STATE`.
+- `--grace-s <n>` - seconds an unmatched project stays `young` before it counts
+  as an `orphan` (default 300). `GRACE_S`.
+- `--org <slug>` - limit the check to one organization (default
+  `PVLAB_ORG_PRO`; a token lists every organization its owner belongs to). No
+  make variable.
+
+It needs `SUPABASE_ACCESS_TOKEN` (name only, from the vault) and exits 0 with
+no orphans, 3 with orphans, 1 on error.
+
 MF06-MF08 do not use the container: connection faults (an RST, a clean
 close, a refused port, a self-signed certificate, an unresolvable `.invalid`
 host) come from a listener in the test process itself (`lib/connfault.ts`):

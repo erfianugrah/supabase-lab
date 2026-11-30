@@ -25,6 +25,24 @@ Two things were being asserted rather than measured before this run:
    the target DOES trust and is stopped by grants and RLS, so it says nothing
    about signature validation at all.)
 
+## Run it
+
+```
+make apply && make probe          # X01, X02 on the OpenTofu pair (needs make secrets-decrypt at the root)
+make destroy
+# X04-X09, X99: self-provisioned pair, no tofu state (env: SUPABASE_ACCESS_TOKEN, PVLAB_ORG_PRO)
+make fanout                       # XF_ONLY defaults to X04,X05,X06,X07,X99
+make fanout XF_ONLY=X08,X09,X99
+make fanout-clean DELETE=1        # delete leftovers by name prefix
+```
+
+Optional environment for the fan-out modules (`lib/fanout.ts`):
+
+- `PVLAB_XF_PREFIX` - name prefix of the two created projects and the scope of `make fanout-clean` (default `pvlab-xf-`).
+- `PVLAB_REFS_FILE` - path of a file each created project ref is appended to as soon as the create call answers (a line of ref, name, `created`, timestamp), so a run that dies still leaves a record; unset by default. Keep it outside git: it holds project refs.
+
+Include X99 in `XF_ONLY` or the projects are left running.
+
 ## 2026-08-03 - run 1 (Micro x2, ap-southeast-1)
 
 Harness: `make probe` -> `pvlab --where local --destructive --only X01,X02`.

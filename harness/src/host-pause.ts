@@ -68,5 +68,6 @@ export function preventIdleSleep(): void {
     Bun.spawn(["caffeinate", "-i", "-w", String(process.pid)], { stdio: ["ignore", "ignore", "ignore"] }).unref();
   } catch {
     // simplify: no caffeinate (not macOS proper) - suspension is still detected and reported.
+    // If a run on such a host needs to stay awake, add a platform-specific keep-awake here.
   }
 }

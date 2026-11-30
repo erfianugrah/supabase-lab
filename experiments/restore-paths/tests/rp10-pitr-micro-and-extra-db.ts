@@ -18,7 +18,7 @@
  *          does rp10_extra exist, and which markers are in it; the same for
  *          a marker table in `postgres` as the control
  *
- * DESTRUCTIVE and BILLABLE (pitr_7 for about an hour). pitr_7 removed and the
+ * DESTRUCTIVE and BILLABLE (pitr_7 for each run, about 5 minutes). pitr_7 removed and the
  * project deleted in finally.
  */
 import { Client } from "pg";

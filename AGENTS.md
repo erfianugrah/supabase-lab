@@ -784,8 +784,11 @@ from the next run on).
 - Harness: `lib/tier.ts` `readPool` reads the pool four ways at the current
   size; DC13 and DC16 read Realtime through `lib/rt-read.ts`, which imports
   realtime-surface `lib/burst.ts` for its 100-join burst
-  and needs the project's database password (`PVLAB_DC_DBPASS`, also how
-  RT05 reuses the project through `PVLAB_PEER_RT`). `create()` now retries
+  and opens a pooler session with the project's database password: generated
+  per run for a project the run creates, `PVLAB_DC_DBPASS` for a reused one
+  (`PVLAB_DC_REF`). Setting `PVLAB_DC_DBPASS` when DC13 creates the project is
+  how a later RT05 run reuses it: `PVLAB_PEER_RT=<ref>` plus the same password
+  in `PVLAB_RT_DBPASS` (realtime-surface does not read `PVLAB_DC_DBPASS`). `create()` now retries
   the first admin user create (a 500 on a fresh project failed a DC15 run).
   Two of the three published DC13-DC15 projects' `POST /v1/projects`
   returned a project whose `created_at` predated the request by about 4 and
@@ -1097,7 +1100,7 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
 - `selfprov` (`make selfprov`, `lib/selfprov.ts`) runs the D modules on a
   throwaway `pd-` project instead of tofu state; `PD_SIZE`, `PD_ONLY`,
   `PD_PASSES`, `PD_RESIZE_UP`, `PD_RESIZE_DOWN`. `setComputeSize` retries
-  `429 still processing addon changes` every 60 s and D03/D04 report
+  `429 still processing addon changes` (any 429, at most 10 retries) every 60 s and D03/D04 report
   `addon_429_retries` (the retries sit inside the sampled window and delay
   `first_fail_s`).
 - **The Auth probe is `GET /auth/v1/health` with an anon key** (`lib/setup.ts`

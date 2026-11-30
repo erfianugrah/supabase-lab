@@ -3,7 +3,7 @@
  *
  * The spend cap is a Pro-plan org feature and cannot be toggled via the
  * Management API, so this module drives the actual boundary: it provisions
- * a fresh project in the Pro org (ErfiCorp), uploads 105 distinct images,
+ * a fresh project in the Pro org (PVLAB_ORG_PRO), uploads 105 distinct images,
  * and requests a render transformation for each - the Pro quota is 100
  * distinct origin-image transformations per billing cycle per org. With the
  * cap on, the documented behavior is "further usage of that item is

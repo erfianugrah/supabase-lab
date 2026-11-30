@@ -138,6 +138,19 @@ header lists the environment knobs (keep the project, reuse one, run a subset
 of phases). Billable while it runs: a Small primary, a Small replica and
 `pitr_7`.
 
+Three more names are wiring the modules fill in, so set them yourself only to
+run the piece alone:
+
+- `READ_ORIGIN`, `WRITE_ORIGIN` - Worker vars of `worker/rr06-split.js`, passed
+  as `wrangler deploy --var` by RR06g and RR07d: the load balancer base
+  (`<ref>-all.supabase.co`) that GET and HEAD `/rest/v1/*` go to, and the custom
+  domain base that everything else goes to. Both required; the project hosts
+  come from the run's own project.
+- `PVLAB_CORS_SPEC` - input of `browser/cors-check.ts` (RR07g starts it as a
+  subprocess): base64 of a JSON `{origin, anon, email, password, bases}`. It
+  holds the throwaway test user's credentials, so it is built per run in the
+  environment and never written to a file or argv.
+
 ## Measured (2026-10-10, one project, one run, Singapore vantage)
 
 Full record and caveats: `RUNLOG.md`; artifact `out/2026-10-10/`.

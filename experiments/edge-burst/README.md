@@ -18,11 +18,13 @@ Measured results and their limits: `RUNLOG.md`.
 The generator (`lib/load.ts`) is open loop: requests leave on schedule
 whether or not earlier ones answered, a request due while 450 are in flight is
 counted as skipped rather than queued, and a step is flagged `client_limited`
-when it skipped a request, missed its send schedule, or left a request
-without an HTTP answer; the flag marks a step as not a clean platform
+when it skipped a request, missed its send schedule, left a request
+without an HTTP answer, or the host was paused for more than 2 s (wall clock
+minus monotonic clock); the flag marks a step as not a clean platform
 measurement and does not say which side caused it. Bun's fetch queues above
 256 requests in flight by default, so the Makefile raises
-`BUN_CONFIG_MAX_HTTP_REQUESTS` above the generator's cap.
+`BUN_CONFIG_MAX_HTTP_REQUESTS` to 512 (above the default `PVLAB_EB_CAP` of
+450); raise it too if you raise `PVLAB_EB_CAP`.
 
 ## Run
 
@@ -38,4 +40,13 @@ make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 Knobs: `PVLAB_EB_RATES` (25,50,100,200,400,800), `PVLAB_EB_STEP_S` (120),
 `PVLAB_EB_REST_S` (20), `PVLAB_EB_BURST` (1000), `PVLAB_EB_CAP` (450),
 `PVLAB_EB_BURST_LANES` (`PVLAB_EB_CAP`), `PVLAB_EB_BURST_REST_S` (60),
-`PVLAB_EB_STOP_PCT` (20), `PVLAB_EB_REGION` (ap-northeast-1).
+`PVLAB_EB_STOP_PCT` (20), `PVLAB_EB_REGION` (ap-northeast-1),
+`PVLAB_EB_PREFIX` (`ef-burst-`: name prefix of created projects and the scope
+of `make sweep`; the Makefile sets it from `make ... PREFIX=<prefix>`).
+
+`PVLAB_EB_REF=<ref>` reuses an existing project instead of creating one
+(EB99 leaves a reused project alone; EB01a records its plan as `unknown`).
+`PVLAB_EB_RAW_DIR` (unset by default; `make run` sets it to `evidence/<ts>/`)
+writes one CSV per step and burst with every request (scheduled and send time,
+latency, status, class, region, colo, and the inner rpc status for the rpc
+arm). The CSVs sit under the gitignored `evidence/` and are not published.
