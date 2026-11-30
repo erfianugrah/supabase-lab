@@ -4857,6 +4857,40 @@ projects (feature battery, two conversion probes), all `small`,
   upsert (303 to 312 MB WAL per statement; `pg_wal` 0.69 then 1.29 GB with
   `walg_enabled` true); it passed with the disk set to 8 GB. Cause not
   isolated.
+- 2026-10-23 (OR12, partial): `POST /v1/projects` with `postgres_engine:
+  "17-oriole"` answered HTTP 400 "No compatible image exists for the selected
+  database engine and release channel." without `release_channel` and with
+  `"ga"`, 400 "Organization does not have access to the beta release
+  channel." for `"beta"`, and created the project with `"preview"` (manual);
+  `lib/pair.ts` sends `preview`. That project read PostgreSQL 17.11 x86_64 and
+  `OrioleDB beta 19`, the same build and architecture as the heap project.
+- OR12, go-tpc 80 warehouses on `small` from this machine (about 10 ms direct
+  round trip): at 2 and 4 clients OrioleDB and heap were equal (331.9 vs
+  332.6, 594.7 vs 589 NEW_ORDER tpm, n = 1 per cell), both at the round-trip
+  bound (node CPU under 9%). The 8- and 12-client cells and the second pass
+  did not run (connection resets, then the vantage's resolver), so DBArena's
+  1.47x for this cell is neither reproduced nor contradicted. Heap wrote
+  15.5x to 17.1x the WAL bytes of OrioleDB at equal tpm.
+- OR12 xid reading: over the same go-tpc window the heap project's Postgres
+  xid advanced 36,768 and the OrioleDB project's 61, while
+  `orioledb_get_current_oxid()` advanced 36,625; OrioleDB-table writes do not
+  consume 32-bit xids or age `datfrozenxid`. No wraparound was driven.
+  `pg_database_size()` read 11 MB mid-load on the OrioleDB project while its
+  relations summed to 429 MB (manual).
+- 2026-10-26 (OR12, both client-side passes, laptop vantage, 7 to 9 ms
+  direct round trip): OrioleDB ahead in 8 of 8 cells by 1.03x to 1.11x
+  (2,4,8,12 clients; 438.6 vs 412.1 tpm at 2, 2324.9 vs 2133.6 at 12, pass
+  1), tpm growing 5.30x and 5.17x for 6x the clients, node CPU at or under
+  25.8%: still the round-trip bound, so DBArena's 1.47x is neither
+  reproduced nor contradicted. The heap project read aarch64 and the
+  OrioleDB project x86_64 that day, so the 3 to 11% gap is not attributable
+  to the engine. Heap wrote 9.9x to 14.9x the WAL per cell; `blks_read` 0
+  on OrioleDB.
+- OR14 (2026-10-26): a transaction writing only an OrioleDB table took no
+  Postgres xid (`pg_current_xact_id_if_assigned()` null, next xid
+  unchanged); a heap write, alone or with an OrioleDB write, took one.
+  `orioledb_get_current_oxid()` is `bigint`. Not run: OR13 (subscriber),
+  OR09 on the `preview` image, any PITR restore of an OrioleDB table.
 
 ## experiments/branching-nogit - key facts (validated 2026-10-10, Pro org, ap-southeast-1)
 

@@ -1,0 +1,68 @@
+{
+  "startedAt": "2026-10-23T10:38:17.717Z",
+  "finishedAt": "2026-10-23T10:58:00.441Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "orioledb",
+  "labCommit": "5461899",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 18.6",
+    "pgbench": "pgbench (PostgreSQL) 18.6",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "OR12-tool",
+      "title": "go-tpc, 80 warehouses on small, OrioleDB vs heap, direct TLS: load generator",
+      "status": "info",
+      "detail": "supabase/go-tpc 885b859c2784abd122163600c3a119b6f15429ce",
+      "measurements": {
+        "go_tpc_commit": "885b859c2784abd122163600c3a119b6f15429ce",
+        "warehouses": 80
+      },
+      "durationMs": 1182718
+    },
+    {
+      "id": "OR12-prepare-oriole",
+      "title": "go-tpc, 80 warehouses on small, OrioleDB vs heap, direct TLS: load",
+      "status": "info",
+      "detail": "oriole: 80 warehouses, 12 threads, exit 0, 1111.2 s",
+      "measurements": {
+        "target": "oriole",
+        "warehouses": 80,
+        "threads": 12,
+        "exit_code": 0,
+        "load_wall_s": 1111.2,
+        "db_bytes": 8000200807,
+        "wal_bytes_total": 6339930044,
+        "tables_by_am": "orioledb=9",
+        "rows_warehouse": 80,
+        "rows_stock": 8000000
+      },
+      "evidence": "Preparing: 0% (0/880)\nPreparing: 10% (88/880)\nPreparing: 20% (176/880)\nPreparing: 30% (264/880)\nPreparing: 40% (352/880)\nPreparing: 50% (440/880)\nPreparing: 60% (528/880)\nPreparing: 70% (616/880)\nPreparing: 80% (704/880)\nPreparing: 90% (792/880)\nPreparing: 100% (880/880)\nFinished",
+      "durationMs": 1182718
+    },
+    {
+      "id": "OR12-prepare-heap",
+      "title": "go-tpc, 80 warehouses on small, OrioleDB vs heap, direct TLS: load",
+      "status": "info",
+      "detail": "heap: 80 warehouses, 12 threads, exit 0, 1058 s",
+      "measurements": {
+        "target": "heap",
+        "warehouses": 80,
+        "threads": 12,
+        "exit_code": 0,
+        "load_wall_s": 1058,
+        "db_bytes": 8492291763,
+        "wal_bytes_total": 12011796323,
+        "tables_by_am": "heap=9",
+        "rows_warehouse": 80,
+        "rows_stock": 8000000
+      },
+      "evidence": "Preparing: 0% (0/880)\nPreparing: 10% (88/880)\nPreparing: 20% (176/880)\nPreparing: 30% (264/880)\nPreparing: 40% (352/880)\nPreparing: 50% (440/880)\nPreparing: 60% (528/880)\nPreparing: 70% (616/880)\nPreparing: 80% (704/880)\nPreparing: 90% (792/880)\nPreparing: 100% (880/880)\nFinished",
+      "durationMs": 1182718
+    }
+  ]
+}

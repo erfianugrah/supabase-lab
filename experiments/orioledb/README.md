@@ -58,6 +58,9 @@ same project) and `heap_heap` (a heap table in the heap control).
 | OR09 | the PITR add-on on the OrioleDB project and the heap control |
 | OR10 | creating an OrioleDB project in a Free org |
 | OR11 | the experimental S3-mode settings on a hosted OrioleDB project, and whether the hosted role or the Management API can turn them on (separate run, `make probe ONLY=OR11`) |
+| OR12 | go-tpc (github.com/supabase/go-tpc), 80 warehouses on `small` (about 4x RAM, DBArena's cheapest cache-exceeding cell), OrioleDB project vs heap project over a direct TLS connection: load, a 2/4/8/12-client sweep with both projects driven at once, round trip, node CPU and disk counters per cell, transaction-id counters before and after (separate run, below; partial on 2026-10-23, both client-side passes on 2026-10-26, RUNLOG) |
+| OR13 | a native logical-replication subscriber in the heap project on a publication of an OrioleDB table and a heap table in the OrioleDB project: initial copy and streamed changes compared by md5 (separate run; written, not yet run against a project) |
+| OR14 | which transaction id a write takes in the OrioleDB project: `pg_current_xact_id_if_assigned()` and `orioledb_get_current_oxid()` inside a transaction that writes an OrioleDB table, a heap table, or both (separate run, `make probe ONLY=OR14` with the pair) |
 | OR99 | teardown |
 
 ## Running
@@ -70,6 +73,30 @@ make probe                                   # OR01-OR10 then OR99, about 40 min
 make facts                                    # newest run's measurements as markdown
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 ```
+
+OR12 and OR13 run against a pair that already exists (the load took 1058 to
+1111 s from this machine on 2026-10-23 and should not be repeated per attempt), with the go-tpc binary
+built from a pinned checkout:
+
+```bash
+# go build -o bin/go-tpc ./cmd/go-tpc in a supabase/go-tpc checkout
+export OR12_GOTPC=/path/to/go-tpc/bin/go-tpc
+export PVLAB_PEER_ORIOLE=<ref> PVLAB_PEER_HEAP=<ref> DB_PASSWORD=...
+OR12_PHASES=env make probe ONLY=OR12          # versions, disk (resized to 20 GB), round trip
+OR12_PHASES=prepare make probe ONLY=OR12      # go-tpc prepare, 80 warehouses, both projects at once
+OR12_PHASES=sweep,after make probe ONLY=OR12  # warm-up, then OR12_REPS passes over OR12_CLIENTS
+make probe ONLY=OR13,OR09                     # subscriber, then the PITR add-on call
+```
+
+OR12 knobs: `OR12_WAREHOUSES` (80), `OR12_PREP_THREADS` (12), `OR12_DISK_GB`
+(20), `OR12_WARMUP0_S` / `OR12_WARMUP0_CLIENTS` (600 / 4), `OR12_CLIENTS`
+(`2,4,8,12`), `OR12_REPS` (2), `OR12_CELL_WARMUP_S` (120), `OR12_SECONDS`
+(300), `OR12_STORED_PROCS=1` (go-tpc `--stored-procs`, one round trip per
+transaction), `OR12_JSONL` (append each result to a file as it is produced). OR13:
+`OR13_ROWS` (10000). The direct host is IPv6-only; this machine reached it
+over a tunnel interface. `OR_RELEASE_CHANNEL` (default `preview`) is sent with
+`postgres_engine: "17-oriole"`: on 2026-10-23 the create call without it
+answered HTTP 400 (RUNLOG OR12).
 
 Knobs: `OR_SIZES` (default `100000,1000000`), `OR_REPS` (3), `OR_TARGETS`,
 `OR_SIZE` (compute, default `small`), `OR_REGION`, `OR_PB_SCALE` / `OR_PB_CLIENTS`

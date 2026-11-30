@@ -104,7 +104,16 @@ async function create(ctx: Ctx, role: Role | ExtraLabel, stamp: number, oriole =
     region_selection: { type: "specific", code: REGION },
     desired_instance_size: SIZE,
   };
-  if (oriole) body.postgres_engine = "17-oriole";
+  // Since 2026-10-23 (manual): `17-oriole` with no release_channel, or with
+  // "ga", answers 400 "No compatible image exists for the selected database
+  // engine and release channel."; "beta" answers 400 "Organization does not
+  // have access to the beta release channel."; "preview" creates the project
+  // (OrioleDB beta 19). OR_RELEASE_CHANNEL= (empty) sends no field.
+  if (oriole) {
+    body.postgres_engine = "17-oriole";
+    const ch = process.env.OR_RELEASE_CHANNEL ?? "preview";
+    if (ch) body.release_channel = ch;
+  }
   const r = await mgmt(ctx, "POST", "/projects", body);
   const ref = (r.json as Created | undefined)?.ref ?? (r.json as Created | undefined)?.id ?? "";
   if (r.status !== 201 || !ref) throw new Error(`create ${role}: HTTP ${r.status}: ${r.text.slice(0, 300)}`);

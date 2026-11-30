@@ -112,6 +112,9 @@ cache-fit cells. Read against the lab:
 
 ## Proposed experiment: OR12, one cache-exceeding `small` cell
 
+Status: run on 2026-10-23 (partial) and 2026-10-26 (both client-side passes);
+results in `experiments/orioledb/RUNLOG.md`, section OR12.
+
 Goal: reproduce the direction of DBArena's cheapest separating cell (`small`,
 80 warehouses) and show where the bound sits, with the lab's own evidence.
 
