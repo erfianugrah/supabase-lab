@@ -187,8 +187,8 @@ sx SUPABASE_ACCESS_TOKEN -- make roles-teardown PEER_ROLES=<ref>
 ```
 
 The kit targets the supabase CLI 3.x: hosted projects are selected with
-`--remote=<ref>` (`--project-ref` is deprecated there; K10's deploy still
-passes it without `--yes`, work-supabase-lab#353), and `db push`,
+`--remote=<ref>` (`--project-ref` is deprecated there; K10 moved to
+`--remote=<ref> --yes` on 2026-11-30, work-supabase-lab#353), and `db push`,
 `db pull` and `db diff` go to the local database unless `--remote` is given.
 
 ## Integration: decision webhook
