@@ -114,16 +114,30 @@ const mod: TestModule = {
       });
 
       // --- Z02c: pause ---
-      const pause = await mgmt(ctx, "POST", `/projects/${ref}/pause`, {});
+      // The awake pass includes POST /restart (T5), so the project is
+      // RESTARTING when the pass ends. A pause issued then answers 400 and the
+      // project never parks (2026-10-26, first module run), and a pause issued
+      // the moment a project reports healthy is also refused for a while
+      // (2026-09-09 pause/restore timing). Wait for healthy, then retry a 400.
+      const settled = await waitStatus(ctx, org, ref, "ACTIVE_HEALTHY", 600);
+      let pause = await mgmt(ctx, "POST", `/projects/${ref}/pause`, {});
+      let pauseAttempts = 1;
+      while (pause.status === 400 && pauseAttempts < 20) {
+        await new Promise((res) => setTimeout(res, 15_000));
+        pause = await mgmt(ctx, "POST", `/projects/${ref}/pause`, {});
+        pauseAttempts++;
+      }
       const parked = await waitStatus(ctx, org, ref, "INACTIVE", 600);
       results.push({
         id: "Z02c",
         title: "Z02c: pause",
         status: "info",
         detail: parked.reached
-          ? `pause ${pause.status} -> INACTIVE in ${parked.seconds}s via ${parked.seen.join(",")}`
-          : `never reached INACTIVE (saw ${parked.seen.join(",")})`,
+          ? `pause ${pause.status} (attempt ${pauseAttempts}) -> INACTIVE in ${parked.seconds}s via ${parked.seen.join(",")}`
+          : `never reached INACTIVE (saw ${parked.seen.join(",")}); last pause HTTP ${pause.status}: ${pause.text.slice(0, 200)}`,
         measurements: {
+          settle_to_healthy_s: settled.seconds,
+          pause_attempts: pauseAttempts,
           pause_status: pause.status,
           to_inactive_s: parked.seconds,
           reached_inactive: parked.reached ? 1 : 0,
