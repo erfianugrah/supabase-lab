@@ -1,5 +1,26 @@
 # governed-starter-kit - RUNLOG
 
+## 2026-11-30 - K10 re-run on CLI 3.4.0 after the deploy-flag fix
+
+K10 called `supabase functions deploy --project-ref <ref>` without `--yes`.
+CLI 3.4.0 no longer lists `--project-ref`, and the 2026-11-06 entry below
+records hosted changes stopping at "Confirmation required" without `--yes`
+when stdout is not a terminal; the module now passes `--remote=<ref> --yes`
+(work-supabase-lab#353). Whether the old form actually failed on 3.4.0 was
+not run.
+
+Same shape as 2026-10-26 (`make first-call-probe`, K10_ROUNDS 3, a new Team-org
+micro project, ap-southeast-1, deleted after with 200), from the operator
+laptop (macOS, supabase CLI 3.4.0). One run, n = 3 per arm. Artifact
+`out/2026-11-30/run-2026-11-30T06-56-08-664Z.json`; its check ids read `K10.*`.
+
+- All 17 deploys succeeded with the new flags (17 `*_deploy_ms` measurements).
+- `K10.S-first` 502 again (all four upstreams `timeout` at the 800 ms cut).
+- First-call 502s per arm: A 3 of 3 (3250, 3734, 3057 ms), B 0 of 3 (200 in
+  3157, 3072, 2584 ms), C 3 of 3 (986, 945, 945 ms); second calls 0 of 10.
+  Same split as 2026-10-26: a cold `upstream-mock` still misses the timeout
+  and warming it first still removes the 502.
+
 ## 2026-11-06 - change management: K08 hotfix loop, K09 set up, SSO auto-join roles, CLI 3
 
 Why: two questions the kit's control model leaves open: whether anyone can
