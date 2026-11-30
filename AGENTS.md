@@ -2601,7 +2601,9 @@ document on every run, printing uncovered operations by name.
   `INACTIVE`; 16 answered a different status code from the awake pass. Pause
   `200`, `INACTIVE` in 62 s via `PAUSING`, data plane `540` while parked;
   restore `200`, healthy in 181 s via `COMING_UP`, `RESTORING`. The write
-  surface (Z02) is built and has never run. `POST /pause` and `POST /restore`
+  surface (Z02) first ran 2026-10-26 and gave no wake matrix: its pause was
+  refused both runs (`400` while the project was restarting, then `500` on a
+  minutes-old project; s2z-wake RUNLOG). `POST /pause` and `POST /restore`
   are declared exclusions - they change state by definition.
 - **Four endpoints answer `200` with an empty body when parked** after
   answering `200` with content while awake (Z01, 2026-10-13): `/api-keys`

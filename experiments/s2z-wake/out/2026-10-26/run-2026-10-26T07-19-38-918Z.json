@@ -1,0 +1,72 @@
+{
+  "startedAt": "2026-10-26T07:19:38.918Z",
+  "finishedAt": "2026-10-26T07:30:36.982Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "s2z-wake",
+  "labCommit": "a151662",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 18.6",
+    "pgbench": "pgbench (PostgreSQL) 18.6",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "Z02a",
+      "title": "Z02a: control",
+      "status": "pass",
+      "detail": "healthy in 0s",
+      "measurements": {
+        "provision_s": 0,
+        "ops_in_table": 100,
+        "terminal_included": 0,
+        "unreachable_by_design": 14
+      },
+      "durationMs": 658062
+    },
+    {
+      "id": "Z02b",
+      "title": "Z02b: awake pass over the write surface",
+      "status": "info",
+      "detail": "100 ops, 16 skipped, 8 ids captured",
+      "measurements": {
+        "ops": 100,
+        "skipped": 16,
+        "ids_captured": 8,
+        "twoxx": 52
+      },
+      "evidence": "tier\tverb\tpath\thttp\tms\tbytes\tstatus_after\tnote\n1\tPOST\t/projects/{REF}/database/query/read-only\t201\t467\t9\t-\t(2xx body withheld)\n1\tPOST\t/projects/{REF}/database/query\t201\t687\t9\t-\t(2xx body withheld)\n1\tPOST\t/projects/{REF}/network-bans/retrieve\t201\t709\t28\t-\t(2xx body withheld)\n1\tPOST\t/projects/{REF}/network-bans/retrieve/enriched\t201\t662\t28\t-\t(2xx body withheld)\n1\tPOST\t/projects/{REF}/vanity-subdomain/check-availability\t400\t434\t232\t-\t{\"message\":\"This feature requires the Pro, Team, or Enterprise organization plan.\",\"error\":{\"code\":\"entitlement_required\",\"feature\":\"vanity_subdomain\",\"upgrade_\n1\tGET\t/projects/available-regions\t400\t59\t83\t-\t{\"message\":\"organization_slug: Invalid input: expected string, received undefined\"}\n1\tGET\t/snippets\t200\t83\t4135\t-\t(2xx body withheld)\n1\tGET\t/organizations\t200\t56\t325\t-\t(2xx body withheld)\n1\tGET\t/organizations/{ORG}\t200\t174\t126\t-\t(2xx body withheld)\n1\tGET\t/organizations/{ORG}/entitlements\t200\t68\t8929\t-\t(2xx body withheld)\n1\tGET\t/organizations/{ORG}/members\t200\t100\t219\t-\t(2xx body withheld)\n1\tGET\t/organizations/{ORG}/projects\t200\t69\t504\t-\t(2xx body withheld)\n1\tGET\t/profile\t403\t46\t63\t-\t{\"message\":\"This endpoint requires a user-scoped access token\"}\n1\tGET\t/projects\t200\t73\t3557\t-\t(2xx body withheld)\n2\tPOST\t/projects/{REF}/api-keys\t201\t713\t374\t-\t(2xx body withheld)\n2\tPOST\t/projects/{REF}/config/auth/signing-keys\t201\t680\t411\t-\t(2xx body withheld)\n2\tPOST\t/projects/{REF}/config/auth/signing-keys/legacy\t422\t76\t80\t-\t{\"message\":\"This project already set up its legacy JWT secret as a signing key\"}\n2\tPOST\t/projects/{REF}/config/auth/third-party-auth\t422\t184\t134\t-\t{\"message\":\"Fetching of the JWT signing keys (JWKS) for this Third-Party Auth integration failed. Check the configuration for typos.\"}\n2\tPOST\t/projects/{REF}/config/auth/sso/providers\t400\t483\t95\t-\t{\"message\":\"HTTP 404 error fetching SAML Metadata from URL 'https://example.com/sso/metadata'\"}\n2\tPOST\t/projects/{REF}/claim-token\t200\t117\t216\t-\t(2xx body withheld)\n2\tPOST\t/projects/{REF}/secrets\t201\t550\t0\t-\t(2xx body withheld)\n2\tPOST\t/projects/{REF}/functions\t201\t1300\t189\t-\t(2xx body withheld)\n2\tGET\t/projects/{REF}/pgsodium\t200\t70\t79\t-\t(2xx body withheld)\n2\tPOST\t/projects/{REF}/database/migrations\t200\t191\t2\t-\t(2xx body withheld)\n2\tPUT\t/projects/{REF}/database/migrations\t400\t145\t198\t-\t{\"message\":\"Failed to upsert database migration: ERROR: 23505: duplicate key value violates unique constraint \\\"schema_migrations_pkey\\\"\\nDETAIL: Key (version)=\n2\tGET\t/projects/{REF}/database/migrations\t200\t90\t51\t-\t(2xx body withheld)\n2\tPOST\t/projects/{REF}/branches\t402\t103\t214\t-\t{\"message\":\"Branching is supported only on the Pro plan or above\",\"error\":{\"code\":\"entitlement_required\",\"feature\":\"branching_limit\",\"upgrade_url\":\"https://supa\n2\tGET\t/projects/{REF}/database/backups\t200\t66\t107\t-\t(2xx body withheld)\n2\tPOST\t/projects/{REF}/database/jit/invite\t400\t57\t70\t-\t{\"message\":\"roles.0: Invalid input: expected object, received string\"}\n2\tGET\t/projects/{REF}/actions\t200\t105\t2\t-\t(2xx body withheld)\n3\tGET\t/projects/{REF}/api-keys/{API_KEY_ID}\t200\t69\t347\t-\t(2xx body withheld)\n3\tGET\t/projects/{REF}/config/auth/signing-keys/{SIGNING_KEY_ID}\t200\t73\t411\t-\t(2xx body withheld)\n3\tGET\t/projects/{REF}/config/auth/sso/providers/{SSO_ID}\tSKIP\t0\t0\t-\tno SSO_ID captured\n3\tGET\t/projects/{REF}/config/auth/third-party-auth/{TPA_ID}\tSKIP\t0\t0\t-\tno TPA_ID captured\n3\tGET\t/projects/{REF}/database/migrations/{MIGRATION_VERSION}\t200\t124\t149\t-\t(2xx body withheld)\n3\tGET\t/projects/{REF}/functions/{FUNC_SLUG}\t200\t127\t189\t-\t(2xx body withheld)\n3\tGET\t/projects/{REF}/functions/{FUNC_SLUG}/body\t200\t338\t34\t-\t(2xx body withheld)\n3\tGET\t/projects/{REF}/branches/pvlab-probe\t404\t101\t39\t-\t{\"message\":\"Preview branch not found.\"}\n3\tGET\t/projects/{REF}/actions/{RUN_ID}\tSKIP\t0\t0\t-\tno RUN_ID captured\n3\tGET\t/projects/{REF}/actions/{RUN_ID}/logs\tSKIP\t0\t0\t-\tno RUN_ID captured\n3\tGET\t/organizations/{ORG}/project-claim/{CLAIM_TOKEN}\t200\t798\t458\t-\t(2xx body withheld)\n3\tGET\t/branches/{BRANCH_ID}\tSKIP\t0\t0\t-\tno BRANCH_ID captured\n3\tGET\t/branches/{BRANCH_ID}/diff\tSKIP\t0\t0\t-\tno BRANCH_ID captured\n4\tPATCH\t/projects/{REF}\t200\t108\t64\t-\t(2xx body withheld)\n4\tPATCH\t/projects/{REF}/config/auth\t402\t94\t104\t-\t{\"message\":\"Adjusting low-level performance Auth settings is only available on the Pro plan or higher.\"}\n4\tPATCH\t/projects/{REF}/postgrest\t200\t1013\t145\t-\t(2xx body withheld)\n4\tPATCH\t/projects/{REF}/config/realtime\t204\t106\t0\t-\t(2xx body withheld)\n4\tPATCH\t/projects/{REF}/config/storage\t200\t95\t0\t-\t(2xx body withheld)\n4\tPUT\t/projects/{REF}/config/database/postgres\t200\t111\t22\t-\t(2xx body withheld)\n4\tPATCH\t/projects/{REF}/config/database/pooler\t200\t92\t50\t-\t(2xx body withheld)\n4\tPUT\t/projects/{REF}/ssl-enforcement\t200\t1940\t63\t-\t(2xx body withheld)\n4\tPATCH\t/projects/{REF}/network-restrictions\t400\t94\t69\t-\t{\"message\":\"At least one of \\\"add\\\" or \\\"remove\\\" must be specified\"}\n4\tPOST\t/projects/{REF}/network-restrictions/apply\t201\t816\t108\t-\t(2xx body withheld)\n4\tPUT\t/projects/{REF}/api-keys/legacy\t400\t76\t73\t-\t{\"message\":\"enabled: Invalid input: expected string, received undefined\"}\n4\tPATCH\t/projects/{REF}/api-keys/{API_KEY_ID}\t200\t150\t372\t-\t(2xx body withheld)\n4\tPATCH\t/projects/{REF}/config/auth/signing-keys/{SIGNING_KEY_ID}\t422\t158\t148\t-\t{\"message\":\"Signing key has status \\\"standby\\\" and can't be moved to \\\"standby\\\". Allowed status changes for this key are: in_use, previously_used\"}\n4\tPUT\t/projects/{REF}/config/auth/sso/providers/{SSO_ID}\tSKIP\t0\t0\t-\tno SSO_ID captured\n4\tPATCH\t/projects/{REF}/functions/{FUNC_SLUG}\t200\t778\t190\t-\t(2xx body withheld)\n4\tPUT\t/projects/{REF}/functions\t400\t51\t72\t-\t{\"message\":\"0.version: Invalid input: expected number, received string\"}\n4\tPUT\t/projects/{REF}/pgsodium\t200\t90\t79\t-\t(2xx body withheld)\n4\tPATCH\t/projects/{REF}/database/migrations/{MIGRATION_VERSION}\t200\t189\t2\t-\t(2xx body withheld)\n4\tPUT\t/projects/{REF}/jit-access\t200\t644\t47\t-\t(2xx body withheld)\n4\tPOST\t/projects/{REF}/cli/login-role\t201\t132\t108\t-\t(2xx body withheld)\n4\tPATCH\t/branches/{BRANCH_ID}\tSKIP\t0\t0\t-\tno BRANCH_ID captured\n4\tPOST\t/branches/{BRANCH_ID}/reset\tSKIP\t0\t0\t-\tno BRANCH_ID captured\n4\tPOST\t/branches/{BRANCH_ID}/push\tSKIP\t0\t0\t-\tno BRANCH_ID captured\n4\tPOST\t/branches/{BRANCH_ID}/merge\tSKIP\t0\t0\t-\tno BRANCH_ID captured\n4\tPOST\t/branches/{BRANCH_ID}/restore\tSKIP\t0\t0\t-\tno BRANCH_ID captured\n5\tPOST\t/projects/{REF}/readonly/temporary-disable\t201\t74\t0\t-\t(2xx body withheld)\n5\tPOST\t/projects/{REF}/database/webhooks/enable\t201\t561\t0\t-\t(2xx body withheld)\n5\tPOST\t/projects/{REF}/database/backups/restore-point\t400\t62\t56\t-\t{\"message\":\"This endpoint is unavailable at the moment\"}\n5\tPOST\t/projects/{REF}/database/backups/undo\t400\t102\t56\t-\t{\"message\":\"This endpoint is unavailable at the moment\"}\n5\tPATCH\t/projects/{REF}/database/backups/schedule\t402\t111\t217\t-\t{\"message\":\"This feature requires the Enterprise organization plan.\",\"error\":{\"code\":\"entitlement_required\",\"feature\":\"backup.schedule\",\"upgrade_url\":\"https://s\n5\tPOST\t/projects/{REF}/read-replicas/setup\t402\t63\t239\t-\t{\"message\":\"This feature requires the Pro, Team, or Enterprise organization plan.\",\"error\":{\"code\":\"entitlement_required\",\"feature\":\"instances.read_replicas\",\"u\n5\tPOST\t/projects/{REF}/read-replicas/remove\t400\t118\t41\t-\t{\"message\":\"No read replicas were found\"}\n5\tPOST\t/projects/{REF}/database/jit\t400\t55\t34\t-\t{\"message\":\"rhost: Invalid input\"}\n5\tPUT\t/projects/{REF}/database/jit\t400\t61\t70\t-\t{\"message\":\"roles.0: Invalid input: expected object, received string\"}\n5\tPOST\t/projects/{REF}/custom-hostname/initialize\t400\t73\t245\t-\t{\"message\":\"Custom domains require the Custom Domain add-on, available on the Pro plan and above.\",\"error\":{\"code\":\"entitlement_required\",\"feature\":\"custom_doma\n5\tPOST\t/projects/{REF}/custom-hostname/reverify\t400\t91\t245\t-\t{\"message\":\"Custom domains require the Custom Domain add-on, available on the Pro plan and above.\",\"error\":{\"code\":\"entitlement_required\",\"feature\":\"custom_doma\n5\tPOST\t/projects/{REF}/custom-hostname/activate\t400\t79\t245\t-\t{\"message\":\"Custom domains require the Custom Domain add-on, available on the Pro plan and above.\",\"error\":{\"code\":\"entitlement_required\",\"feature\":\"custom_doma\n5\tPOST\t/projects/{REF}/vanity-subdomain/activate\t400\t86\t232\t-\t{\"message\":\"This feature requires the Pro, Team, or Enterprise organization plan.\",\"error\":{\"code\":\"entitlement_required\",\"feature\":\"vanity_subdomain\",\"upgrade_\n5\tPOST\t/projects/{REF}/restore/cancel\t400\t132\t139\t-\t{\"message\":\"This project is not in a failed restore state, it is ACTIVE_HEALTHY. Please open a ticket at https://supabase.help if needed.\"}\n5\tPOST\t/projects/{REF}/config/realtime/shutdown\t204\t110\t0\t-\t(2xx body withheld)\n5\tPOST\t/projects/{REF}/restart\t200\t78\t0\t-\t(2xx body withheld)\n6\tDELETE\t/projects/{REF}/database/jit/invite/{INVITE_ID}\tSKIP\t0\t0\t-\tno INVITE_ID captured\n6\tDELETE\t/projects/{REF}/database/jit/00000000-0000-0000-0000-000000000000\t200\t83\t0\t-\t(2xx body withheld)\n6\tDELETE\t/projects/{REF}/secrets\t200\t1338\t0\t-\t(2xx body withheld)\n6\tDELETE\t/projects/{REF}/functions/{FUNC_SLUG}\t200\t818\t0\t-\t(2xx body withheld)\n6\tDELETE\t/projects/{REF}/config/auth/third-party-auth/{TPA_ID}\tSKIP\t0\t0\t-\tno TPA_ID captured\n6\tDELETE\t/projects/{REF}/config/auth/sso/providers/{SSO_ID}\tSKIP\t0\t0\t-\tno SSO_ID captured\n6\tDELETE\t/projects/{REF}/config/auth/signing-keys/{SIGNING_KEY_ID}\t500\t60\t44\t-\t{\"message\":\"Unable to remove a signing key\"}\n6\tDELETE\t/projects/{REF}/api-keys/{API_KEY_ID}\t200\t944\t345\t-\t(2xx body withheld)\n6\tDELETE\t/projects/{REF}/claim-token\t200\t89\t0\t-\t(2xx body withheld)\n6\tDELETE\t/projects/{REF}/cli/login-role\t400\t83\t95\t-\t{\"message\":\"Failed to delete login roles: connect ECONNREFUSED 2406:da18:1248:be00::8015:5432\"}\n6\tDELETE\t/projects/{REF}/network-bans\t200\t71\t0\t-\t(2xx body withheld)\n6\tDELETE\t/projects/{REF}/custom-hostname\t400\t67\t56\t-\t{\"message\":\"Custom hostname not configured for project\"}\n6\tDELETE\t/projects/{REF}/vanity-subdomain\t400\t65\t57\t-\t{\"message\":\"Vanity subdomain not configured for project\"}\n6\tDELETE\t/projects/{REF}/database/migrations\t400\t87\t69\t-\t{\"message\":\"gte: Invalid input: expected string, received undefined\"}\n6\tDELETE\t/branches/{BRANCH_ID}\tSKIP\t0\t0\t-\tno BRANCH_ID captured\n6\tDELETE\t/projects/{REF}/branches\t200\t80\t16\t-\t(2xx body withheld)",
+      "durationMs": 658062
+    },
+    {
+      "id": "Z02c",
+      "title": "Z02c: pause",
+      "status": "info",
+      "detail": "never reached INACTIVE (saw ACTIVE_HEALTHY); last pause HTTP 500: {\"message\":\"Failed to verify backup status before pausing\",\"errorEventId\":\"f8ec08c2443543dea9d39bf3c0e74d6e\"}",
+      "measurements": {
+        "settle_to_healthy_s": 31,
+        "pause_attempts": 1,
+        "pause_status": 500,
+        "to_inactive_s": 602,
+        "reached_inactive": 0
+      },
+      "durationMs": 658062
+    },
+    {
+      "id": "Z02d",
+      "title": "Z02d",
+      "status": "skip",
+      "detail": "project never parked",
+      "durationMs": 658062
+    },
+    {
+      "id": "Z02e",
+      "title": "Z02e: restore",
+      "status": "skip",
+      "detail": "project was ACTIVE_HEALTHY",
+      "durationMs": 658062
+    }
+  ]
+}
