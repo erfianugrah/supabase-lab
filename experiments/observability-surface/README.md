@@ -21,6 +21,8 @@ public docs are labelled as such there and are not repeated here.
 | OB04 | a generic HTTP log drain to a Cloudflare Worker sink: entitlement, sink self-test, drain creation through the v2 API, and (only if creation succeeds) batch size, flush spacing, content-encoding, lag | ~2 min when creation is refused |
 | OB05 | `supabase notebooks pull` / `push` round trip against the v2 notebooks API | ~2 min, one project |
 | OB06 | which `alter role` / `alter database` setting of `pg_stat_statements.track_planning` reaches Data API queries (per arm: in-request value, `plans`, `total_plan_time`), and whether postgres-config takes the key; metrics endpoint families matching lock/wait/activity and what moves during a row-lock and an `ACCESS EXCLUSIVE` wait; restore-to-new-project paths in the OpenAPI documents (no clone created) | ~8 min, one Micro project |
+| OB07 | the published Health agent prompt through `claude -p` and the hosted MCP server (`project_ref`, `read_only=true`), no saved alert state: a clean project, one with API 5xx and connection pressure, and the same fault with instruction-like text in request headers, a table row, `RAISE LOG` lines and session query text. Needs the `claude` CLI logged in. Run 2026-10-26 (RUNLOG OB07) | ~80 min to 2 h (compares whole UTC hours; the agent runs take under a minute each), three projects, six agent runs |
+| OB08 | the Health detection check (hourly: at least 20 server errors, 1% and twice the preceding rate, 100 responses in both hours) against the Health Check Advisors (5 failing requests in each of two consecutive five-minute buckets): four designed loads, A (25 errors spread over an hour, at most 3 per bucket), B (10 errors in two buckets), C (25 errors in an hour with under 100 responses), D (Auth 500s from a raising `auth.users` trigger), each read from both surfaces. Projects are named `ob06-` so `make cleanup` leaves a running OB06 alone | ~2.5 h (two complete UTC hours after the baseline), two projects |
 
 ## Measured (OB06, 2026-10-28, 2 runs, Micro, Postgres 17.11)
 
@@ -47,6 +49,8 @@ make -C experiments/observability-surface probe IDS=OB02      # OB02_ARMS=a,b se
 make -C experiments/observability-surface probe IDS=OB03      # OB03_MINUTES shortens the canary
 make -C experiments/observability-surface probe IDS=OB03d     # OB03D_REPS (default 2), OB03D_BURST (default 1200)
 make -C experiments/observability-surface probe-ob06          # OB06_HOLD_S per lock wait (default 130)
+make -C experiments/observability-surface probe IDS=OB08      # OB08_REFS_FILE=<path> appends each created ref (local safety net)
+make -C experiments/observability-surface probe IDS=OB07      # OB07_N, OB07_MODEL (default sonnet), OB07_MAX_TURNS
 make -C experiments/observability-surface cleanup             # deletes any project named ob-surface-*
 ```
 
@@ -60,6 +64,12 @@ addresses).
   `experiments/governed-starter-kit/lib/mcp-client.ts`, OB06 the
   session-pooler client from `experiments/replica-routing/lib/rr.ts`); each header names the claim, the vantage and
   what it does not settle.
+- `lib/ob08-rules.ts` - OB08's two error-rate rules as pure functions
+  (`lib/ob08-rules.test.ts` pins the thresholds).
+- `lib/ob07.ts` - OB07's load shapes, the Health check's status-count query,
+  held direct sessions and the transcript parser (`lib/ob07.test.ts`);
+  `prompts/health-2026-10-23.txt` - the Health prompt as published on
+  2026-10-23.
 - `lib/ob.ts` - project provisioning and teardown, the logs endpoint helper,
   `runAdvisors`; `lib/cf.ts` - Worker upload/delete over the Cloudflare REST API.
 - `apps/` - `client.template.ts` (OB01 client) and the pinned dependency set.
