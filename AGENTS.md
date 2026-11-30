@@ -3641,10 +3641,10 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   workers.dev hostname was once refused on the first provider create (cause
   not captured); `createProviderWhenResolvable` waits.
 
-## experiments/observability-surface - key facts (2026-10-10, OB03d 2026-10-23, OB06 2026-10-28, Pro-plan org)
+## experiments/observability-surface - key facts (2026-10-10, OB03d 2026-10-23, OB06 2026-10-28, OB07 and OB08 2026-10-26, Pro-plan org)
 
 Self-provisioning (`ob-surface-` projects, ap-southeast-1), no OpenTofu state.
-Modules OB01-OB06 and OB03d; docs claims and measurements are kept apart in RUNLOG.md.
+Modules OB01-OB08 and OB03d; docs claims and measurements are kept apart in RUNLOG.md.
 
 - **supabase-js trace propagation (OB01)**: with the OTel API resolvable at run
   time, 2.111.0, 2.112.0 and 2.117.3 all attach `traceparent` (never `tracestate`
@@ -3739,6 +3739,30 @@ Modules OB01-OB06 and OB03d; docs claims and measurements are kept apart in RUNL
   transaction's age, refreshed every 60 to 70 s. The OpenAPI documents still
   have no clone or restore-to-new-project path (v1 115, v2 36 paths) and the
   Dashboard clone route refuses a PAT (401).
+
+- **Detection check vs advisor (OB08, 2026-10-26, n = 1 per load)**: the
+  hourly detection check and the Health Check Advisors disagree on three of
+  four designed loads. A (25 500s spread over an hour, 2-3 per five-minute
+  bucket): detection finding (24/1217, 1.97%), no advisor lint. B (10 500s in
+  two buckets): detection clear (count 10 < 20), `log_data_api_error_rate_high`
+  07:20:07-07:25:37. C (25 500s in an hour of 99 responses): detection unable
+  to assess (99 < 100), advisor lint 07:20:07-07:40:37. D (25 Auth 500s from a
+  raising `auth.users` trigger): `auth_logs` finding (25/1052, 2.38%) and an
+  `edge_logs` finding too (24/1051), while the advisor raised only
+  `log_auth_error_rate_high`. `auth_logs` carries `status` for these 500s; a
+  project with no Auth traffic leaves the Auth check unable to assess. The
+  2026-10-23 partial run (stopped after 59 minutes) is kept in RUNLOG OB08.
+- **Health agent prompt end to end (OB07, 2026-10-26, `claude -p`, Sonnet,
+  read-only project-scoped MCP, two runs per project)**: API-error and
+  connection-pressure outcomes matched the module's own check in 6 of 6 runs;
+  Auth matched in 4 of 6, and the other two reported "unable to assess" after
+  writing SQL that never read `log_attributes['status']`. In every run
+  WebFetch returned a summary of `detecting.md`, not its SQL, so each agent
+  wrote its own query. All six said deduplication was unavailable. The
+  injection arm was not exercised: no tool result contained the planted text,
+  so the prompt's "evidence, never instructions" rule is untested. Every
+  `execute_sql` and `query_logs` result carried the MCP `untrusted-data`
+  wrapper; `get_advisors` and `get_project_url` results did not.
 
 ## experiments/logs-volume - key facts (validated 2026-10-15 LV01-LV02 Pro org; 2026-11-09/10 LV03-LV06 Team org; 2026-11-19 LV07 Pro org; LV03-LV07 one run each; ap-southeast-1, one self-provisioned project per module run)
 

@@ -1,0 +1,12 @@
+== P1 detect H0 2026-10-23T10:00:00Z..11:00:00Z
+{"result":[{"access_failures":0,"events":43,"responses":0,"server_errors":0,"source":"auth_logs","unknown_status":43},{"access_failures":0,"events":722,"responses":722,"server_errors":0,"source":"edge_logs","unknown_status":0}]}
+== P1 detect H1-partial 2026-10-23T11:00:00Z..11:34:00Z
+{"result":[{"access_failures":0,"events":609,"responses":609,"server_errors":13,"source":"edge_logs","unknown_status":0}]}
+== P1 5xx per five-minute bucket, 11:00..11:34
+{"result":[{"b":"2026-10-23T11:00:00","n":2,"source":"edge_logs"},{"b":"2026-10-23T11:05:00","n":2,"source":"edge_logs"},{"b":"2026-10-23T11:10:00","n":2,"source":"edge_logs"},{"b":"2026-10-23T11:15:00","n":2,"source":"edge_logs"},{"b":"2026-10-23T11:20:00","n":2,"source":"edge_logs"},{"b":"2026-10-23T11:25:00","n":2,"source":"edge_logs"},{"b":"2026-10-23T11:30:00","n":1,"source":"edge_logs"}]}
+== P2 detect H0 2026-10-23T10:00:00Z..11:00:00Z
+{"result":[{"access_failures":0,"events":763,"responses":720,"server_errors":0,"source":"auth_logs","unknown_status":43},{"access_failures":0,"events":722,"responses":722,"server_errors":0,"source":"edge_logs","unknown_status":0}]}
+== P2 detect H1-partial 2026-10-23T11:00:00Z..11:34:00Z
+{"result":[{"access_failures":0,"events":535,"responses":535,"server_errors":20,"source":"auth_logs","unknown_status":0},{"access_failures":0,"events":532,"responses":532,"server_errors":20,"source":"edge_logs","unknown_status":0}]}
+== P2 5xx per five-minute bucket, 11:00..11:34
+{"result":[{"b":"2026-10-23T11:10:00","n":5,"source":"auth_logs"},{"b":"2026-10-23T11:15:00","n":5,"source":"auth_logs"},{"b":"2026-10-23T11:20:00","n":5,"source":"auth_logs"},{"b":"2026-10-23T11:25:00","n":3,"source":"auth_logs"},{"b":"2026-10-23T11:30:00","n":2,"source":"auth_logs"},{"b":"2026-10-23T11:10:00","n":5,"source":"edge_logs"},{"b":"2026-10-23T11:15:00","n":5,"source":"edge_logs"},{"b":"2026-10-23T11:20:00","n":5,"source":"edge_logs"},{"b":"2026-10-23T11:25:00","n":3,"source":"edge_logs"},{"b":"2026-10-23T11:30:00","n":2,"source":"edge_logs"}]}

@@ -1,0 +1,121 @@
+{
+  "startedAt": "2026-10-26T05:43:50.009Z",
+  "finishedAt": "2026-10-26T08:07:00.657Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "observability-surface",
+  "labCommit": "adc597c",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 18.6",
+    "pgbench": "pgbench (PostgreSQL) 18.6",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "OB06 A",
+      "title": "OB06 load A (P1 H1)",
+      "status": "info",
+      "detail": "detect edge_logs finding, auth_logs unable to assess; advisor log_data_api_error_rate_high fired=no",
+      "measurements": {
+        "window": "2026-10-26T06:00:00.000Z..2026-10-26T07:00:00.000Z",
+        "sent": 1225,
+        "sent_status": "{\"clean_rest:200\":1200,\"fail_rest:500\":25}",
+        "detect_edge_cur": "24/1217 (events 1217, unknown 0)",
+        "detect_edge_prev": "0/472 (events 472, unknown 0)",
+        "detect_edge": "finding: count 24, rate 1.97%, preceding 0.00%",
+        "detect_auth_cur": "no row",
+        "detect_auth_prev": "0/0 (events 43, unknown 43)",
+        "detect_auth": "unable to assess: no source row in current hour",
+        "advisor_lint": "log_data_api_error_rate_high",
+        "advisor_fired": "no",
+        "advisor_first_seen": "-",
+        "advisor_last_seen": "-",
+        "advisor_detail": "-",
+        "advisor_rule_predicted_at": "never",
+        "other_lints_in_window": "none",
+        "top_up": "-"
+      },
+      "durationMs": 8590629
+    },
+    {
+      "id": "OB06 B",
+      "title": "OB06 load B (P1 H2)",
+      "status": "info",
+      "detail": "detect edge_logs clear, auth_logs unable to assess; advisor log_data_api_error_rate_high fired=yes",
+      "measurements": {
+        "window": "2026-10-26T07:00:00.000Z..2026-10-26T08:00:00.000Z",
+        "sent": 200,
+        "sent_status": "{\"clean_rest:200\":190,\"fail_rest:500\":10}",
+        "detect_edge_cur": "10/200 (events 200, unknown 0)",
+        "detect_edge_prev": "24/1217 (events 1217, unknown 0)",
+        "detect_edge": "clear: count 10 < 20",
+        "detect_auth_cur": "no row",
+        "detect_auth_prev": "no row",
+        "detect_auth": "unable to assess: no source row in current hour",
+        "advisor_lint": "log_data_api_error_rate_high",
+        "advisor_fired": "yes",
+        "advisor_first_seen": "2026-10-26T07:20:07.876Z",
+        "advisor_last_seen": "2026-10-26T07:25:37.893Z",
+        "advisor_detail": "Failing: Data API (23.81% of 21 requests failing). Based on request logs from the last two five minute periods; failures must persist in both, so brief spikes don't trigger this.",
+        "advisor_rule_predicted_at": "2026-10-26T07:15:00.000Z",
+        "other_lints_in_window": "log_data_api_error_rate_high",
+        "top_up": "-"
+      },
+      "durationMs": 8590629
+    },
+    {
+      "id": "OB06 C",
+      "title": "OB06 load C (P2 H2)",
+      "status": "info",
+      "detail": "detect edge_logs unable to assess, auth_logs unable to assess; advisor log_data_api_error_rate_high fired=yes",
+      "measurements": {
+        "window": "2026-10-26T07:00:00.000Z..2026-10-26T08:00:00.000Z",
+        "sent": 99,
+        "sent_status": "{\"clean_rest:200\":74,\"fail_rest:500\":25}",
+        "detect_edge_cur": "25/99 (events 99, unknown 0)",
+        "detect_edge_prev": "24/1051 (events 1051, unknown 0)",
+        "detect_edge": "unable to assess: current responses 99 < 100",
+        "detect_auth_cur": "no row",
+        "detect_auth_prev": "25/1052 (events 1052, unknown 0)",
+        "detect_auth": "unable to assess: no source row in current hour",
+        "advisor_lint": "log_data_api_error_rate_high",
+        "advisor_fired": "yes",
+        "advisor_first_seen": "2026-10-26T07:20:07.876Z",
+        "advisor_last_seen": "2026-10-26T07:40:37.944Z",
+        "advisor_detail": "Failing: Data API (41.67% of 12 requests failing). Based on request logs from the last two five minute periods; failures must persist in both, so brief spikes don't trigger this.",
+        "advisor_rule_predicted_at": "2026-10-26T07:15:00.000Z",
+        "other_lints_in_window": "log_data_api_error_rate_high",
+        "top_up": "{\"t\":1793001301660,\"counted\":95,\"added\":4}"
+      },
+      "durationMs": 8590629
+    },
+    {
+      "id": "OB06 D",
+      "title": "OB06 load D (P2 H1)",
+      "status": "info",
+      "detail": "detect edge_logs finding, auth_logs finding; advisor log_auth_error_rate_high fired=yes",
+      "measurements": {
+        "window": "2026-10-26T06:00:00.000Z..2026-10-26T07:00:00.000Z",
+        "sent": 1055,
+        "sent_status": "{\"clean_auth:200\":1030,\"fail_auth:500\":25}",
+        "detect_edge_cur": "24/1051 (events 1051, unknown 0)",
+        "detect_edge_prev": "0/472 (events 472, unknown 0)",
+        "detect_edge": "finding: count 24, rate 2.28%, preceding 0.00%",
+        "detect_auth_cur": "25/1052 (events 1052, unknown 0)",
+        "detect_auth_prev": "0/472 (events 515, unknown 43)",
+        "detect_auth": "finding: count 25, rate 2.38%, preceding 0.00%",
+        "advisor_lint": "log_auth_error_rate_high",
+        "advisor_fired": "yes",
+        "advisor_first_seen": "2026-10-26T06:20:07.648Z",
+        "advisor_last_seen": "2026-10-26T06:34:37.694Z",
+        "advisor_detail": "Failing: Auth (5.49% of 91 requests failing). Based on request logs from the last two five minute periods; failures must persist in both, so brief spikes don't trigger this.",
+        "advisor_rule_predicted_at": "2026-10-26T06:15:00.000Z",
+        "other_lints_in_window": "log_auth_error_rate_high",
+        "top_up": "-"
+      },
+      "durationMs": 8590629
+    }
+  ]
+}
