@@ -422,10 +422,10 @@ Pass criteria: gap measured, parity after remediation measured.
 ## W12 - realtime probe (connect, subscribe, event latency, reconnect)
 
 File: `tests/w12-realtime-probe.ts`. where: "local".
-requires: ["pat", "anon-key"]. destructive: true (drops and recreates the
-`supabase_realtime` publication with `probe_canary` as its only table; not
-restored; cleanup deletes rows only - work-supabase-lab#352 tracks changing
-the code to ADD TABLE).
+requires: ["pat", "anon-key"]. destructive: true (adds `probe_canary` to the
+`supabase_realtime` publication, or creates the publication when it is
+missing, and undoes exactly that in finally; until 2026-11-30 it dropped and
+recreated the publication with only `probe_canary`, work-supabase-lab#352).
 `run(ctx, grants)` takes an optional `grants` parameter ("all" by default,
 which is what the runner uses; "table"; "none") for data-api-defaults DD05.
 
@@ -435,10 +435,14 @@ Steps:
    recreated table has a new OID while realtime's channel metadata
    references the dead one; a fresh name delivers in ~0.5s). Create
    public.probe_canary(id serial primary key, payload text) IF ABSENT
-   and NEVER drop it - cleanup deletes ROWS only. Then run
-   `DROP PUBLICATION IF EXISTS supabase_realtime` and `CREATE PUBLICATION
-   supabase_realtime FOR TABLE public.probe_canary` (the code records no prior
-   membership and restores nothing, so any other table's membership is lost).
+   and NEVER drop it - cleanup deletes ROWS only. Then read
+   `pg_publication.puballtables` and whether `probe_canary` is in
+   `pg_publication_tables` for `supabase_realtime`: no publication ->
+   `CREATE PUBLICATION supabase_realtime FOR TABLE public.probe_canary`;
+   published but not a member -> `ALTER PUBLICATION supabase_realtime ADD
+   TABLE public.probe_canary`; a member or FOR ALL TABLES -> nothing.
+   `publication_setup` records which (created, added, already_member,
+   all_tables). Other tables' membership is never touched.
    Same setup call also issues the GRANT statements: `GRANT SELECT, INSERT,
    UPDATE, DELETE ON TABLE public.probe_canary TO anon, authenticated,
    service_role` unless `grants` is "none", and `GRANT USAGE, SELECT ON
@@ -468,7 +472,9 @@ Steps:
     table:"probe_canary"}]}}, ref:"1"}
    // expect phx_reply with payload.status === "ok" before inserting.
 5. Finally: `DELETE FROM public.probe_canary` (all rows) - never drop the
-   table; the publication is not restored.
+   table - then undo step 1's publication change (`DROP PUBLICATION` if it
+   created it, `ALTER PUBLICATION ... DROP TABLE public.probe_canary` if it
+   added the table); `publication_restored` records which.
 Pass criteria: connect + join + event received with latency recorded;
 reconnect + second event recorded. A probe that still fails after 4
 attempts is a `fail` with the verbatim error.

@@ -714,3 +714,29 @@ read (401 `42501` without it, 200 with it).
 W12 changes in the same commit: `run(ctx, grants)` takes the grant variant
 (the runner passes none, so all GRANTs are issued), and a failed insert now
 carries the PostgREST body in the error instead of the status alone.
+
+## W12 leaves supabase_realtime as it found it (2026-11-30, work-supabase-lab#352)
+
+Until this date W12 ran `DROP PUBLICATION IF EXISTS supabase_realtime` then
+`CREATE PUBLICATION supabase_realtime FOR TABLE public.probe_canary`, so every
+other published table on the project lost realtime and nothing restored it.
+It now creates the publication only when it is missing, adds `probe_canary`
+only when it is not a member, and undoes exactly that in finally
+(`publication_setup`, `publication_restored`).
+
+Shape: one fresh API-created Pro-org Micro project (ap-southeast-1), W12
+through the harness twice, membership read through the Management API query
+route before and after each run, project deleted after (200).
+
+- Run 1, publication present with `public.w12_other` as its one member:
+  `out/2026-11-30/run-2026-11-30T06-56-24-638Z.json`
+- Run 2, publication dropped first: `out/2026-11-30/run-2026-11-30T06-57-36-343Z.json`
+
+| case | before | W12 | publication_setup / restored | after |
+|---|---|---|---|---|
+| present, other member | `puballtables` false, `public.w12_other` | pass, 158 / 524 ms | added / added | `public.w12_other` only |
+| missing | no publication | pass, 125 / 428 ms | created / created | no publication |
+
+The membership reads came from the check script's log, not the artifacts.
+One run per case; the `FOR ALL TABLES` and already-a-member branches were not
+run.

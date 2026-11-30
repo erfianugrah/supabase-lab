@@ -1,0 +1,33 @@
+{
+  "startedAt": "2026-11-30T06:56:24.638Z",
+  "finishedAt": "2026-11-30T06:57:35.578Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "projectRegion": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "edge-resilience",
+  "labCommit": "33a35f0",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "W12",
+      "title": "realtime probe (connect, subscribe, event latency, reconnect)",
+      "status": "pass",
+      "detail": "realtime probe successful: conn1=158ms, conn2=524ms",
+      "measurements": {
+        "publication_setup": "added",
+        "attempt_1_1_error": "Connection closed before event received",
+        "retry_used_1": 2,
+        "connection1_ms": 158,
+        "connection2_ms": 524,
+        "publication_restored": "added"
+      },
+      "durationMs": 70940
+    }
+  ]
+}

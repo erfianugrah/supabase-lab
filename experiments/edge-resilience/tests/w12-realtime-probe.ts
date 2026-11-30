@@ -7,6 +7,11 @@
  * Hard-won mechanics (do not regress):
  * - Do NOT drop/recreate the table; it wedges the realtime publication.
  *   Clean up rows only.
+ * - Leave the rest of supabase_realtime alone: add probe_canary only when it
+ *   is not already published, and undo exactly that in finally (creating the
+ *   publication when it is missing, dropping it again after). Until
+ *   2026-11-30 the module dropped and recreated the publication with only
+ *   probe_canary, which unpublished every other table (work-supabase-lab#352).
  * - WebSocket connection must use apikey and vsn=1.0.0.
  * - The phx_join payload must specify the postgres_changes configuration.
  * - Use the project's publishable key (ctx.anonKey) for the apikey parameter.
@@ -51,11 +56,21 @@ const mod: TestModule & { run(ctx: Ctx, grants?: W12Grants): Promise<TestResult>
       return res;
     };
 
+    // What this run changed in supabase_realtime, undone in cleanup.
+    let publicationChange: "created" | "added" | "none" = "none";
+
     const cleanup = async () => {
       try {
         await runSql(`DELETE FROM public.probe_canary`);
       } catch (e) {
         ctx.log(`WARN: cleanup delete failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      try {
+        if (publicationChange === "created") await runSql(`DROP PUBLICATION IF EXISTS supabase_realtime`);
+        if (publicationChange === "added") await runSql(`ALTER PUBLICATION supabase_realtime DROP TABLE public.probe_canary`);
+        if (publicationChange !== "none") measurements["publication_restored"] = publicationChange;
+      } catch (e) {
+        ctx.log(`WARN: publication restore (${publicationChange}) failed: ${e instanceof Error ? e.message : String(e)}`);
       }
     };
 
@@ -139,9 +154,21 @@ const mod: TestModule & { run(ctx: Ctx, grants?: W12Grants): Promise<TestResult>
       if (grants !== "none") setup.push(GRANT_TABLE);
       if (grants === "all") setup.push(GRANT_SEQUENCE);
       await runSql(setup.join("; "));
-      await runSql(`DROP PUBLICATION IF EXISTS supabase_realtime`);
-      await runSql(`CREATE PUBLICATION supabase_realtime FOR TABLE public.probe_canary`);
-      measurements["publication_setup"] = "true";
+      const snap = await runSql(
+        `select (select puballtables from pg_publication where pubname = 'supabase_realtime') as all_tables, ` +
+          `exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'probe_canary') as member`,
+      );
+      const [pub] = (snap.json as Array<{ all_tables: boolean | null; member: boolean }>) ?? [];
+      if (!pub || pub.all_tables === null) {
+        await runSql(`CREATE PUBLICATION supabase_realtime FOR TABLE public.probe_canary`);
+        publicationChange = "created";
+      } else if (!pub.all_tables && !pub.member) {
+        await runSql(`ALTER PUBLICATION supabase_realtime ADD TABLE public.probe_canary`);
+        publicationChange = "added";
+      }
+      // created | added | already_member | all_tables
+      measurements["publication_setup"] =
+        publicationChange !== "none" ? publicationChange : pub?.all_tables ? "all_tables" : "already_member";
 
       // 2. Connection 1
       // Battery-context flake (2026-08-15): a join right after 11 other
