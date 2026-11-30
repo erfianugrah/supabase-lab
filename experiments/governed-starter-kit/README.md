@@ -238,6 +238,7 @@ make bff-test     # offline Deno unit tests for the fan-out logic
 make bff-local    # local Docker stack: start, SQL, two users, functions serve, checks, stop
 sx SUPABASE_ACCESS_TOKEN -- make bff-deploy                 # SQL, both functions, secrets
 sx SUPABASE_ACCESS_TOKEN -- make probe ONLY="--only K05"    # same checks, deployed
+sx SUPABASE_ACCESS_TOKEN -- caffeinate -i make first-call-probe   # K10: first call after a deploy, own project
 ```
 
 `make bff-local` and K05 run the same checks (`lib/bff-checks.ts`): all
@@ -248,8 +249,13 @@ in RUNLOG.md (2026-10-08). The deployed path passed K05 8/8 on every hosted
 run 2026-10-08/09. The first call after each of four fresh deploys answered
 502: the function's own all-failed response, all four upstreams cut at the
 800 ms timeout (body read 2026-10-09), while the same functions idle for
-hours without a redeploy answered the first call 200. Make one warm-up call
-after a deploy before showing it.
+hours without a redeploy answered the first call 200. K10
+(`make first-call-probe`, its own throwaway project) traced it on 2026-10-26:
+the freshly deployed `upstream-mock` answers its first requests about a second
+late, past the 800 ms timeout; calling the mock endpoints directly first
+removed the 502 in 3 of 3 rounds (RUNLOG.md). Before showing it after a
+deploy, call the mock endpoints until they answer near their configured
+delay, then call fanout-api; one warm-up call is not always enough.
 
 ## App MCP server and MCP confirmations (K06, K07)
 

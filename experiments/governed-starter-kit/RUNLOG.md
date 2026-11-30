@@ -78,6 +78,78 @@ were untracked files when they ran).
   change: the kit is down. `db push/pull/diff` default to the local database
   in 3.0.0 (`--help`).
 
+## 2026-10-26 - K10: the first-call 502 after a deploy, cause confirmed
+
+Question: is the 502 on the first `fanout-api` call after a deploy (seven of
+seven fresh deploys, 2026-10-08 to 10-13) caused by cold `upstream-mock`
+workers missing the 800 ms per-call timeout?
+
+New module `tests/k10-first-call.ts` (`make first-call-probe`): a new micro
+project in the Team org, ap-southeast-1 (`kit-mcp-` prefix, created and
+deleted by the module), both functions deployed with `--use-api` the
+`bff-deploy` way (mock, fanout-api, then the two secrets), then three rounds
+of three arms: A redeploy both and call fanout-api; B redeploy both, call the
+four mock endpoints directly twice (four in parallel each time), then call
+fanout-api; C redeploy only the mock (fanout-api stays warm) and call
+fanout-api. Every arm makes a first and a second call. Afterwards
+`function_edge_logs` and `function_logs` were read through the logs endpoint.
+Vantage: operator laptop (macOS), Bun 1.3.14, supabase CLI 2.122.0, other
+agents running live work from the same machine. One run, n = 3 per arm (the
+module was not re-run). Artifact
+`out/2026-10-26/run-2026-10-26T07-20-51-523Z.json` (facts beside it). The
+module ran as K08 and was renumbered K10 when it landed on 2026-11-30 (K08 is
+the change-management module, 2026-11-06), so the artifact's check ids read
+`K08.*`; the artifact is kept as recorded.
+
+- Reproduced on the new project: the first call after the `bff-deploy`-shaped
+  setup (`K10.S-first`) answered 502 in 2983 ms, `total_ms` 809, all four
+  upstreams `timeout`.
+- First-call 502s per arm: A 3 of 3 (2963, 3768, 2970 ms), B 0 of 3 (200 in
+  3179, 2870, 3885 ms), C 3 of 3 (1002, 1068, 1029 ms). Warming the mock
+  removes the 502; redeploying only the mock brings it back with fanout-api
+  warm. Cold `upstream-mock` past the 800 ms timeout is supported.
+- Why the mock is slow (from the logs): its Boot rows report 17-49 ms of boot
+  time, but the direct calls in B's two warm passes ran 1013-1373 ms of
+  `execution_time_ms` (one 136 ms in R3B-warm2) against configured delays of
+  60-250 ms, and the mock rows during B's fanout-api calls ran 134-325 ms. So a
+  freshly deployed mock adds about a second per request for the first few
+  seconds after its deploy (both warm passes were slow, the third batch of
+  requests was not), and the time is spent outside the logged boot.
+  Hand-read from the raw log dump (local only, it carries the ref): in
+  R1A-first the fanout-api Boot row is at +2109 ms from the call, the four
+  mock Boot rows at +3150 to +3185 ms, and the call answered at +2963 ms; in
+  R1C-first fanout-api booted at +148 ms and the four mock Boots at +1176 to
+  +1217 ms. The mock's workers booted about 1 s after fanout-api called them,
+  after fanout-api had already given up. The fanout-api edge rows land within
+  10 ms of the client's own end time, so the laptop clock and the log clock
+  agree at that scale. What the second is spent on (fetching the new
+  version's bundle is one reading) is not shown by these logs.
+- The mock requests fanout-api abandoned wrote no `function_edge_logs` row
+  (`mock_edge_rows` 0 in every 502 window); their Boot rows land after the
+  call ended, and the module's window assignment counts them in the second
+  call's window (`mock_boots` 0 in first windows, 7-8 in second ones). A
+  module limit, noted in its header.
+- The other ~2 s of the 3 s 502: fanout-api's own fresh version.
+  `wall_minus_total_ms` (wall time outside `fanOut`'s clock) was 2160-3446 ms
+  on every S, A and B call, first and second, and 199-282 ms on the C calls,
+  where fanout-api had not been redeployed. Its Boot rows report 35-71 ms, so
+  this too is outside the logged boot. It does not cause the 502 (B answered
+  200 with it) and it lasted at least through the second call after a
+  fanout-api deploy (S, A and B second calls 2705-3469 ms wall).
+- Second calls: 1 of 10 answered 502 (R2C-second, about 1 s after C's first
+  call); R1C-second and R3C-second answered 200 with three upstreams `timeout`
+  and one ok. So one warm-up call right after a mock deploy is not enough:
+  calls in the first few seconds can still miss the 800 ms timeout.
+- Project deleted by the module (http 200).
+
+Not run: a re-run (n stays 3 per arm), how long the slow window lasts in
+seconds (no timed series of single calls after a deploy), whether it depends on
+the bundle size, any region or compute size other than micro in
+ap-southeast-1. For a demo: after a deploy, call the mock endpoints directly
+until they answer in about their configured delay, then call fanout-api;
+raising `FANOUT_UPSTREAM_TIMEOUT_MS` above about 1.4 s would also cover it
+(inferred from the 1373 ms maximum, not tested).
+
 ## 2026-10-23 - next 16.4.2 for the Next.js RCE advisories; not deployed
 
 Why: `bun audit` on the app listed next 16.3.8 under GHSA-2464-fhr4-w9xw and

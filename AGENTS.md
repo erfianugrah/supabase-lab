@@ -3164,7 +3164,18 @@ README.md, RUNLOG.md and docs/.
   2026-10-08/09. The first call after each fresh deploy answers 502 (four of
   four): the function's own all-failed body, all four upstreams `timeout` at
   ~801 ms (read 2026-10-09); idle-for-hours without a redeploy answered 200.
-  Make one warm-up call after a deploy before a demo.
+  Cause confirmed by K10 (2026-10-26, n = 3 per arm, one run): first-call 502
+  in 3 of 3 with both functions redeployed, 3 of 3 with only `upstream-mock`
+  redeployed, 0 of 3 after calling the mock endpoints directly first. A
+  freshly deployed mock answered direct calls in 1013-1373 ms
+  (`execution_time_ms`, configured delays 60-250 ms) for its first two
+  parallel batches while its Boot rows reported 17-49 ms. The other ~2 s of
+  the 3 s 502 is fanout-api's own fresh version (2160-3446 ms of wall time
+  outside `fanOut`, also on 200s), not the cause. One warm-up call is not
+  enough (a second call ~1 s after a mock deploy still answered 502 once in
+  three): warm the mock endpoints until they answer near their configured
+  delay, then call fanout-api. Abandoned mock requests write no
+  `function_edge_logs` row.
 - **Troubleshooting faults**: 400k `activity_events` rows hit the 8 s
   `authenticated` statement timeout, so the seed is 100k. pg_stat_statements
   has no entry for a statement that errors; the logs endpoint does.
