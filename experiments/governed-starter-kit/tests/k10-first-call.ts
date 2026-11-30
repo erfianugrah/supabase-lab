@@ -111,7 +111,7 @@ const mod: TestModule = {
       const deploy = async (slug: "upstream-mock" | "fanout-api", tag: string) => {
         const t = Date.now();
         const flags = slug === "upstream-mock" ? ["--no-verify-jwt"] : [];
-        const d = await $`supabase functions deploy ${slug} --project-ref ${scr.ref} --workdir ${ROOT} --use-api ${flags}`
+        const d = await $`supabase functions deploy ${slug} --remote=${scr.ref} --yes --workdir ${ROOT} --use-api ${flags}`
           .env({ ...process.env, SUPABASE_ACCESS_TOKEN: ctx.pat ?? "" })
           .quiet()
           .nothrow();
