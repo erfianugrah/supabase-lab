@@ -1,0 +1,164 @@
+{
+  "startedAt": "2026-10-23T10:38:11.622Z",
+  "finishedAt": "2026-10-23T10:42:40.307Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "projectRegion": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "third-party-auth",
+  "labCommit": "5461899",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 18.6",
+    "pgbench": "pgbench (PostgreSQL) 18.6",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "TPA08-r1-setup",
+      "title": "round 1: issuer with JWKS {k1} registered, k1 accepted on every side",
+      "status": "pass",
+      "detail": "jwks 200; register 201; k1 first accepted (s after registration): rest 5, storage 5, realtime 3",
+      "measurements": {
+        "rest_k1_ok_s": 5,
+        "storage_k1_ok_s": 5,
+        "realtime_k1_ok_s": 3
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-add-rest",
+      "title": "round 1, JWKS now {k1, k2}: rest",
+      "status": "info",
+      "detail": "k2 never accepted in 33s; k2 transitions refused@0s; k2 first refusal 401 {\"code\":\"PGRST301\",\"details\":\"No suitable key was found to decode the JWT\",\"hint\":null,\"message\":\"No suitable key or wrong key type\"}; k1 transitions ok@0s",
+      "measurements": {
+        "k2_ok_s": -1,
+        "k1_refused_s": -1,
+        "phase_s": 33
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-add-storage",
+      "title": "round 1, JWKS now {k1, k2}: storage",
+      "status": "info",
+      "detail": "k2 never accepted in 33s; k2 transitions refused@0s; k2 first refusal 400 {\"statusCode\":\"403\",\"error\":\"Unauthorized\",\"message\":\"Key for the EdDSA algorithm must be one of type CryptoKey, KeyObject, or JSON Web Key. Received an instance of Uint8Array\",\"code\":\"AccessDenied\"}; k1 transitions ok@0s",
+      "measurements": {
+        "k2_ok_s": -1,
+        "k1_refused_s": -1,
+        "phase_s": 33
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-add-realtime",
+      "title": "round 1, JWKS now {k1, k2}: realtime",
+      "status": "info",
+      "detail": "k2 never accepted in 33s; k2 transitions refused@0s; k2 first refusal error JwtSignerError: Failed to generate JWT signer for key ID (kid) \"97f6866d-2d9f-4854-ac2b-085b7b6b1c08\", check your JWT secret or JWKS configuration; k1 transitions ok@0s",
+      "measurements": {
+        "k2_ok_s": -1,
+        "k1_refused_s": -1,
+        "phase_s": 33
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-add-resolved",
+      "title": "round 1, JWKS now {k1, k2}: the integration's resolved_jwks",
+      "status": "info",
+      "detail": "redeploy 200; URL served {k1,k2} 3s after the redeploy call (matched); resolved_jwks kids over the phase: k1@0s; phase 33s, 5 ticks",
+      "measurements": {
+        "url_served_s": 3,
+        "phase_s": 33
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-remove-rest",
+      "title": "round 1, JWKS now {k2}: rest",
+      "status": "info",
+      "detail": "k1 still accepted after 33s; k1 transitions ok@0s; k2 transitions refused@0s; k2 first refusal 401 {\"code\":\"PGRST301\",\"details\":\"No suitable key was found to decode the JWT\",\"hint\":null,\"message\":\"No suitable key or wrong key type\"}",
+      "measurements": {
+        "k1_refused_s": -1,
+        "k2_ok_s": -1,
+        "phase_s": 33
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-remove-storage",
+      "title": "round 1, JWKS now {k2}: storage",
+      "status": "info",
+      "detail": "k1 still accepted after 33s; k1 transitions ok@0s; k2 transitions refused@0s; k2 first refusal 400 {\"statusCode\":\"403\",\"error\":\"Unauthorized\",\"message\":\"Key for the EdDSA algorithm must be one of type CryptoKey, KeyObject, or JSON Web Key. Received an instance of Uint8Array\",\"code\":\"AccessDenied\"}",
+      "measurements": {
+        "k1_refused_s": -1,
+        "k2_ok_s": -1,
+        "phase_s": 33
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-remove-realtime",
+      "title": "round 1, JWKS now {k2}: realtime",
+      "status": "info",
+      "detail": "k1 still accepted after 33s; k1 transitions ok@0s; k2 transitions refused@0s; k2 first refusal error JwtSignerError: Failed to generate JWT signer for key ID (kid) \"97f6866d-2d9f-4854-ac2b-085b7b6b1c08\", check your JWT secret or JWKS configuration",
+      "measurements": {
+        "k1_refused_s": -1,
+        "k2_ok_s": -1,
+        "phase_s": 33
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-remove-resolved",
+      "title": "round 1, JWKS now {k2}: the integration's resolved_jwks",
+      "status": "info",
+      "detail": "redeploy 200; URL served {k2} 3s after the redeploy call (matched); resolved_jwks kids over the phase: k1@0s; phase 33s, 5 ticks",
+      "measurements": {
+        "url_served_s": 3,
+        "phase_s": 33
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-rereg-rest",
+      "title": "round 1, issuer deleted and registered again with the same jwks_url: rest",
+      "status": "info",
+      "detail": "delete 200, register 201; resolved_jwks k2; k2 transitions refused@0s ok@7s; k1 transitions ok@0s refused@7s; k1 refusal 401 {\"code\":\"PGRST301\",\"details\":\"No suitable key was found to decode the JWT\",\"hint\":null,\"message\":\"No suitable key or wrong key type\"}",
+      "measurements": {
+        "k2_ok_s": 7,
+        "k1_refused_s": 7
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-rereg-storage",
+      "title": "round 1, issuer deleted and registered again with the same jwks_url: storage",
+      "status": "info",
+      "detail": "delete 200, register 201; resolved_jwks k2; k2 transitions refused@0s; k1 transitions ok@0s",
+      "measurements": {
+        "k2_ok_s": -1,
+        "k1_refused_s": -1
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08-r1-rereg-realtime",
+      "title": "round 1, issuer deleted and registered again with the same jwks_url: realtime",
+      "status": "info",
+      "detail": "delete 200, register 201; resolved_jwks k2; k2 transitions ok@0s; k1 transitions refused@0s; k1 refusal error JwtSignerError: Failed to generate JWT signer for key ID (kid) \"a1edfed1-3a7a-4d11-be88-9011a66696b4\", check your JWT secret or JWKS configuration",
+      "measurements": {
+        "k2_ok_s": 0,
+        "k1_refused_s": 0
+      },
+      "durationMs": 268683
+    },
+    {
+      "id": "TPA08z",
+      "title": "cleanup: issuers, bucket, policies, table, JWKS functions",
+      "status": "pass",
+      "detail": "bucket empty 200 delete 200; functions deleted 1",
+      "durationMs": 268683
+    }
+  ]
+}

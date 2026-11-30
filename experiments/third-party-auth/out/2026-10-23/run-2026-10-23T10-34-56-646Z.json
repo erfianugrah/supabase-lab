@@ -1,0 +1,163 @@
+{
+  "startedAt": "2026-10-23T10:34:56.646Z",
+  "finishedAt": "2026-10-23T10:35:34.271Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "projectRegion": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "third-party-auth",
+  "labCommit": "5461899",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 18.6",
+    "pgbench": "pgbench (PostgreSQL) 18.6",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "TPA07-control",
+      "title": "ES256 control issuer: its token on each side",
+      "status": "fail",
+      "detail": "fixtures bucket 200, upload 200; jwks 200; register 201; PostgREST first 200 5s after registration; rest 200 [{\"id\":1}]; storage 200 tpa07-secret; realtime error MissingPartition: Realtime was unable to find the expected messages partition",
+      "measurements": {
+        "register_status": 201,
+        "rest_accepted_after_s": 5
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07a",
+      "title": "register a jwks_url issuer whose JWKS holds one Ed25519 (OKP) key",
+      "status": "pass",
+      "detail": "jwks 200; POST third-party-auth 201 {\"id\":\"38be5738-0ecc-4562-9ed9-008b766a522a\",\"type\":\"custom\",\"oidc_issuer_url\":null,\"jwks_url\":\"https://<ref>.supabase.co/functions/v1/pvlab-tpa07-ed\",\"custom_jwks\":null,\"resolved_jwks\":{\"keys\":[{\"x\":\"lUsJNnYX9SNr1hr8LfMXgjOmyJlhis9_z6pjsb2OrRs\",\"alg\":\"EdDSA\",\"crv\":\"Ed25519\",\"kid\":\"d9; 3 s later the integration: resolved_jwks kids [\"d9c5f10e-cb0f-476d-8383-b9b485dc8783\"] kty [\"OKP\"] (registered kid listed), resolved_at 2026-10-23T10:35:16.484+00:00; row {\"id\":\"38be5738-0ecc-4562-9ed9-008b766a522a\",\"type\":\"custom\",\"oidc_issuer_url\":null,\"jwks_url\":\"https://<ref>.supabase.co/functions/v1/pvlab-tpa07-ed\",\"custom_jwks\":null,\"resolved_jwks\":{\"keys\":[{\"x\":\"lUsJNnYX9SNr1hr8LfMXgjOmyJlhis9_z6pjsb2OrRs\",\"alg\":\"EdDSA\",\"crv\":\"Ed25519\",\"kid\":\"d9c5f10e-cb0f-476d-8383-b9b485dc8783\",\"kty\":\"OKP\",\"use\":\"sig\",\"key_ops\":[\"verify\"]}]},\"inserted_at\":\"2026-10-23T10:35:16.49069+00:00\",\"updated_at\":\"2026-10-23T10:35:16.49069+00:00\",\"resolved_at\":\"2026-10-23T10:35:16.484+00:00\"}",
+      "measurements": {
+        "register_status": 201,
+        "resolved_keys": 1
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07b-rest",
+      "title": "EdDSA token from the registered Ed25519 issuer on rest",
+      "status": "pass",
+      "detail": "accepted 3s after registration; last 200 [{\"id\":1}]; distinct refusals: none",
+      "measurements": {
+        "accepted": 1,
+        "accepted_after_s": 3
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07b-storage",
+      "title": "EdDSA token from the registered Ed25519 issuer on storage",
+      "status": "pass",
+      "detail": "accepted 3s after registration; last 200 tpa07-secret; distinct refusals: none",
+      "measurements": {
+        "accepted": 1,
+        "accepted_after_s": 3
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07b-realtime",
+      "title": "EdDSA token from the registered Ed25519 issuer on realtime",
+      "status": "pass",
+      "detail": "accepted 4s after registration; last ok joined; distinct refusals: none",
+      "measurements": {
+        "accepted": 1,
+        "accepted_after_s": 4
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07c-rest",
+      "title": "forged and unknown-kid EdDSA tokens on rest",
+      "status": "pass",
+      "detail": "forged 401 {\"code\":\"PGRST301\",\"details\":\"None of the keys was able to decode the JWT\",\"hint\":null,\"message\":\"No suitable key or wrong key type\"}; unknownkid 401 {\"code\":\"PGRST301\",\"details\":\"No suitable key was found to decode the JWT\",\"hint\":null,\"message\":\"No suitable key or wrong key type\"} (expected both refused)",
+      "measurements": {
+        "forged_accepted": 0,
+        "unknownkid_accepted": 0
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07c-storage",
+      "title": "forged and unknown-kid EdDSA tokens on storage",
+      "status": "pass",
+      "detail": "forged 400 {\"statusCode\":\"403\",\"error\":\"Unauthorized\",\"message\":\"signature verification failed\",\"code\":\"AccessDenied\"}; unknownkid 400 {\"statusCode\":\"403\",\"error\":\"Unauthorized\",\"message\":\"Key for the EdDSA algorithm must be one of type CryptoKey, KeyObject, or JSON Web Key. Received an instance of Uint8Array\",\"code\":\"AccessDenied\"} (expected both refused)",
+      "measurements": {
+        "forged_accepted": 0,
+        "unknownkid_accepted": 0
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07c-realtime",
+      "title": "forged and unknown-kid EdDSA tokens on realtime",
+      "status": "pass",
+      "detail": "forged error JwtSignatureError: Failed to validate JWT signature; unknownkid error JwtSignerError: Failed to generate JWT signer for key ID (kid) \"8c85c93a-73b3-4418-b945-31b0ebc06815\", check your JWT secret or JWKS configuration (expected both refused)",
+      "measurements": {
+        "forged_accepted": 0,
+        "unknownkid_accepted": 0
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07d-rest",
+      "title": "ES256 control token on rest after the Ed25519 issuer is registered",
+      "status": "pass",
+      "detail": "200 [{\"id\":1}] (expected accepted, as in TPA07-control)",
+      "measurements": {
+        "accepted": 1
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07d-storage",
+      "title": "ES256 control token on storage after the Ed25519 issuer is registered",
+      "status": "pass",
+      "detail": "200 tpa07-secret (expected accepted, as in TPA07-control)",
+      "measurements": {
+        "accepted": 1
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07d-realtime",
+      "title": "ES256 control token on realtime after the Ed25519 issuer is registered",
+      "status": "pass",
+      "detail": "ok joined (expected accepted, as in TPA07-control)",
+      "measurements": {
+        "accepted": 1
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07d-anon-rest",
+      "title": "legacy anon key as bearer on PostgREST after the Ed25519 issuer is registered",
+      "status": "pass",
+      "detail": "200 [] (expected no JWT error: PGRST3xx would mean the anon JWT stopped verifying)",
+      "measurements": {
+        "status": 200
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07e",
+      "title": "GoTrue /auth/v1/user with the EdDSA token",
+      "status": "pass",
+      "detail": "403 {\"code\":403,\"error_code\":\"bad_jwt\",\"msg\":\"invalid JWT: unable to parse or verify signature, token signature is invalid: signing method EdDSA is invalid\"} (expected refused, as TPA01 for ES256)",
+      "measurements": {
+        "status": 403
+      },
+      "durationMs": 37624
+    },
+    {
+      "id": "TPA07z",
+      "title": "cleanup: issuers, bucket, policies, table, JWKS functions",
+      "status": "pass",
+      "detail": "tpa delete 200; tpa delete 200; bucket empty 200 delete 200; functions deleted 2",
+      "durationMs": 37624
+    }
+  ]
+}

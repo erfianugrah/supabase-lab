@@ -93,10 +93,10 @@ here.
   (`PGRST301` and friends), never the token.
 
 **Managed rung (H5-H6)** - extend `experiments/third-party-auth`:
-- TPA05: Ed25519 issuer via `jwks_url` -> PostgREST 200, Storage list,
+- TPA07 (planned as TPA05): Ed25519 issuer via `jwks_url` -> PostgREST 200, Storage list,
   Realtime channel join with the external token; GoTrue `/auth/v1/user` 403
   as the control.
-- TPA06: rotate the Ed25519 key at the issuer (Edge Function serves the new
+- TPA08 (planned as TPA06): rotate the Ed25519 key at the issuer (Edge Function serves the new
   JWKS), poll PostgREST with new-key and old-key tokens for 20 min,
   record the consumer's `resolved_jwks` kids each probe (key-rotation R02
   shape).
@@ -110,8 +110,8 @@ here.
 | RC03 | local | new key on node A only: 300 GETs via pg-router, success share per `x-pg-router-via` node; 50 POSTs to the primary; then direct probes to each node. Also asserts the 401s did not trip pg-router's circuit breaker (`GET /__admin/metrics` with `X-Admin-Key` from a throwaway `ADMIN_KEY` in `.dev.vars`: circuits stay `closed`), so a partial rollout surfaces as intermittent 401s rather than silent rerouting |
 | RC04 | local | per version: rewrite `jwt-secret` on one node, reload, time to first EdDSA 200; repeat with restart under a steady GET load (rate chosen at run time, not a measured figure), record the refused-request window |
 | RC05 | managed | three throwaway projects (A, B, C) with identical seeded schema, pg-router in front (`PRIMARY_ORIGIN` = A, `REPLICA_ORIGINS` = B, C). Register the Ed25519 issuer via `POST /config/auth/third-party-auth` on A only; 300 GETs via pg-router, success share per node; then register on B and C and repeat. Each project verifies with its own config, so this measures H3 on the managed data plane rather than on hand-configured PostgREST |
-| TPA05 | managed | H5 |
-| TPA06 | managed | H6 |
+| TPA07 | managed | H5 (planned as TPA05; that id went to the 2026-10-23 Storage module) |
+| TPA08 | managed | H6 (planned as TPA06; that id went to the 2026-10-23 Realtime module) |
 
 ## Tracking ledger
 
@@ -121,8 +121,8 @@ here.
 | Q2 | Do existing HS256 tokens survive the mixed JWKS on every version | RC02 | open |
 | Q3 | Partial rollout through a GET round-robin router: what share fails | RC03 (local), RC05 (managed) | open |
 | Q4 | Reload versus restart for a `jwt-secret` change, and the window | RC04 | open |
-| Q5 | Ed25519 issuer end to end on managed PostgREST/Storage/Realtime | TPA05 | open |
-| Q6 | Ed25519 issuer rotation on managed | TPA06 | open |
+| Q5 | Ed25519 issuer end to end on managed PostgREST/Storage/Realtime | TPA07 | answered 2026-10-23, third-party-auth RUNLOG |
+| Q6 | Ed25519 issuer rotation on managed | TPA08 | answered 2026-10-26 (n = 4 at 600 s phases: the key set does not follow the JWKS URL; re-register n = 5: Realtime follows, PostgREST and Storage do not reliably within 905 s; what decides PostgREST open), third-party-auth RUNLOG |
 
 ## Expected output
 
