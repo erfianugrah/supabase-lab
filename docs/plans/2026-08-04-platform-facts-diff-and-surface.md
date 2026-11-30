@@ -1,9 +1,17 @@
 # platform-facts: a real diff, plus two new surfaces - implementation plan
 
-> **STATUS (stocktake 2026-10-16): IN PROGRESS - remaining work: F06 (upgrade window) and F07 (eligible: null).** F01-F05 SHIPPED 2026-08-04: `diffArtifacts` and
-> `pvlab --diff` in 4771889, F04 and the experiment Makefile in c3ecae0, F05
-> in 475be15. The checkboxes below were never ticked;
-> `experiments/platform-facts/RUNLOG.md` is the record of what ran.
+> **Status: CLOSED 2026-11-30** F01-F05 shipped 2026-08-04: `diffArtifacts`
+> and `pvlab --diff` (5897025), F04 and the experiment Makefile (071629a), F05
+> (7942cdd). F06 shipped the same day (07ff0d4) and F07 on 2026-10-13
+> (c4eaab0), so the 2026-10-16 "remaining work: F06 and F07" is false: F06's
+> premise (an upgrade cannot be staged on a throwaway) was superseded
+> 2026-10-23 by upgrade-integrity UI01, and F07 did not reproduce `eligible:
+> null` (RUNLOG "2026-10-13 - F07: eligibility across the lab orgs"). The
+> checkboxes below were never ticked; `experiments/platform-facts/RUNLOG.md`
+> is the record. Open items are dropped until a new issue needs this harness
+> (owner, 2026-11-30): `make probe` runs `--only F01,F02,F03`, so it and `make
+> diff` skip F04-F08, and the client-visible minor-upgrade window is
+> unmeasured. Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to implement this plan task-by-task.

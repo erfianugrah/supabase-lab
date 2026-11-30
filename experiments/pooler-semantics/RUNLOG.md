@@ -41,5 +41,7 @@ tenant shape with `no such user`, medium-serverless MS01d).
 
 ## S02
 
-See medium-serverless RUNLOG once run; `sbperf` is now `pg-analyser bench`
-and is passed as `PVLAB_SBPERF`.
+S02 ran 2026-09-30 (S02a-c, run-2026-09-30T05-25-15); the table is in
+`experiments/medium-serverless/RUNLOG.md`, section "pooler-semantics S02 -
+throughput per path". `sbperf` is now `pg-analyser bench` and is passed as
+`PVLAB_SBPERF`.

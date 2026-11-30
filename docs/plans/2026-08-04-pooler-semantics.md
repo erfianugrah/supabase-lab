@@ -1,11 +1,18 @@
 # Pooler semantics and throughput - implementation plan
 
-> **STATUS (stocktake 2026-10-13): SHIPPED** 2026-08-04: matrix primitive in
-> 9c8835e, sbperf reader in f3f5624, the nine probes and S01 in 67c95c2, S02
-> in e9858c2. Task 7's experiment Makefile was never written; the first run
-> went through medium-serverless on 2026-09-30 (c706650). The checkboxes
+> **Status: CLOSED 2026-11-30** Shipped 2026-08-04: the matrix primitive
+> (631f522), the sbperf reader (5b26dc2), the nine probes and S01 (48c9a9d)
+> and S02 (c563bfb); both ran 2026-09-30 through medium-serverless (b7c64c2),
+> recorded in `experiments/medium-serverless/RUNLOG.md` sections
+> "pooler-semantics S01 - first run ever" and "pooler-semantics S02 -
+> throughput per path". Superseded or obsolete: Tasks 6 and 7 (the experiment
+> has no `.tf` or Makefile of its own and borrows medium-serverless's project
+> and Makefile) and the `sbperf` tool, now `pg-analyser bench`. The checkboxes
 > below were never ticked; `experiments/pooler-semantics/RUNLOG.md` is the
-> record.
+> record. Open and dropped until a new issue needs this harness (owner,
+> 2026-11-30): the optional S02d row (transaction pooler, prepared protocol),
+> which is only informative from an in-region vantage.
+> Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to implement this plan task-by-task.

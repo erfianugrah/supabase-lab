@@ -1,9 +1,15 @@
 # pdf-corpus-graph: demo-readiness gaps and the next iteration
 
-> **STATUS (stocktake 2026-10-13): CLOSED.** The 2026-08-14 banner below is
-> the last progress record. Its seven unticked items (E3, G12, G15, H1-H4) are
-> not carried to the board: the project is destroyed and Track H was
-> conversation preparation, not repo work.
+> **Status: CLOSED 2026-11-30** Tracks E, F and G shipped 2026-08-14 (RUNLOG
+> sections "Editorial layer + AU corpus", "Editorial UI + edge cache", "E2E
+> suite" and "G12 - cost per document", the last in edbda6b) and H1/H2 are
+> answered in `experiments/pdf-corpus-graph/RUNLOG.md` ("Hosting the read UI:
+> Storage cannot, Workers can", G01 on Apache AGE). G15 is superseded by G12's
+> per-document disk arithmetic, and H3 and H4 were conversation preparation,
+> not repo work. Open and dropped until a new issue needs this harness (owner,
+> 2026-11-30): E3's graded precision sample on the AU documents and a
+> real-embedding recall measurement for H3; the project is destroyed.
+> Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
 > **STATUS 2026-08-14: SUBSTANTIALLY LANDED.** Tracks E (headline), F
 > (corpus, time, resolution) and most of G (fusion run, region, OCR, per-PDF

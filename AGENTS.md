@@ -1481,7 +1481,7 @@ create default, and is corrected here. The platform plan is an entitlements
 tier decoupled from the "contact us" gates: 18-variant compute catalogue
 (`ci_micro`..`ci_48xlarge_high_memory`) but a narrower 10-size self-service
 update path. Pausing is ENFORCED (unlike every paid plan). Migrations: NOT
-SfP-gated (200 on Pro too). Restore points 400, OAuth bridge 404,
+SfP-gated (200 on Pro too). Restore points 400, OAuth bridge 404 (S05 hit undocumented claim/transfer routes, so not a platform finding),
 project_cloning declared-but-404.
 
 Extended 2026-08-25 (gate hunt + A/B, see RUNLOG):
@@ -1503,9 +1503,9 @@ Extended 2026-08-25 (gate hunt + A/B, see RUNLOG):
   is the top-level `DELETE /v1/branches/{id}`, not by name.
 
 Full table: `experiments/sfp-platforms/README.md`; per-run record: RUNLOG.md;
-artifacts: `out/2026-08-25/` (redacted and made trackable on 2026-09-02;
-before that they sat untracked under the global `**/out/` ignore while this
-line called them committed).
+artifacts: none committed; the raw runs stayed local under gitignored
+`evidence/` and were never published (an earlier version of this line cited
+`out/2026-08-25/`, which was never committed).
 
 ## experiments/byo-oauth - key facts (validated 2026-08-17/18; O03 re-run 2026-10-26, four runs, Pro org, ap-southeast-1)
 

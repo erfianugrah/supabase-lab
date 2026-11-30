@@ -15,7 +15,7 @@ via `PVLAB_ORG_SLUGS`; org slugs are not recorded here (the org classes are).
 - S04: migrations `200`; transactional rollback verified; recorded in
   `supabase_migrations.schema_migrations`. Also `200` on a Pro org - NOT
   SfP-gated.
-- S05: OAuth project-claim / apps / transfer all `404` - BYO bridge off.
+- S05: OAuth project-claim / apps / transfer all `404` - measured against `POST /projects/{ref}/claim` and `/transfer`, which are not documented routes, so not a finding that the BYO bridge is off (2026-11-30 review).
 - S06: plan = `platform`; pausing ENFORCED (pause `200` -> INACTIVE,
   restore reverses; Pro org answers `400 not free-tier`); `project_cloning`
   declared but endpoint `404`; realtime 10000 / branching+functions
@@ -43,7 +43,8 @@ tier decoupled from the form-gates and the OAuth bridge).
 
 ## 2026-08-25 - control arm (Pro org): S07 gate hunt + S14 exchange probe
 
-Artifacts: `out/2026-08-25/` (raw run dirs stay local under `evidence/`).
+Artifacts: none committed; the raw run dirs stayed local under gitignored
+`evidence/` and were never published.
 
 - S07 (gate hunt, new S07d/S07e rungs): baseline setup `400` with the gate
   NAMED in the body - `"Read replicas require a minimum size of small"`.
@@ -89,8 +90,10 @@ Raw artifacts kept off-repo; statuses and findings recorded here.
 
 ## 2026-08-25 - full A/B battery (platform arm vs Pro control arm)
 
-Control-arm artifact + status diff: `out/2026-08-25/ab-control-run.json` +
-`out/2026-08-25/AB-DIFF.tsv` (raw run dirs stay local under `evidence/`). Platform-arm raw artifacts kept
+Control-arm artifact + status diff: none committed; the raw run dirs stayed
+local under gitignored `evidence/` and were never published (an earlier
+version of this line cited `out/2026-08-25/ab-control-run.json` and
+`out/2026-08-25/AB-DIFF.tsv`, which were never committed). Platform-arm raw artifacts kept
 off-repo; every platform reading matched the
 2026-08-24 battery.
 

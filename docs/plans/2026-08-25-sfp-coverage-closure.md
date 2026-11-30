@@ -1,9 +1,18 @@
 # SFP Coverage Closure - Tracking & Implementation Plan
 
-> **STATUS (stocktake 2026-10-13):** Tasks 1-15 DONE 2026-08-25 per the
-> tracking ledger below. Task 16 (M5, M6) is blocked on entitlement
-> enablement and Task 17 (U1-U6) is track-only; both are carried by a board card. The checkboxes were never ticked; the ledger is the
-> record.
+> **Status: CLOSED 2026-11-30** Tasks 1-15 shipped 2026-08-25 (lab commit
+> 1d2239d; `experiments/sfp-platforms/RUNLOG.md` A/B section). Ledger rows
+> L1-L3 describe lexicanum prose that was restated twice since (2026-10-04,
+> 2026-11-13), the `.pi/probe-*.sh` edits (T11 S2, T14 S3) were local-only and
+> never committed, and the A/B artifacts (T13 S2) were never committed either:
+> the raw runs stayed local under gitignored `evidence/`. Dropped until a new
+> issue needs this harness (owner, 2026-11-30): Task 16 (restore points M5,
+> the OAuth bridge M6, S05 re-pointed at the documented claim routes), Task 17
+> (upstream doc reports U1-U4 and U6, drafts only, none filed; U5 is obsolete)
+> and committing the A/B artifacts. The old reason "blocked on entitlement
+> enablement" is unsupported: the restore routes answered "unavailable" on
+> every org class tried, and the S05 404s came from undocumented routes.
+> Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or implement this plan task-by-task in-session. Steps use checkbox (`- [ ]`) syntax for tracking.
 

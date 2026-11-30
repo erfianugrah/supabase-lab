@@ -1,18 +1,23 @@
 # Lab backlog waves (2026-10-13) Implementation Plan
 
+> **Status: CLOSED 2026-11-30** W1 and Task 20 shipped 2026-10-13 (explicit
+> Data API grants 56830a0, live re-run 39dd53a); the live half of Task 20
+> followed (W12 in f0a6839, O03 fixed in 3da8cb5, DD05 in 750afd6, the second
+> grants sweep in b12ccc3). Task 18 Steps 2-3 (the `braces` override) are
+> obsolete: the advisory was withdrawn 2026-10-23, the dependency update
+> f7ebd6b took `bun audit` to 0, and the step's `^3.0.4` range names a version
+> that does not exist. W3 was superseded by
+> `docs/plans/2026-10-13-lab-w3-batches.md`. Dropped until a new issue needs
+> this harness (owner, 2026-11-30): the W2 standing-project re-run and the
+> unfinished W3-W5 triage entries.
+> Review: docs/research/2026-11-30-lab-plan-relevance.md.
+
 > **For agentic workers:** Execute this plan inline, task by task, in the current session. Steps use checkbox (`- [ ]`) syntax for tracking. Per-task subagents (subagent-driven-development) only if the user asks for them.
 
 > **W1 + Task 20 SHIPPED 2026-10-13 (commits: see git log).** Tasks 1-17
 > and 20 (Steps 1-3) done; Task 18 took its no-release fallback; Task 19
 > Steps 2-4 done; Task 20 Step 4 ran 2026-10-13 with O03 and W12 still
 > unverified (note under the step). Deviations are noted under each task.
->
-> **STATUS 2026-10-16: IN PROGRESS - remaining work: the live half of Task 20, Task 18 Steps 2-3 (skipped, no patched braces), W2 and the W3-W5 cards.** Planned 2026-10-13 to cover every open card on the
-> `work-supabase-lab` board (90 To-Do plus #127 In Review = 91; two non-lab
-> cards moved to another project on 2026-10-13). W1 (offline)
-> and the offline half of #128 are written out in full and were dry-run on a
-> copy of the repo (see "Dry-run status" at the end). W2 to W5 are triage
-> entries only; each wave gets its own detailed plan when it starts.
 
 **Goal:** Clear the offline backlog (publish every locally held run artifact, write the missing RUNLOG entries, fix the harness region header, patch two dependency advisories, close stale doc items) and give every other card a wave, a precondition and a cost.
 
