@@ -2335,7 +2335,7 @@ history.
   `gotrue-down` / `probe IDS=...` (`BUILD=0 RUNNER="bun .../run.ts"` to run
   from source while another battery holds the binary) / `destroy`.
 
-## experiments/third-party-auth - key facts (TPA01-TPA04 2026-09-08 Pro and Free; TPA05-TPA06 2026-10-23, one Micro project, Pro org, ap-southeast-1, n = 2)
+## experiments/third-party-auth - key facts (TPA01-TPA04 2026-09-08 Pro and Free; TPA05-TPA06 2026-10-23, one Micro project, Pro org, ap-southeast-1, n = 2; TPA07 2026-10-23 n = 3; TPA08 2026-10-23 and 2026-10-26, rotation phases n = 4, re-register n = 5)
 
 An in-process ES256 key is the external issuer; its JWKS is served from an
 Edge Function on the project and registered with `POST
@@ -2376,6 +2376,33 @@ Edge Function on the project and registered with `POST
 - Ops: TPA05/TPA06 need only `PVLAB_REF` and a PAT (they fetch keys
   themselves); `lib/rtws.ts` is a raw-protocol Realtime socket that keeps
   every frame verbatim.
+- **Ed25519 issuers work end to end** (TPA07, n = 3): a `jwks_url` JWKS
+  with one `kty: OKP, crv: Ed25519, alg: EdDSA` key registers (`201`,
+  resolved_jwks holds it). PostgREST, Storage and Realtime accept its EdDSA
+  token on the first probe, and refuse forged and unknown-kid EdDSA tokens
+  with the messages they give for ES256. An ES256 issuer and the legacy anon
+  JWT kept working after it. GoTrue `/auth/v1/user` answers `403`, "signing
+  method EdDSA is invalid".
+- **Rotation does not follow the JWKS URL** (TPA08, n = 4 at about 600 s
+  per phase): with the issuer serving {k1, k2}, then {k2}, every side kept
+  accepting k1 and refusing k2 for the whole of each phase, and
+  resolved_jwks stayed {k1}.
+- **Delete and re-register picks up the new set, but not on every side**
+  (TPA08, 2026-10-23 smoke plus four re-registers on 2026-10-26, polled 902
+  to 905 s): resolved_jwks then held k2 only. Realtime switched within 8 s
+  every time. PostgREST switched within 7 s after 30 s and 61 s phases, but
+  after 600 s phases (3 of 3) it refused k1 from 6 s and k2 for the whole
+  poll, so it accepted no token from that issuer for 15 minutes. Storage
+  kept accepting k1 for the whole poll in all 5 (the smoke polled 180 s)
+  and accepted k2 in 2 of 5.
+  Whether the wait before the re-register or chance decides PostgREST's
+  outcome is not separated. Each integration register or delete was
+  followed by a Realtime close code 1012 on the open socket (times matched
+  by schedule, not logged per call).
+- Ops: TPA07/TPA08 use `lib/sides.ts` (one table, one private object, one
+  realtime.messages policy, a Realtime socket that reopens and logs why).
+  TPA08 runs about 25 to 35 min per round; `TPA08_ROUNDS`,
+  `TPA08_PHASE_MS` and `TPA08_REREG_MS` shorten it.
 
 ## experiments/identity-transfer - key facts (IT01 2026-09-07 managed micro; ITL1-ITL3 2026-09-11 local rig; IT01-IT03 2026-10-23 managed micro x3)
 
