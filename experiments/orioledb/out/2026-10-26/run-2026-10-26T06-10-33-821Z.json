@@ -1,0 +1,74 @@
+{
+  "startedAt": "2026-10-26T06:10:33.821Z",
+  "finishedAt": "2026-10-26T06:10:54.778Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "orioledb",
+  "labCommit": "a151662",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 18.6",
+    "pgbench": "pgbench (PostgreSQL) 18.6",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "OR14a",
+      "title": "Transaction id taken by an OrioleDB, heap and mixed write: counter types",
+      "status": "info",
+      "measurements": {
+        "orioledb_version": "OrioleDB beta 19",
+        "oxid_type": "bigint",
+        "xact_id_type": "xid8",
+        "tables_am": "or14_h=heap,or14_o=orioledb"
+      },
+      "durationMs": 20957
+    },
+    {
+      "id": "OR14b-orioledb",
+      "title": "Transaction id taken by an OrioleDB, heap and mixed write: write to or14_o",
+      "status": "info",
+      "detail": "orioledb: Postgres xid in the transaction null; next xid 1179 -> 1179; oxid 407 -> 408",
+      "measurements": {
+        "case": "orioledb",
+        "pg_xid_in_txn": "null",
+        "next_xid_before": "1179",
+        "next_xid_after": "1179",
+        "oxid_before": "407",
+        "oxid_in_txn": "408"
+      },
+      "durationMs": 20957
+    },
+    {
+      "id": "OR14b-heap",
+      "title": "Transaction id taken by an OrioleDB, heap and mixed write: write to or14_h",
+      "status": "info",
+      "detail": "heap: Postgres xid in the transaction 1179; next xid 1179 -> 1180; oxid 409 -> 410",
+      "measurements": {
+        "case": "heap",
+        "pg_xid_in_txn": "1179",
+        "next_xid_before": "1179",
+        "next_xid_after": "1180",
+        "oxid_before": "409",
+        "oxid_in_txn": "410"
+      },
+      "durationMs": 20957
+    },
+    {
+      "id": "OR14b-both",
+      "title": "Transaction id taken by an OrioleDB, heap and mixed write: write to or14_o and or14_h",
+      "status": "info",
+      "detail": "both: Postgres xid in the transaction 1180; next xid 1180 -> 1181; oxid 411 -> 412",
+      "measurements": {
+        "case": "both",
+        "pg_xid_in_txn": "1180",
+        "next_xid_before": "1180",
+        "next_xid_after": "1181",
+        "oxid_before": "411",
+        "oxid_in_txn": "412"
+      },
+      "durationMs": 20957
+    }
+  ]
+}
