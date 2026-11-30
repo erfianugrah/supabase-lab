@@ -169,6 +169,24 @@ roles-setup roles-probe roles-teardown: guard-tok
 		--experiment governed-starter-kit --out evidence/$(TS)
 	@echo "== evidence/$(TS)/ =="
 
+# --- K10: why the first fanout-api call after a deploy answers 502 ---
+# Provisions and deletes its own project (PROJECT_PREFIX, Team org) like
+# K06/K07, deploys upstream-mock and fanout-api the bff-deploy way, then
+# redeploys them ROUNDS times in three arms (both cold; mocks warmed by direct
+# calls first; only the mock redeployed) and reads the function logs. Raw log
+# rows land in evidence/k10-logs-<stamp>.json (gitignored).
+#   sx SUPABASE_ACCESS_TOKEN -- caffeinate -i make first-call-probe [ROUNDS=3]
+ROUNDS ?= 3
+.PHONY: first-call-probe
+first-call-probe: guard-tok
+	@test -n "$(ORG_TEAM)" || (echo "no Team org slug - set ORG_TEAM=<slug> or fill supabase_org_id in secrets.tfvars"; exit 1)
+	@$(BUILD)
+	@mkdir -p evidence/$(TS)
+	@PVLAB_REF=none PVLAB_ORG_TEAM="$(ORG_TEAM)" PVLAB_PROJECT_PREFIX="$(PROJECT_PREFIX)" PVLAB_K10_ROUNDS="$(ROUNDS)" \
+		$(RUNNER) --where local --only K10 --destructive \
+		--experiment governed-starter-kit --out evidence/$(TS)
+	@echo "== evidence/$(TS)/ =="
+
 # --- web app (app/, Next.js on Workers via OpenNext) ---
 app-env: guard-tok
 	@test -n "$(APP_REF)" || (echo "no project ref - run 'make apply' first"; exit 1)
