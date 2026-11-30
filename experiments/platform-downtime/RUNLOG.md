@@ -406,7 +406,13 @@ Each module also reports `<path>_failed_samples` beside the window.
 
 **How.** `make selfprov` (new, `lib/selfprov.ts`): a throwaway `pd-` project on
 the Pro org in `ap-southeast-1`, the modules run against it `PD_PASSES` times,
-deleted in `finally`. Sampling at 500 ms as before, but a failing request often
+deleted in `finally`. Other environment the wrapper reads: `PD_REGION` (default
+`ap-southeast-1`, the create region), `PD_GAP_S` (default 120, seconds paused
+between passes), `PD_EXPERIMENT` (default `platform-downtime`, the experiment
+label and module set; medium-serverless sets it to reuse the wrapper) and
+`PD_PLAN` (unset by default; one `--only` per pass separated by `;`, each with
+an optional `@<s>` for "not before <s> seconds after the create call", which
+replaces `PD_ONLY` times `PD_PASSES`, e.g. `MS02;MS07;MS07@3600`). Sampling at 500 ms as before, but a failing request often
 takes its full timeout (5 s for the HTTP probes and `realtime_ws`, 10 s for
 `realtime_join`), so a path's samples are coarser than 500 ms while it is
 down; read the windows to the second, not finer. Medium to Large used

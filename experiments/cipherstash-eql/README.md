@@ -54,7 +54,7 @@ connection.
 | CE03 | After granting `authenticated` USAGE on `eql_v3` and `eql_v3_internal` and EXECUTE on all their functions: equality over SQL (term-only query envelope) and over PostgREST (a freshly encrypted full stored envelope of `S-001`) per owner, the term-only envelope as a PostgREST operand, an unfiltered read, the three plaintext SQL shapes, and the same shapes for `eql_probe_reader`, a role with table SELECT and no EQL grant |
 | CE04 | The row PostgREST returned to owner A for the `S-001` filter decrypts to the original data key and subject reference |
 | CE05 | EXPLAIN as `postgres` with `enable_seqscan = off`: can the equality predicate use the functional index |
-| install | `install.txt` also records the EQL schema ACLs, the number of EQL domains and their families |
+| install | `install.txt` also records the EQL schema ACLs and the number of EQL domains (their families on the local rig only) |
 
 ## Run
 
@@ -66,6 +66,20 @@ STACK_SRC=<cipherstash/stack checkout at the commit above> ./run-local.sh
 # needs IPv6 to the direct database host
 SUPABASE_ACCESS_TOKEN=... PVLAB_ORG_PRO=<org slug> STACK_SRC=... ./run-managed.sh
 ```
+
+Optional environment for `run-local.sh`:
+
+- `PG_IMAGE` - Postgres image (default `supabase/postgres:17.11.0.004`).
+- `PGRST_IMAGE` - PostgREST image (default `postgrest/postgrest:v14.17`).
+- `EQL_VERSION` - release tag of the EQL installer SQL (default `eql-3.0.6`); `run-managed.sh` and `run-zk-managed.sh` read it too.
+
+`EQL_TEST_DATABASE_URL` is the connection URL `probe/supabase_probe.rs` reads
+(a role that owns schema `app`, i.e. `postgres`). `run-local.sh` and
+`run-managed.sh` export it themselves, so set it only to run the probe by hand;
+it carries the database password, so it stays in the environment and never in
+argv. `JWT_SECRET` (`run-local.sh`) and `DB_PASS` (`run-managed.sh`) are not
+inputs: each script generates a new random value per run and overwrites any
+value in the environment (name only; neither is printed or written to `out/`).
 
 The managed run writes `out/<date>-managed/` (`install.txt`,
 `install-notices.txt`, `install-exit.txt`, `postgrest-config.json`,
@@ -90,23 +104,27 @@ licence.
 | id | asks |
 |---|---|
 | ZK01 | Wrapper inserts as two users; what Postgres stores per domain (`text_eq`, `text_ord`, `integer_ord`, `date_ord`, `text`): plaintext absent, payload keys, identifier, equality term and ciphertext for equal values |
-| ZK02 | Wrapper reads under RLS: 19 checks (18 filter, range, ordering and paging reads, 9 of them with an encrypted operand, plus the update) compared with the expected result computed in the probe from the inserted plaintext; delete, delete, a cross-owner update; misuse cases (equality on storage-only, ordering or range on equality-only, `.csv()`) |
+| ZK02 | Wrapper reads under RLS: 19 checks (18 filter, range, ordering and paging reads, 9 of them with an encrypted operand, plus the update) compared with the expected result computed in the probe from the inserted plaintext; a delete as B, a cross-owner update (B updating A's rows); misuse cases (equality on storage-only, ordering or range on equality-only, `.csv()`) |
 | ZK03 | A 32-byte data key in a storage-only `eql_v3_text` column, round trip and stored shape |
 | ZK04 | Latency: SDK encrypt and decrypt (n = 20), bulk 10 / 100 / 500, wrapper against plain supabase-js for one-row insert and `eq` select (n = 10) |
 | ZK05 | ZeroKMS refused, then black-holed, after init: wrapper insert, encrypted read, plaintext-only read, encrypted filter, SDK decrypt of earlier ciphertext, plain supabase-js read; time to result; recovery |
 | ZK06 | Whether the encrypted filter operand reaches the project's `edge_logs` and `postgres_logs` (Management API logs endpoint) |
 | ZK07 | Federation (`OidcFederationStrategy`) before the project's issuer is registered in the CipherStash workspace |
-| ZK06b | (follow-up) every logged `/rest/v1/records` request with an `eq.` filter decoded (first 6 written out): method, query string length, encrypted operand keys and lengths |
-| ZK07b | (follow-up, issuer registered) federated encrypt and decrypt per user; lock context `{ identityClaim: ["sub"] }` encrypt as A, decrypt as A and as B |
+| ZK06b | (follow-up) every `/rest/v1/records` request with an `eq.` parameter that `edge_logs` held for the last 6 h (cap 50) decoded (first 6 written out): method, query string length, encrypted operand keys and lengths |
+| ZK07b | (follow-up, issuer registered) federated encrypt and decrypt as A, B decrypting A's unlocked value; lock context `{ identityClaim: ["sub"] }` encrypt as A, decrypt as A and as B |
 
 ```sh
 bunx stash@1.1.1 auth login --region ap-southeast-2   # once, device approval in the browser
 (cd zk && bun install)
-SUPABASE_ACCESS_TOKEN=... PVLAB_ORG_PRO=<org slug> CS_FED_CRN=crn:<region>.aws:<workspace> \
-  [KEEP=1] ./run-zk-managed.sh
+SUPABASE_ACCESS_TOKEN=... PVLAB_ORG_PRO=<org slug> [CS_FED_CRN=crn:<region>.aws:<workspace>] \
+  [KEEP=1] ./run-zk-managed.sh   # CS_FED_CRN is optional; without it ZK07 is skipped
 # after registering https://<ref>.supabase.co/auth/v1 as an OIDC provider in the workspace:
 SUPABASE_ACCESS_TOKEN=... ZK_REF=<ref> CS_FED_CRN=... ./run-zk-followup.sh   # deletes the project
 ```
+
+`PROXY_PORT` sets the local port of the CONNECT proxy inside `zk/probe.ts`.
+`run-zk-managed.sh` defaults `PROXY_PORT` to `18999`; `zk/probe.ts` requires
+it and binds 127.0.0.1. `run-zk-managed.sh` also points `HTTPS_PROXY` at it.
 
 Writes `out/<date>-zk/`: `install.txt`, `install-notices.txt`,
 `install-exit.txt`, `schema.txt`, `zk-managed.json`, `zk-managed.log`,

@@ -11,8 +11,9 @@ partition cost clients reading and writing the table; which step stops a
 detached partition being served to any token; and can a detached partition
 be kept in Storage and read back.
 
-Self-provisioning: PT01-PT06 share one Pro-org Micro project (ap-southeast-1)
-created on first use; PT99 deletes it. No OpenTofu state. Sibling context:
+Self-provisioning: PT01-PT06 share one Pro-org project (ap-southeast-1)
+created on first use at the default compute size (Micro assumed, not read
+back); PT99 deletes it. No OpenTofu state. Sibling context:
 `rls-policy-cost` (wrapped vs bare policy cost, the session-pooler method for
 `set role`), `data-api-defaults` (legacy default privileges on new tables),
 `tenant-consolidation` and `tenant-promotion` (moving tenants between
@@ -43,7 +44,8 @@ make clean                                  # list leftover prefixed projects; D
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 ```
 
-A full run took about 6 minutes on Micro on 2026-10-22. In run 2 the
+A full run took about 6 minutes at the default compute size (Micro assumed,
+not read back) on 2026-10-22. In run 2 the
 postgres session refused every PT04 DDL as read-only after the PT03 and PT04
 loads, while Data API writes succeeded (RUNLOG); run PT04 on its own project
 (`make run ONLY=PT04,PT99`) after PT03. Results: RUNLOG.md and

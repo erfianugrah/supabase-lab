@@ -8,7 +8,8 @@ https://supabase.com/docs/guides/auth/passkeys,
 https://supabase.com/docs/guides/platform/sso/testing-best-practices.
 
 Self-provisioning, no OpenTofu state: each module creates a `au-*`
-project on the Pro org (`PVLAB_ORG_PRO`) and deletes it in `finally`. AU01 and
+project on the Pro org (`PVLAB_ORG_PRO`) and deletes it in `finally` (AU01 also
+creates one on the Free org, `PVLAB_ORG_FREE`, for the quota row). AU01 and
 AU03 also deploy a Cloudflare Worker (`worker/issuer.ts`, a standards-shaped
 OIDC issuer with a per-run RS256 key) and delete it. AU02 drives headless
 Chromium with a CDP virtual authenticator inside a Playwright container; AU04
@@ -21,6 +22,7 @@ the host except `docker`, `wrangler`, `openssl` and the harness.
 | AU02 | passkeys: disabled control, `registerPasskey` / `signInWithPasskey`, origin outside `webauthn_rp_origins`, `webauthn_rp_id` that is not a suffix of the page host, RP ID change after enrolment, admin list/delete, per-user cap |
 | AU03 | canary: per-method status and latency, negative-control error classes, a session while the client cannot reach `/auth/v1`, global sign-out vs an issued access token, IdP outage (issuer deleted) |
 | AU04 | SAML SSO canary with a lab-signed IdP response: provider create from metadata XML, SP-initiated sign-in, replay, bad signature / unsigned / audience / expiry / recipient / IdP-initiated / other-domain email |
+| AU05 | custom OAuth provider cap on a Pro project: read `custom_oauth_max_providers`, create until refused, then whether an Auth config PATCH or elapsed time lifts it (write project vs control project). Not in the default `ONLY` (`make probe ONLY=AU05`) |
 
 ## Run
 

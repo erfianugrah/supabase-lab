@@ -49,6 +49,9 @@ Measured (two full runs, final artifact values):
 - Case C (connection refused): "Unable to connect" surfaced after ~7.0s.
 - Docs cross-ref (guides/api/automatic-retries-in-supabase-js.md): built-in
   retries for 408/409/503/504 + network failures, default on since 2.102.0.
+  (corrected 2026-11-30: the installed postgrest-js 2.118.0 retries only 520
+  and 503 and only GET, HEAD and OPTIONS, up to 3 times, not 408/409/504 and
+  not POST; measured in experiments/client-retries/RUNLOG.md.)
 
 ## W03 - jwt_exp lever (exposure-window reduction)
 
@@ -369,7 +372,7 @@ out/run-2026-08-16T07-50-20-504Z.{json,md}.
 ## W21 - spend cap trip behavior (2026-08-17, green, module)
 
 - Self-contained drill: provisions a Nano project in the Pro org
-  (ErfiCorp) via the Management API, uploads 105 distinct images, and
+  (`PVLAB_ORG_PRO`) via the Management API, uploads 105 distinct images, and
   renders each once (Pro transform quota: 100 origin images/cycle).
 - Finding: NO synchronous enforcement at quota+5 - all 105 renders
   returned 200, including the five past the documented "further usage

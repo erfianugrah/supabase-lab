@@ -52,6 +52,13 @@ make -C experiments/wal-on-s3 clean             # ws3-* containers, volumes, net
 make -C experiments/wal-on-s3 publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 ```
 
+Image and loader pins, overridable in the environment (`lib/rig.ts`):
+`WS_ORIOLE_IMAGE` (default `orioledb/orioledb:beta19-pg17`) is the OrioleDB
+image, `WS_S3_IMAGE` (default `rustfs/rustfs:1.0.3`) the S3 server image, and
+`WS_LOADER_TAG` (default `beta19`) the OrioleDB tag the restore loader
+(`orioledb_s3_loader.py`) is fetched at; keep it equal to the tag the OrioleDB
+image was built from. The results were measured on the defaults.
+
 ## Not covered
 
 - Turso Cloud measurements. The lab's Turso account could not create a group
