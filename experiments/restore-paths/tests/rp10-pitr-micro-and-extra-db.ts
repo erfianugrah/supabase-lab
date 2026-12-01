@@ -17,9 +17,20 @@
  *          marker B. restore-pitr to T (retried while the archive lags), then
  *          does rp10_extra exist, and which markers are in it; the same for
  *          a marker table in `postgres` as the control
+ *   RP10d  the project status (Management API, every 10 s) and a Data API read
+ *          (`rest_read`, every 1 s) on one clock from before the restore call
+ *          until the window settles: 60 s after the last non-healthy status or
+ *          failed read of either source, at most 10 min after the 201. First
+ *          and last non-healthy status, the statuses seen, total non-healthy
+ *          seconds, the same for `rest_read`, and the merged transitions.
+ *          Status is not read once and dropped at the first ACTIVE_HEALTHY
+ *          (#232: RP08 R27 2 and RP10 on 2026-11-18 both read healthy early and
+ *          stopped); see lib/restore-timeline.ts
  *
- * DESTRUCTIVE and BILLABLE (pitr_7 for each run, about 5 minutes). pitr_7 removed and the
- * project deleted in finally.
+ * DESTRUCTIVE and BILLABLE (pitr_7 for each run; the two 2026-11-18 runs took
+ * 136 and 197 s with a fixed 60 s wait after the 201, and the window now runs
+ * until 60 s after the last non-healthy sample, at most 10 min).
+ * pitr_7 removed and the project deleted in finally.
  */
 import { Client } from "pg";
 import { mgmt } from "../../../harness/src/mgmt";
@@ -34,6 +45,7 @@ import {
   errText,
   markerLabels,
   randomPassword,
+  restReadProbe,
   seedData,
   sleep,
   subjectOf,
@@ -41,9 +53,12 @@ import {
   type BackupView,
   type Subject,
 } from "../lib/rp";
+import { awaitRestoreSettled, readProjectStatus, recordTimeline, SETTLE_MS, STATUS_EVERY_MS, timelineMeasurements } from "../lib/restore-timeline";
 
 const PITR_READY_MAX_MS = 30 * 60_000;
 const ACCEPT_RETRY_MS = 20 * 60_000;
+/** Longest the status and Data API read are watched after the restore request is accepted. */
+const RESTORE_WINDOW_MAX_MS = 10 * 60_000;
 const EXTRA = "rp10_extra";
 
 const view = (b: BackupView) => `walg ${b.walg}, pitr ${b.pitr}, physical backups ${b.physicalIds.length}, window ${b.windowEarliest ?? "none"}..${b.windowLatest ?? "none"}`;
@@ -154,19 +169,40 @@ const mod: TestModule = {
       await addMarker(s, "ctl-B");
       const before = await extraDb(s, pw, "select string_agg(label, ',' order by label) as l from rp10_m");
 
-      const tr = Date.now();
-      let r = await mgmt(ctx, "POST", `/projects/${ref}/database/backups/restore-pitr`, { recovery_time_target_unix: target });
-      const attempts = [`0s HTTP ${r.status} ${r.text.slice(0, 80)}`];
-      while ((r.status < 200 || r.status >= 300) && Date.now() - tr < ACCEPT_RETRY_MS) {
-        await sleep(60_000);
-        r = await mgmt(ctx, "POST", `/projects/${ref}/database/backups/restore-pitr`, { recovery_time_target_unix: target });
-        attempts.push(`${Math.round((Date.now() - tr) / 1000)}s HTTP ${r.status} ${r.text.slice(0, 80)}`);
+      // The Data API read must be up before the call, or the series starts out failing.
+      const probe = restReadProbe(s, "rp_marker");
+      let restBefore = "down";
+      for (let i = 0; i < 12 && restBefore !== "up"; i++) {
+        const p = await probe.run();
+        restBefore = p.ok ? "up" : (p.error ?? "down");
+        if (!p.ok) await sleep(5_000);
       }
-      const accepted = r.status >= 200 && r.status < 300;
-      let back = { ok: false, ms: 0, last: "not restored" };
-      if (accepted) {
-        await sleep(60_000);
-        back = await waitProjectStatus(ctx, ref, "ACTIVE_HEALTHY", 40 * 60_000);
+
+      // Status and rest_read on one clock from before the first call until the
+      // window settles (#232); stopped in the finally so a throw cannot leave
+      // them polling a project that is about to be deleted.
+      const rec = recordTimeline({ readStatus: () => readProjectStatus(ctx, ref), readProbe: probe });
+      const tr = Date.now();
+      let tAccepted = 0;
+      let accepted = false;
+      let windowEnd = "not restored";
+      let tWindowEnd = 0;
+      let attempts: string[] = [];
+      let samples: Awaited<ReturnType<typeof rec.stop>> = [];
+      try {
+        let r = await mgmt(ctx, "POST", `/projects/${ref}/database/backups/restore-pitr`, { recovery_time_target_unix: target });
+        attempts = [`0s HTTP ${r.status} ${r.text.slice(0, 80)}`];
+        while ((r.status < 200 || r.status >= 300) && Date.now() - tr < ACCEPT_RETRY_MS) {
+          await sleep(60_000);
+          r = await mgmt(ctx, "POST", `/projects/${ref}/database/backups/restore-pitr`, { recovery_time_target_unix: target });
+          attempts.push(`${Math.round((Date.now() - tr) / 1000)}s HTTP ${r.status} ${r.text.slice(0, 80)}`);
+        }
+        accepted = r.status >= 200 && r.status < 300;
+        tAccepted = Date.now();
+        if (accepted) windowEnd = await awaitRestoreSettled(rec, { originMs: tAccepted, settleMs: SETTLE_MS, maxMs: RESTORE_WINDOW_MAX_MS });
+      } finally {
+        tWindowEnd = Date.now();
+        samples = await rec.stop();
       }
       // ACTIVE_HEALTHY is not readiness: retry the reads.
       let after = { ok: false, rows: [] as Record<string, unknown>[], error: "" };
@@ -186,19 +222,37 @@ const mod: TestModule = {
         id: "RP10c",
         title: "a second database across a PITR restore",
         status: accepted ? "info" : "fail",
-        detail: `create database ${EXTRA} -> ${mk.status === 201 ? "ok" : `HTTP ${mk.status} ${mk.error}`}; table + marker A through the pooler to ${EXTRA} -> ${t1.ok ? "ok" : t1.error}; marker B after the target -> ${t2.ok ? "ok" : t2.error}; ${EXTRA} before the restore [${String(before.rows[0]?.l ?? before.error)}]. restore-pitr to the target: ${attempts.join(" | ")}; healthy after ${Math.round(back.ms / 1000)} s (${back.last}). After: ${EXTRA} exists ${exists}; its markers [${after.ok ? String(after.rows[0]?.l ?? "") : after.error || "-"}]; control rp_marker in postgres [${ctl}].`,
+        detail: `create database ${EXTRA} -> ${mk.status === 201 ? "ok" : `HTTP ${mk.status} ${mk.error}`}; table + marker A through the pooler to ${EXTRA} -> ${t1.ok ? "ok" : t1.error}; marker B after the target -> ${t2.ok ? "ok" : t2.error}; ${EXTRA} before the restore [${String(before.rows[0]?.l ?? before.error)}]. restore-pitr to the target: ${attempts.join(" | ")}; status and Data API read through the window: RP10d. After: ${EXTRA} exists ${exists}; its markers [${after.ok ? String(after.rows[0]?.l ?? "") : after.error || "-"}]; control rp_marker in postgres [${ctl}].`,
         measurements: {
           create_database: mk.status === 201 ? "ok" : `HTTP ${mk.status}`,
           extra_write_via_pooler: t1.ok ? "ok" : t1.error.slice(0, 80),
           extra_before: String(before.rows[0]?.l ?? before.error).slice(0, 40),
           restore_accepted: String(accepted),
           restore_attempts: attempts.length,
-          healthy_after_s: Math.round(back.ms / 1000),
           extra_exists_after: exists,
           extra_markers_after: after.ok ? String(after.rows[0]?.l ?? "") : `error: ${after.error.slice(0, 80)}`,
           control_markers_after: ctl.slice(0, 80),
         },
       });
+      if (accepted) {
+        const m = timelineMeasurements(samples, tAccepted, { statusPollS: STATUS_EVERY_MS / 1000, statusUnread: rec.unreadStatus() });
+        out.push({
+          id: "RP10d",
+          title: "project status and a Data API read through the restore window",
+          status: "info",
+          detail:
+            `Seconds are from the accepted restore-pitr request (the first call was ${Math.round((tAccepted - tr) / 1000)} s earlier); window ${windowEnd} (${SETTLE_MS / 1000} s after the last non-healthy status or failed read, at most ${RESTORE_WINDOW_MAX_MS / 60_000} min). ` +
+            `Status, ${STATUS_EVERY_MS / 1000} s poll, ${m.status_polls} reads (${m.status_unread} unreadable): first non-healthy ${m.status_first_nonhealthy_s} s, last ${m.status_last_nonhealthy_s} s, ${m.status_nonhealthy_s} s non-healthy in total, back healthy ${m.status_back_healthy_s} s, seen ${m.statuses_seen}, final ${m.status_final}. ` +
+            `rest_read (1 s poll, ${restBefore} before the call): first failed ${m.rest_read_first_fail_s} s, last ${m.rest_read_last_fail_s} s, ${m.rest_read_failed_s} s failed in total, modes ${m.rest_read_modes}. Transitions: ${m.timeline}`,
+          measurements: {
+            ...m,
+            window_end: windowEnd,
+            window_s: Math.round((tWindowEnd - tAccepted) / 1000),
+            accepted_after_s: Math.round((tAccepted - tr) / 1000),
+            rest_read_before: restBefore.slice(0, 80),
+          },
+        });
+      }
     } catch (e) {
       out.push({ id: "RP10x", title: "RP10 aborted", status: "fail", detail: errText(e) });
     } finally {

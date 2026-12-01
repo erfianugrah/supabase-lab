@@ -603,6 +603,11 @@ export function credentialColumns(prefix: string, t: CredentialTimeline): Record
  * Poll project status through a restore: seconds from `t0` until the first
  * non-ACTIVE_HEALTHY status, the statuses seen in order, and seconds until
  * ACTIVE_HEALTHY again. Polls at 10 s, so these carry a 10 s resolution.
+ *
+ * It stops at the first ACTIVE_HEALTHY read after the first non-healthy one,
+ * so it cannot see a later dip (RP08 R27 2 read RESTORING then healthy 10 s
+ * after the 201 while `rest_read` failed for 385 s, #232). A module that needs
+ * status through the whole window uses `lib/restore-timeline.ts` (RP10d).
  */
 export async function statusTimeline(
   ctx: Ctx,

@@ -1024,3 +1024,34 @@ second database, `restore-pitr` on a paused project (paid projects cannot
 pause, RP01). In run 1 the `pitr_7` removal answered 429 (body not recorded; likely the add-on cooldown that `applyPitr7` retries through);
 the project delete answered 200 in both runs.
 
+
+## 2026-12-01 - RP10 run 3: status and the Data API polled through the restore (#232)
+
+One run, `run-2026-12-01T05-46-17-250Z` (artifact
+`out/2026-12-01/run-2026-12-01T05-46-17-250Z.json`), same shape as the
+2026-11-18 runs (fresh Pro-org project at default compute, `pitr_7`), with the
+fixed wait after the 201 replaced by a recorder: project status every 10 s and
+a Data API read (`rest_read`) every 1 s on one clock, until 60 s after the last
+non-healthy status or failed read (cap 10 min). Seconds below are from the
+accepted `restore-pitr` request.
+
+- RP10c: `restore-pitr` answered `400 Recovery time target must be within
+  range` at 0 s and 61 s, then 201 at 121 s (`restore_attempts` 3). Afterwards
+  `rp10_extra` existed with marker A only and the control table held
+  `seed-before-backup,ctl-A`, as in runs 1 and 2.
+- RP10d, status: 20 polls, 0 unreadable; first non-healthy at 1 s, last at
+  21 s, 30 s non-healthy in total, back to `ACTIVE_HEALTHY` at 31 s; seen
+  `ACTIVE_HEALTHY -> RESTORING -> ACTIVE_HEALTHY`.
+- RP10d, Data API: 188 reads, up before the call; first failure at 3 s, last
+  at 17 s, 10 s failed in total, failures `HTTP 503` `PGRST000` (PostgREST
+  could not connect to the database). Transitions: down 3 s to 11 s, up at
+  11 s, down again at 17 s, up at 18 s, while status still read `RESTORING`
+  until 31 s.
+- Window settled at 81 s (`window_end` settled); `pitr_7` and the project were
+  deleted (`DELETE` 200 each).
+
+So on this Micro project with a near-empty database the PITR restore showed
+about 30 s of `RESTORING` and two Data API outages totalling 10 s; reads came
+back about 13 s before the status did (n = 1). The 2026-11-18 note that the
+restore duration "was not measured" is answered for this size only; larger
+databases are RP07's.
