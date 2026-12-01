@@ -68,6 +68,9 @@ experiments/*/local/.env
 
 # agent worktrees (Claude Code harness)
 .claude/worktrees/
+# per-machine agent config, untracked since 05a5664
+.claude/settings.json
+.veans.yml
 
 # sqlite-edge-compare: the live fixture (refs, hostnames, DB password, secret
 # key, Turso token, probe key) and the wrangler.jsonc rendered from it
