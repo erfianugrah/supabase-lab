@@ -17,13 +17,16 @@
  * `aws-N-<region>.pooler.supabase.com` hosts, anything that looks like an
  * email, a home-directory prefix (macOS or Linux), Turso database hosts and
  * workers.dev hosts; plus, by literal, the publishing vantage's own public
- * address and any PVLAB_REDACT_LITERALS (comma-separated) the experiment names. The gitignore carves experiments/<name>/out/ out of the global out/
- * rule (the literal patterns are in .gitignore; a star-slash here would close
- * this comment).
+ * address and any PVLAB_REDACT_LITERALS (comma-separated) the experiment names.
+ * Project names and refs cut short are the exception to "by shape": see
+ * src/redact-names.ts (#302). The gitignore carves experiments/<name>/out/ out
+ * of the global out/ rule (the literal patterns are in .gitignore; a
+ * star-slash here would close this comment).
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { renderFacts } from "../src/facts";
+import { learn, leftovers, redactNames, throwawayPrefixes } from "../src/redact-names";
 import type { RunArtifact } from "../src/types";
 
 /**
@@ -37,13 +40,25 @@ import type { RunArtifact } from "../src/types";
  */
 export const REF_SHAPE = /(?:(?<=\\[nrtbf])|(?<![A-Za-z0-9]))[a-z]{20}(?![A-Za-z0-9])/g;
 
-export function redact(text: string, vantage: string[] = [], other: string[] = [], literals: string[] = []): string {
+let prefixCache: string[] | undefined;
+const throwaway = () => (prefixCache ??= throwawayPrefixes(resolve(import.meta.dir, "../../experiments")));
+
+export function redact(
+  text: string,
+  vantage: string[] = [],
+  other: string[] = [],
+  literals: string[] = [],
+  prefixes: string[] = throwaway(),
+): string {
   let out = text;
   // Account identifiers that have no fixed shape (org slugs, a D1 database
   // id, a Hyperdrive config id), named by the experiment via
   // PVLAB_REDACT_LITERALS. Longest first so a hostname goes before the slug
   // inside it.
   for (const l of [...literals].filter((x) => x.length >= 6).sort((a, b) => b.length - a.length)) out = out.split(l).join("<id>");
+  // Throwaway project names and refs cut short, which no shape below matches
+  // (#302). Learned from the unredacted text, so before any ref is replaced.
+  out = redactNames(out, learn(out, out.match(REF_SHAPE) ?? []), prefixes);
   // Literal addresses, matched whole so 192.0.2.4 does not eat the front of
   // 192.0.2.44: the vantage's own egress IP, and any other address the
   // operator names (a project's add-on IPv4, a pooler's address as Postgres
@@ -150,10 +165,19 @@ async function main(src: string, expDir: string, only: string[] | undefined): Pr
   const outDir = resolve(expDir, "out", date);
   await mkdir(outDir, { recursive: true });
   const jsonName = basename(src);
-  await writeFile(join(outDir, jsonName), JSON.stringify(run, null, 2));
-  await writeFile(join(outDir, jsonName.replace(/\.json$/, ".facts.md")), renderFacts(run, { only }));
-  const leftover = redacted.match(REF_SHAPE)?.length ?? 0;
-  const creds = redacted.match(/\bpat:\d+|\boauth:[0-9a-f]{8}-/g)?.length ?? 0;
-  console.log(`published ${jsonName} -> ${outDir} (${run.results.length} results; ${leftover} unredacted ref-shaped tokens remain; ${creds} unredacted credential ids remain)`);
-  if (leftover) process.exit(1);
+  const json = JSON.stringify(run, null, 2);
+  const facts = renderFacts(run, { only });
+  await writeFile(join(outDir, jsonName), json);
+  await writeFile(join(outDir, jsonName.replace(/\.json$/, ".facts.md")), facts);
+  // Count in what was written, against what the raw text named: the refs and
+  // project names it held, not only the ref shape (#302).
+  const written = `${json}\n${facts}`;
+  const leftover = written.match(REF_SHAPE)?.length ?? 0;
+  const left = leftovers(written, learn(raw, raw.match(REF_SHAPE) ?? []), throwaway());
+  const creds = written.match(/\bpat:\d+|\boauth:[0-9a-f]{8}-/g)?.length ?? 0;
+  console.log(
+    `published ${jsonName} -> ${outDir} (${run.results.length} results; ${leftover} unredacted ref-shaped tokens remain; ` +
+      `${left.refPrefixes} truncated refs remain; ${left.names} project names remain; ${creds} unredacted credential ids remain)`,
+  );
+  if (leftover || left.refPrefixes || left.names) process.exit(1);
 }
