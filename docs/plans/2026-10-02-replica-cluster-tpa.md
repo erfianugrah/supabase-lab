@@ -1,6 +1,6 @@
 # Third-party auth on a multi-node read cluster - plan
 
-> **Status (2026-10-16): PLANNED - carded: RC01-RC05 and TPA05/TPA06.** Ledger Q1-Q6 open; RC01-RC05 and TPA05/TPA06 not written.
+> **Status (2026-12-01): PARTLY SHIPPED - carded: RC01-RC05 (no module exists yet).** Ledger Q1-Q4 (RC01-RC05) open. The managed rung shipped as TPA07 and TPA08 in 24afa5d, answering Q5 (2026-10-23) and Q6 (2026-10-26) in the third-party-auth RUNLOG; the plan's ids TPA05 and TPA06 went to the 2026-10-23 Storage and Realtime modules (`tpa05-storage-verifies.ts`, `tpa06-realtime-verifies.ts`).
 
 **Goal:** Test whether turning on third-party auth (an external IdP's JWKS
 added to the data plane's verifiers) is safe on a topology where several
