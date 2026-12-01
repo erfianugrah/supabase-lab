@@ -66,7 +66,7 @@ const mod: TestModule = {
       status: "info",
       detail:
         okPorts.length > 0
-          ? `reachable from the second VPC on ${okPorts.join(",")} - peering DOES carry the endpoint here, contradicting the doc's per-VPC claim`
+          ? `reachable from the second VPC on ${okPorts.join(",")} with peering, routes both ways, a security-group rule for the peer CIDR and the private hosted zone associated - the existing endpoint serves a peered VPC with all four in place; this module does not vary them, so which of them is required is not measured`
           : resolves
             ? "PHZ name resolves in the second VPC but every connection failed - the endpoint stays per-VPC even with full peering, routing and DNS association in place"
             : "PHZ name does not resolve in the second VPC - the per-VPC claim holds at the DNS layer, before the endpoint's own scoping is even reached",
