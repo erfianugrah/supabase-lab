@@ -511,3 +511,47 @@ upgrade (granting ADMIN on `ui07_app` needs a role that holds ADMIN on it, or
 a superuser; which roles hold it on 17 was not read, so `supabase_admin` only,
 and with it a support request, is an inference; not tested), LOGIN roles'
 other attributes, 15 to 17 on larger compute.
+
+## 2026-11-18 to 2026-12-01 - UI99: a DELETE that answered 200 left the project ACTIVE_HEALTHY
+
+A leftover project from the 2026-11-18 UI07 runs (Pro org, ap-southeast-1,
+Micro requested, upgraded in place 15.20 to 17.12 in its run) was found listed
+as `ACTIVE_HEALTHY` on 2026-11-23, five days after UI99's DELETE answered 200.
+This is a dated record of what the Management API and the CLI answered. The
+project's ref and name are not recorded here, and no artifact in `out/` holds
+the reads from 2026-11-23 on (they come from the author's notes).
+
+| date (UTC) | what was read | answer |
+|---|---|---|
+| 2026-11-18 | UI99 in both UI07 runs (run 1 finished 04:12:55, run 2 finished 04:19:36) | `DELETE 200; absent from GET /projects after 0 s` in each; the DELETE for the leftover was logged at 04:19 |
+| 2026-11-23 | `GET /v1/projects` | the project listed `ACTIVE_HEALTHY` |
+| 2026-11-23 | `GET /v1/projects/{ref}`, `/health`, `/upgrade/status` and `DELETE /v1/projects/{ref}`, with two Management API tokens | 403 `does not have the necessary privileges` on each; the same tokens read the other projects in the org with 200 |
+| 2026-11-23 | `POST /v1/projects/{ref}/pause`, and `supabase projects delete --yes` with the CLI login | 403 on both |
+| 2026-11-23 | `GET /v1/organizations/{slug}/projects` | the project `ACTIVE_HEALTHY` with `databases: []`; each other project in the org listed one database |
+| 2026-11-24 07:10 | after the platform side set the project `INACTIVE` | the listing shows `INACTIVE` with database version 15.20.0.000 (the upgrade had reached 17.12); `GET /v1/projects/{ref}` and `DELETE /v1/projects/{ref}` still 403, `GET /v1/projects` 200 |
+| 2026-11-24 07:11:35 | delete from the Dashboard (browser HAR, local only, not in this repo) | `DELETE /platform/projects/{ref}` 200, then `GET` 404, 46 s after the last `/v1` 403 |
+| 2026-12-01 | `GET /v1/projects` | the project is absent |
+
+At 07:10 on 2026-11-24 the 403s came from the org Owner's Management API token
+and from an Administrator's CLI login, which mostly rules out the account's
+role as the cause. The Dashboard route (`/platform`) succeeded 46 s after the
+`/v1` route refused the Owner's token; whether the route or something else
+separated them cannot be tested now that the project is gone.
+
+Reading (inference; platform code not read): the delete job removed the
+project's databases and left the project row listed as `ACTIVE_HEALTHY`, a
+half-finished delete. What supports it: the empty `databases` list, the
+project-specific 403 on the `/v1` reads and writes tried, and a platform-side
+view shown to the author on 2026-11-23 (screenshot, not in this repo) that
+listed both of the project's database records as removed.
+
+Not settled:
+
+- Which run's project it was. The DELETE logged at 04:19 UTC matches run 2's
+  UI99, but the creation time in the project's name (04:07 UTC) precedes both
+  runs' recorded start (run 1 04:07:41, run 2 04:12:58), and the artifacts
+  redact names. If it was run 2's project, UI99's "absent from `GET
+  /projects` after 0 s" passed for a project that was listed again five days
+  later; the artifacts cannot show that.
+- Whether a DELETE after an in-place upgrade reproduces it: one project, n =
+  1, and no later listing of the other UI07 run's project is recorded here.
