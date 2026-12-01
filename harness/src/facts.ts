@@ -12,6 +12,7 @@
  * Offline by construction, like --diff: dispatched before buildCtx, needs no
  * credential, touches no network. Pure so it is unit-testable on a fixture.
  */
+import { runFigures } from "./doc-numbers";
 import type { RunArtifact, TestResult } from "./types";
 
 export interface FactsOptions {
@@ -79,17 +80,23 @@ export function renderFacts(run: RunArtifact, opts: FactsOptions = {}): string {
 /**
  * Every number a fact table could be quoted from, as a set of canonical
  * strings: integers and decimals as they appear, with thousands separators
- * removed. Used by the evidence check to ask "does this figure exist in the
- * artifact at all", which is the question a reviewer asks by hand.
+ * removed and a comma list split into its items (runFigures). Reads the
+ * measurements, detail and evidence, and also the result title and
+ * `durationMs`, which write-ups quote (a module's duration, a figure that
+ * only the title carries). Used by the evidence check to ask "does this
+ * figure exist in the artifact at all", which is the question a reviewer asks
+ * by hand.
  */
 export function numbersIn(run: RunArtifact, only?: string[]): Set<string> {
   const found = new Set<string>();
   const add = (v: unknown) => {
-    for (const tok of String(v).matchAll(/-?\d[\d,]*(?:\.\d+)?/g)) found.add(tok[0].replace(/,/g, ""));
+    for (const tok of String(v).matchAll(/-?\d+(?:,\d+)*(?:\.\d+)?/g)) for (const n of runFigures(tok[0])) found.add(n);
   };
   for (const r of run.results) {
     if (!wanted(r.id, only)) continue;
+    add(r.title);
     add(r.detail ?? "");
+    add(r.durationMs ?? "");
     for (const v of Object.values(r.measurements ?? {})) add(v);
     add(r.evidence ?? "");
   }

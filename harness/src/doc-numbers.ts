@@ -66,14 +66,53 @@ export function isMeasuredLine(line: string, ids: RegExp): boolean {
 // figures.
 const notAFigure = (n: string) => /^(19|20)\d\d$/.test(n) || /^\d{1,2}$/.test(n) || /^[1-5]\d\d$/.test(n);
 
-// Tokens whose digits are not figures: run artifact names
-// (run-2026-10-26T00-24-19-000Z), commit ids with at least one hex letter
-// (353bfb7; an all-digit id such as 3c53268 still reads as a number) and
-// dotted versions (1.16.0, 2.118.0).
-const NOT_FIGURES = [/run-\d{4}-\d\d-\d\dT[\d-]+Z/g, /\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/g, /\b\d+\.\d+\.\d+\b/g];
+// Tokens whose digits are not figures:
+//  - run artifact names (run-2026-10-26T00-24-19-000Z) and the tails of them
+//    that a write-up shortens to (01-28-01-903Z, ...-626Z-): a timestamp ends
+//    in a 3-digit millisecond field and a Z, which nothing else does;
+//  - commit ids (353bfb7) with at least one hex letter, and an all-digit id
+//    (4141477) only where it follows "commit" or "sha" (lab commit 4141477,
+//    sha-7996410): a bare 7-digit integer elsewhere is a measurement (9639906
+//    rows), so length alone cannot decide;
+//  - dotted versions (1.16.0, 2.118.0).
+const NOT_FIGURES = [
+  /run-\d{4}-\d\d-\d\dT[\d-]+Z/g,
+  /(?<![\d.,])(?:\d{4}-\d\d-\d\dT)?(?:\d\d-){0,3}\d{3}Z\b/g,
+  /\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/g,
+  /(?:commit|sha)s?\W{0,4}\d{7,40}\b/gi,
+  /\b\d+\.\d+\.\d+\b/g,
+];
 
-/** The distinct figures a line quotes, thousands separators removed. */
+/**
+ * One comma-joined digit run as figures. A comma is a thousands separator
+ * only in the grouped shape, 1 to 3 digits then groups of exactly 3 (12,019
+ * and 1,234,567.5 are one figure each); any other run is a list and yields
+ * its items (2000,2000,2000 and 11,12.8,11.5). `asList` forces the list
+ * reading for a run that could be either (140,200), which the caller decides
+ * from context. Zero-padded items (the 000 of 1,000,000) are not figures.
+ */
+export function runFigures(run: string, asList = false): string[] {
+  if (!run.includes(",")) return [run];
+  if (!asList && /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(run)) return [run.replace(/,/g, "")];
+  return run.split(",").filter((item) => !/^-?0\d/.test(item));
+}
+
+/**
+ * The distinct figures a line quotes, thousands separators removed. A comma
+ * run inside a code span (`140,200`) or alone in parentheses ((140,200)) is a
+ * list even when it could be a grouping: nobody writes a number with
+ * separators in code, and a bare parenthesised run is a tuple more often than
+ * a figure. simplify: that leaves a retyped figure written as (1,000,000)
+ * unchecked.
+ */
 export function figuresOnLine(line: string): string[] {
   const text = NOT_FIGURES.reduce((t, re) => t.replace(re, " "), line);
-  return [...new Set([...text.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => m[0].replace(/,/g, "")))].filter((n) => !notAFigure(n));
+  const found = new Set<string>();
+  for (const m of text.matchAll(/\d+(?:,\d+)*(?:\.\d+)?/g)) {
+    const at = m.index ?? 0;
+    const inCode = (text.slice(0, at).split("`").length - 1) % 2 === 1;
+    const inParens = text[at - 1] === "(" && text[at + m[0].length] === ")";
+    for (const n of runFigures(m[0], inCode || inParens)) found.add(n);
+  }
+  return [...found].filter((n) => !notAFigure(n));
 }

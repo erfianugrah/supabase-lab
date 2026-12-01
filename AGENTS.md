@@ -2789,10 +2789,15 @@ assumes prose quotes by paste.
   2026-10-26 a hard-coded list of one-letter prefixes plus EF/SH/TD missed
   DC, RR, OB, TPA and every other multi-letter prefix, so the check passed
   vacuously on most write-ups (#257). Commit ids with a hex letter, run file
-  names and dotted versions are not read as figures; an all-digit commit id,
-  a shortened file name (`...-626Z-`) and a comma list (`140,200`) still are,
-  and `durationMs` is not indexed, so a module duration quoted from the
-  artifact is listed too.
+  names and their shortened tails (`01-28-01-903Z`, `...-626Z-`), dotted
+  versions and an all-digit commit id after `commit` or `sha` are not read as
+  figures; a bare 7-digit integer elsewhere still is (9639906 rows is a
+  measurement). A comma run that is not a thousands grouping
+  (`4000,4000,4000`) is a list and each item is a figure, and so is any comma
+  run in a code span or alone in parentheses, which leaves a retyped figure
+  written `(1,000,000)` unchecked. The artifact side indexes `durationMs`, the
+  result title and the items of its own comma lists, so a module duration or
+  a figure only the title carries is no longer listed (#261).
 - `harness/src/identifiers.test.ts` scans every tracked markdown file,
   every `out/` artifact and (since 2026-09-07) every tracked source, config
   and script file for the project-ref SHAPE (20 lowercase letters) and for
