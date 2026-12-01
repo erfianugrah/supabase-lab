@@ -38,7 +38,7 @@ pause: gen
 daily: gen
 	$(PVLAB) --only RP04 --out experiments/restore-paths/$(OUT)
 
-# RP05: what DELETE database/migrations?gte= does to schema, data and history. ~1-2 minutes with the preview branch.
+# RP05: what DELETE database/migrations?gte= does to schema, data and history, on production and on a git-less preview branch (RP05g, RP05i order of stored rollbacks, RP05j a failing stored rollback). R12 took 64 s with the branch before RP05i and RP05j.
 rollback: gen
 	$(PVLAB) --only RP05 --out experiments/restore-paths/$(OUT)
 

@@ -21,7 +21,7 @@ is built for linux-x64.
 | RP02 | PITR restore on a Small Pro project: time until a target is accepted, per-path outage, which password the pooler accepts afterwards, Storage, plus a control restore to an instant after a second password rotation. `RP02_SEED_MB` grows the database first |
 | RP03 | Free-plan pause and unpause (two cycles): timing, password change while paused, password after unpause, Storage |
 | RP04 | Daily (physical) backup restore without PITR on a Team-org Micro project (`RP04_ORG_ROLE=pro` for Pro): retention entitlement, first backup listed, whether `backups/restore` runs; if it does, per-path outage, password and Storage as in RP02 |
-| RP05 | What `DELETE database/migrations?gte=` and the stored `rollback` SQL do to schema, data and history, on the production project and on a git-less preview branch; plus a failing apply |
+| RP05 | What `DELETE database/migrations?gte=` and the stored `rollback` SQL do to schema, data and history, on the production project and on a git-less preview branch; plus a failing apply. On the branch, added with #196 and not yet run: the order several stored rollbacks run in (RP05i), a stored rollback that fails (RP05j), and the git-connected branch arm recorded as a skip with its reason (RP05k) |
 | RP06 | PITR recovery point on Small: lag of the platform's latest recoverable instant under a light writer and idle (`RP06_PHASE_MIN`, default 20; 0 skips to the restore), then a restore to that instant with the writer running and a count of acknowledged rows kept and lost |
 | RP07 | PITR restore time against database size past 1 GB (`RP07_SIZES_GB`, default 3,10; `RP07_COMPUTE`, default small; disk grown once to `RP07_DISK_GB`, default 40): fill, archive catch-up, restore to the latest instant, per-path outage including a Data API read, rows kept, Postgres recovery log lines. `RP07_WAIT_ARCHIVER=1` also waits for `pg_stat_archiver` to pass the fill-end segment |
 | RP08 | PITR restore to the quoted latest instant while the WAL archiver is behind: N writers (`RP08_WRITERS`, default 3; `RP08_LOAD=bulk` rows or `wal` logical messages), a per-statement ledger and a 250 ms ticker, `pg_stat_archiver` and the `.ready` count every 10 s; per cycle (`RP08_ARMS`, default `latest,explicit`; also `live`) the target, archiver state and LSN before the call, then acked statements and ticks missing, the marker, and the recovery stop LSN |
@@ -36,7 +36,7 @@ make surface   # RP01, minutes
 make pitr      # RP02, ~10 minutes; RP02_SEED_MB=500 make pitr for a bigger database
 make pause     # RP03, ~15 minutes, Free org (2 active projects allowed)
 make daily     # RP04, ~4 minutes while backups/restore refuses, up to ~30 if a restore runs; PVLAB_ORG_TEAM
-make rollback  # RP05, ~1-2 minutes including the preview branch; PVLAB_ORG_PRO
+make rollback  # RP05, R12 took 64 s with the preview branch (2026-10-20) before RP05i and RP05j added eight applies and three DELETEs; PVLAB_ORG_PRO
 make pitr-micro  # RP10, 136 and 197 s on 2026-11-18 before RP10d (settle window of 60 s or more added since), under an hour of pitr_7; PVLAB_ORG_PRO
 make rpo       # RP06, ~50 minutes (RP06_PHASE_MIN=0: ~10 minutes, restore only); PVLAB_ORG_PRO
 make size      # RP07, 36.6 to 46.5 minutes per run on Small (2026-10-22/23); PVLAB_ORG_PRO
