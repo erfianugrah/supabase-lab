@@ -6598,6 +6598,46 @@ runs 3-4. Numbers and per-write evidence: RUNLOG.md, artifacts
 - Reuse vs new client over 6 interleaved sets: reused p50 12-24 ms, new p50
   61-243 ms; one of 210 new-client calls did not return ok.
 
+## docs/research/raw/2026-11-23-edge-egress-ip - key facts (one probe, 2026-11-23 01:38-01:50 UTC, one throwaway Pro-org project, ap-southeast-1, invoked from Singapore)
+
+Edge Function egress address: the source IP an outbound `fetch` from a hosted
+function presents, as returned by `https://api.ipify.org?format=json` (the
+function returns that IP, a per-boot UUID and `SB_REGION`). Not a harness run:
+no module id and no `out/` artifact. The rows are
+`docs/research/raw/2026-11-23-edge-egress-ip/runs.tsv` (139 rows: arm,
+`SB_REGION`, IP, boot id) and the counts below are re-derived from it with
+awk; they match the README beside it.
+
+- n = 139 rows from one project in one 12-minute window. ap-southeast-1:
+  13.214.168.194 on 111 requests over 5 boots and 13.214.202.160 on 16
+  requests over 2 boots. us-east-1: 34.227.61.74 on 12 requests over 4 boots.
+  No boot id appears with two addresses (11 boot ids).
+- Arms: 30 sequential GETs and 3 bursts of 15 concurrent GETs; 32 GETs with
+  `x-region` set to one of four regions (8 each); 4 redeploys, each followed
+  by 5 POSTs and 3 POSTs with `x-region: us-east-1`. The first boot served 92
+  requests, all from 13.214.168.194. A second boot, first seen in the first
+  concurrent burst, served 15 from 13.214.202.160 (13 burst rows across the
+  three bursts and 2 of the `x-region` GETs). The 5 POSTs after each of
+  redeploys 1 to 3 were one boot each on 13.214.168.194; redeploy 4 had two
+  boots, 4 requests on 13.214.168.194 and 1 on 13.214.202.160.
+- `x-region` on a GET was ignored (32 of 32 ran in ap-southeast-1); on a POST
+  it was honoured (12 of 12 us-east-1 rows). `forceFunctionRegion=us-east-1`
+  on a GET ran in us-east-1 (probe README, no row in `runs.tsv`; the
+  edge-private-flow RUNLOG R3 saw the same). Each address reverse-resolves to
+  an AWS EC2 public hostname in its region (probe README).
+- Other observers saw other addresses: the edge-private-flow echo server
+  (an mTLS upstream, not ipify) saw 56.10.122.236 and 54.179.73.206 from
+  functions in ap-southeast-1 on 2026-11-23 (RUNLOG, "Egress addresses seen
+  by the echo server"); neither is in `runs.tsv`. Reading, not separated by a
+  probe: the set of egress addresses in a region is larger than the two this
+  probe saw. Which project each run used, and who owns 56.10.122.236, were
+  not checked.
+- Not measured: stability beyond 12 minutes (#341 keeps the multi-day run),
+  whether the addresses are shared with other projects or tenants (#341),
+  regions other than ap-southeast-1 and us-east-1, and whether Supabase
+  documents or commits to any of them. Do not tell a customer the addresses
+  are static or allowlistable from this probe.
+
 ## experiments/region-move - key facts (validated 2026-11-23, Pro org, Micro, ap-southeast-1 -> ap-northeast-1)
 
 Per-project region move: a new project in the new region, move the data,
