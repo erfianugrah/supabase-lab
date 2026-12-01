@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { figuresOnLine, isMeasuredLine, liveModuleBases, moduleIdPattern } from "./doc-numbers";
+import { figuresOnLine, isMeasuredLine, liveModuleBases, moduleIdPattern, runFigures } from "./doc-numbers";
 
 const EXPERIMENTS = resolve(import.meta.dir, "../../experiments");
 const live = moduleIdPattern(liveModuleBases(EXPERIMENTS));
@@ -71,3 +71,59 @@ describe("figuresOnLine", () => {
     expect(figuresOnLine("| `run-2026-10-26T00-24-19-000Z` | AR06d | `out/2026-10-23/run-2026-10-23T08-17-52-950Z.json` |")).toEqual([]);
   });
 });
+
+describe("figuresOnLine: all-digit commit ids (#261)", () => {
+  test("digits after commit or sha are an id, whatever the letters", () => {
+    expect(figuresOnLine("DC04 at lab commit 4141477 plus the uncommitted DC04")).toEqual([]);
+    expect(figuresOnLine('"labCommit": "4141477", DC04')).toEqual([]);
+    expect(figuresOnLine("commits 5897025 and 4771889 for DC04")).toEqual(["4771889"]);
+    expect(figuresOnLine("image studio:2026.09.07-sha-7996410 on DC04")).toEqual([]);
+  });
+
+  test("a long bare integer elsewhere is still a figure", () => {
+    expect(figuresOnLine("TD08 moved 154484736 bytes and counted 9639906 rows")).toEqual(["154484736", "9639906"]);
+    expect(figuresOnLine("commit latency 1234567 ms on DC04")).toEqual(["1234567"]);
+  });
+});
+
+describe("figuresOnLine: shortened artifact names (#261)", () => {
+  test("a timestamp tail with its milliseconds is a name, not a figure", () => {
+    expect(figuresOnLine("DC04 `01-28-01-903Z`, `...-626Z-facts.md` and `37-06-485Z`")).toEqual([]);
+    expect(figuresOnLine("`bff-local-2026-10-08T09-59-19-565Z.json` for DC04")).toEqual([]);
+  });
+
+  test("a figure next to a name, or ending in Z by chance, is kept", () => {
+    expect(figuresOnLine("DC04 took 4,903 ms in `run-2026-10-23T00-37-06-485Z`")).toEqual(["4903"]);
+    expect(figuresOnLine("DC04 read 1500Z")).toEqual(["1500"]);
+  });
+});
+
+describe("figuresOnLine: comma lists (#261)", () => {
+  test("a run that is not a thousands grouping is a list of figures", () => {
+    expect(figuresOnLine("DC04 | 4000,4000,4000 | 3.8,2.7,4.2 | 11,12.8,11.5 |")).toEqual(["4000", "3.8", "2.7", "4.2", "12.8", "11.5"]);
+    expect(figuresOnLine("DC04 gaps 1000,4000, then 30,")).toEqual(["1000", "4000"]);
+  });
+
+  test("a run in a code span or alone in parentheses is a list even when it could be a grouping", () => {
+    expect(figuresOnLine("DC14 at each of `PVLAB_DC14_POOLS` (140,200): bursts")).toEqual([]);
+    expect(figuresOnLine("DC22 at each of `PVLAB_DC22_RATES` (110,220,440); probe")).toEqual([]);
+    expect(figuresOnLine("DC14 set `1,2` and `4096,8192`")).toEqual(["4096", "8192"]);
+  });
+
+  test("a thousands grouping in prose stays one figure", () => {
+    expect(figuresOnLine("DC04 sent 12,019 and 1,234,567.5 and 1,500, then stopped")).toEqual(["12019", "1234567.5", "1500"]);
+  });
+});
+
+describe("runFigures", () => {
+  test("separates a list from a grouping", () => {
+    expect(runFigures("12,019")).toEqual(["12019"]);
+    expect(runFigures("-1,000")).toEqual(["-1000"]);
+    expect(runFigures("140,200")).toEqual(["140200"]);
+    expect(runFigures("140,200", true)).toEqual(["140", "200"]);
+    expect(runFigures("4000,4000")).toEqual(["4000", "4000"]);
+    expect(runFigures("1,000,000", true)).toEqual(["1"]);
+    expect(runFigures("4096")).toEqual(["4096"]);
+  });
+});
+
