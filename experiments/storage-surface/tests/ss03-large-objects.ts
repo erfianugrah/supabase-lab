@@ -150,6 +150,11 @@ const mod: TestModule = {
   where: "local",
   requires: [],
   destructive: true,
+  // Longest published run 2,565,503 ms (43 min, out/2026-10-12), most of it 2 GiB
+  // transfers; 4 h leaves room for a slow uplink. When it fires the runner exits
+  // 2 without awaiting this module's `finally`, so a managed target's throwaway
+  // project is NOT deleted: delete it by hand.
+  timeoutMs: 4 * 60 * 60_000,
   async run(ctx: Ctx): Promise<TestResult[]> {
     const stack = stackOf(ctx);
     const org = ctx.orgs.pro ?? "";
