@@ -46,6 +46,7 @@
  */
 import { Client as PgClient } from "pg";
 import type { Ctx, TestModule, TestResult } from "../../../harness/src/types.js";
+import { directTarget } from "../../../harness/src/direct-host.js";
 import { logsQuery } from "../../../harness/src/platform.js";
 import { mgmt } from "../../../harness/src/mgmt.js";
 import { ensureProject, errText, fmtCounts, logLinesByUaPrefix, postgrestConfig, redact, rpc, skipWithoutPro, sleep, sql, type DcProject, type UaLogLine } from "../lib/dc.js";
@@ -197,7 +198,10 @@ interface DirectResult {
 async function direct(p: DcProject, ctx: Ctx, path: "direct" | "pooler", tag: string, s: number): Promise<DirectResult> {
   const sentAt = Date.now();
   let host = `db.${p.ref}.supabase.co`;
+  let ssl: { rejectUnauthorized: false; servername?: string } = { rejectUnauthorized: false };
   let user = "postgres";
+  // The direct host is IPv6-only and getaddrinfo on the macOS vantage answers ENOTFOUND for it (#255).
+  if (path === "direct") ({ host, ssl } = await directTarget(host));
   if (path === "pooler") {
     const r = await mgmt(ctx, "GET", `/projects/${p.ref}/config/database/pooler`);
     const arr = (Array.isArray(r.json) ? r.json : []) as { database_type?: string; db_host?: string; db_user?: string }[];
@@ -207,7 +211,7 @@ async function direct(p: DcProject, ctx: Ctx, path: "direct" | "pooler", tag: st
     user = e.db_user ?? `postgres.${p.ref}`;
   }
   // Session mode on 5432 for the pooler (transaction mode is 6543).
-  const c = new PgClient({ host, port: 5432, user, database: "postgres", password: p.dbPass, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 20_000, query_timeout: CLIENT_TIMEOUT_MS });
+  const c = new PgClient({ host, port: 5432, user, database: "postgres", password: p.dbPass, ssl, connectionTimeoutMillis: 20_000, query_timeout: CLIENT_TIMEOUT_MS });
   c.on("error", () => undefined);
   const t0 = performance.now();
   try {

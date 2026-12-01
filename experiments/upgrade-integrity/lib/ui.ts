@@ -18,6 +18,7 @@
  * lists and deletes leftovers by that prefix.
  */
 import { Client } from "pg";
+import { directTarget } from "../../../harness/src/direct-host.js";
 import { mgmt } from "../../../harness/src/mgmt.js";
 import type { Ctx, TestResult } from "../../../harness/src/types.js";
 
@@ -481,12 +482,18 @@ export async function poolerHost(ctx: Ctx, ref: string): Promise<{ host: string;
 
 export type PgPath = "session" | "transaction" | "direct";
 
-/** A pg client on one path: session pooler (5432), transaction pooler (6543) or the direct host (IPv6). */
+/**
+ * A pg client on one path: session pooler (5432), transaction pooler (6543) or the
+ * direct host (IPv6). The direct host goes by its AAAA literal, because getaddrinfo
+ * on the macOS vantage answers ENOTFOUND for it (#255, harness/src/direct-host.ts).
+ */
 export async function pgClient(ctx: Ctx, p: UiProject, path: PgPath = "session", connectMs = 20_000): Promise<{ client: Client; notices: string[] }> {
   let host = `db.${p.ref}.supabase.co`;
+  let ssl: { rejectUnauthorized: false; servername?: string } = { rejectUnauthorized: false };
   let user = "postgres";
   let port = 5432;
-  if (path !== "direct") {
+  if (path === "direct") ({ host, ssl } = await directTarget(host));
+  else {
     const ph = await poolerHost(ctx, p.ref);
     if (!ph.host) throw new Error("pooler config unreadable");
     host = ph.host;
@@ -494,7 +501,7 @@ export async function pgClient(ctx: Ctx, p: UiProject, path: PgPath = "session",
     port = path === "transaction" ? 6543 : 5432;
   }
   const notices: string[] = [];
-  const c = new Client({ host, port, user, database: "postgres", password: p.password, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: connectMs });
+  const c = new Client({ host, port, user, database: "postgres", password: p.password, ssl, connectionTimeoutMillis: connectMs });
   c.on("error", () => {});
   c.on("notice", (n) => notices.push(`${n.severity ?? "NOTICE"}: ${n.message}${n.detail ? ` | ${n.detail}` : ""}`));
   await c.connect();
