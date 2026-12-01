@@ -193,10 +193,12 @@ The whole make target ran under `caffeinate -i`. Vantage: the same laptop in
 Singapore. n = 1. Artifact: `out/2026-10-23/run-2026-10-23T10-34-14-905Z`
 (run 10:34:14Z to 11:05:26Z, lab commit ff9fbf6 with this commit's
 changes in the working tree). Regenerated parity table with this run added:
-`out/2026-10-23/parity.md`. In its region-b column the CK04 and CK06 cells are
-the 2026-10-23 run and the rest are 2026-10-12; CK06 byte totals cover
-successful reads only (region-b `authenticated` 369099456 bytes over 24 reads,
-against 385876704 over 25 on onprem and region-a).
+`out/2026-10-23/parity.md`. As first committed (d6f1659), its region-b column
+had the CK04 and CK06 cells from the 2026-10-23 run and the rest from
+2026-10-12; CK06 byte totals covered successful reads only (region-b
+`authenticated` 369099456 bytes over 24 reads, against 385876704 over 25 on
+onprem and region-a). The file was regenerated on 2026-12-01 with the
+2026-10-26 runs added (see that section), which replace those two cells.
 
 | cell | 2026-10-12 | 2026-10-23 |
 |---|---|---|
@@ -426,6 +428,18 @@ What this settles and what it does not:
   in 53225 ms, well inside the 300 s read timeout (`READ_TIMEOUT_MS`).
 - CK04 passed on region-b in both runs, three passes in a row now counting
   2026-10-23. Still unexplained: the 2026-10-12 timeout.
+
+Parity table. `out/2026-10-23/parity.md` was regenerated on 2026-12-01 with
+`bun scripts/parity.ts` over the four 2026-10-12 runs it already cited, the
+2026-10-23 run, then run 1 and run 2 of this section, oldest first, so for a
+row two runs both set the later one wins (run 2, the 2 GiB object the other
+columns use, supplies region-b CK04 and CK06; run 1's larger object is in
+this section only). Run before the change, the script reproduced the
+committed table byte for byte from the five earlier artifacts. In the new
+table the region-b CK06 assertion reads `pass` (it read `fail` from the
+2026-10-23 `authenticated:Thrown x1`) and the region-b CK04 and CK06 timing
+rows read run 2, for example `CK04 info_upload_mib_per_s` 16.2 and
+`CK06 signed-url.info_ms_p50` 45408.
 
 Not run, with the reason:
 

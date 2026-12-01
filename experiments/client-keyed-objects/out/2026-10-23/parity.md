@@ -1,6 +1,6 @@
 # client-keyed-objects - parity table
 
-Sources: 2026-10-12/run-2026-10-12T12-22-19-017Z.json (started 2026-10-12T12:22:19.017Z); 2026-10-12/run-2026-10-12T12-23-10-648Z.json (started 2026-10-12T12:23:10.648Z); 2026-10-12/run-2026-10-12T12-51-56-401Z.json (started 2026-10-12T12:51:56.401Z); 2026-10-12/run-2026-10-12T13-09-42-172Z.json (started 2026-10-12T13:09:42.172Z); 2026-10-23/run-2026-10-23T10-34-14-905Z.json (started 2026-10-23T10:34:14.905Z).
+Sources: 2026-10-12/run-2026-10-12T12-22-19-017Z.json (started 2026-10-12T12:22:19.017Z); 2026-10-12/run-2026-10-12T12-23-10-648Z.json (started 2026-10-12T12:23:10.648Z); 2026-10-12/run-2026-10-12T12-51-56-401Z.json (started 2026-10-12T12:51:56.401Z); 2026-10-12/run-2026-10-12T13-09-42-172Z.json (started 2026-10-12T13:09:42.172Z); 2026-10-23/run-2026-10-23T10-34-14-905Z.json (started 2026-10-23T10:34:14.905Z); 2026-10-26/run-2026-10-26T06-09-39-694Z.json (started 2026-10-26T06:09:39.694Z); 2026-10-26/run-2026-10-26T06-36-08-256Z.json (started 2026-10-26T06:36:08.256Z).
 
 | assertion | onprem | onprem-file | region-a | region-b |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@ Sources: 2026-10-12/run-2026-10-12T12-22-19-017Z.json (started 2026-10-12T12:22:
 | CK03 RLS matrix (catalogue + objects) | pass | pass | pass | pass |
 | CK04 2 GiB S3 multipart, kill, resume, verify | pass (killed at 0.4063, 13 parts kept) | not measured | pass (killed at 0.4063, 13 parts kept) | pass (killed at 0.4063, 13 parts kept) |
 | CK05 2 GiB TUS, kill, resume, verify | pass (killed at 0.4014, offset 861929472) | not measured | pass (killed at 0.4014, offset 861929472) | pass (killed at 0.4014, offset 861929472) |
-| CK06 100 ranged reads across 4 paths | pass | not measured | pass | fail |
+| CK06 100 ranged reads across 4 paths | pass | not measured | pass | pass |
 | CK07 tamper fails closed | pass | pass | pass | pass |
 | CK08 ciphertext only | pass | pass | pass | pass |
 | CK09 key service down | pass | pass | pass | pass |
@@ -57,35 +57,35 @@ Cell: `status media-type body-keys code`.
 
 | measurement | onprem | onprem-file | region-a | region-b |
 |---|---|---|---|---|
-| CK04 info_upload_wall_s | 15.4 | - | 157 | 247.1 |
-| CK04 info_upload_mib_per_s | 133.2 | - | 13 | 8.3 |
-| CK04 info_read_mib_per_s | 161.8 | - | 43.9 | 18.9 |
+| CK04 info_upload_wall_s | 15.4 | - | 157 | 126.4 |
+| CK04 info_upload_mib_per_s | 133.2 | - | 13 | 16.2 |
+| CK04 info_read_mib_per_s | 161.8 | - | 43.9 | 25.5 |
 | CK04 read_all_transferred | 2147487744 | - | 2147487744 | 2147487744 |
 | CK04 read_all_ciphertext_marker_hits | 0 | - | 0 | 0 |
 | CK05 read_all_ciphertext_marker_hits | 0 | - | 0 | 0 |
 | CK05 info_upload_wall_s | 60.5 | - | 201.8 | 321.6 |
 | CK05 info_upload_mib_per_s | 33.9 | - | 10.2 | 6.4 |
 | CK05 info_read_mib_per_s | 123.1 | - | 36.9 | 23.3 |
-| CK06 s3.info_ms_p50 | 181 | - | 419 | 2311 |
-| CK06 s3.info_ms_p95 | 361 | - | 1472 | 4040 |
+| CK06 s3.info_ms_p50 | 181 | - | 419 | 2306 |
+| CK06 s3.info_ms_p95 | 361 | - | 1472 | 3613 |
 | CK06 s3.body_bytes_total | 369099456 | - | 369099456 | 369099456 |
 | CK06 s3.covering_chunk_bytes_total | 369099456 | - | 369099456 | 369099456 |
 | CK06 s3.cf_cache_status | - | - | - | - |
-| CK06 s3-presigned.info_ms_p50 | 182 | - | 385 | 1132 |
-| CK06 s3-presigned.info_ms_p95 | 301 | - | 946 | 3665 |
+| CK06 s3-presigned.info_ms_p50 | 182 | - | 385 | 896 |
+| CK06 s3-presigned.info_ms_p95 | 301 | - | 946 | 2038 |
 | CK06 s3-presigned.body_bytes_total | 343933584 | - | 343933584 | 343933584 |
 | CK06 s3-presigned.covering_chunk_bytes_total | 343933584 | - | 343933584 | 343933584 |
 | CK06 s3-presigned.cf_cache_status | - | - | DYNAMIC:25 | DYNAMIC:25 |
-| CK06 signed-url.info_ms_p50 | 109 | - | 30479 | 50507 |
-| CK06 signed-url.info_ms_p95 | 187 | - | 66340 | 78804 |
+| CK06 signed-url.info_ms_p50 | 109 | - | 30479 | 45408 |
+| CK06 signed-url.info_ms_p95 | 187 | - | 66340 | 64963 |
 | CK06 signed-url.body_bytes_total | 310379088 | - | 310379088 | 310379088 |
 | CK06 signed-url.covering_chunk_bytes_total | 310379088 | - | 310379088 | 310379088 |
 | CK06 signed-url.cf_cache_status | - | - | MISS:25 | MISS:25 |
-| CK06 authenticated.info_ms_p50 | 116 | - | 548 | 983 |
-| CK06 authenticated.info_ms_p95 | 226 | - | 1577 | 2510 |
-| CK06 authenticated.body_bytes_total | 385876704 | - | 385876704 | 369099456 |
-| CK06 authenticated.covering_chunk_bytes_total | 385876704 | - | 385876704 | 369099456 |
-| CK06 authenticated.cf_cache_status | - | - | MISS:1 HIT:24 | HIT:24 |
+| CK06 authenticated.info_ms_p50 | 116 | - | 548 | 661 |
+| CK06 authenticated.info_ms_p95 | 226 | - | 1577 | 1256 |
+| CK06 authenticated.body_bytes_total | 385876704 | - | 385876704 | 385876704 |
+| CK06 authenticated.covering_chunk_bytes_total | 385876704 | - | 385876704 | 385876704 |
+| CK06 authenticated.cf_cache_status | - | - | MISS:1 HIT:24 | MISS:1 HIT:24 |
 | CK06 plaintext_bytes_asked | 499413339 | - | 499413339 | 499413339 |
 
 ## Browser surface (CK11)
