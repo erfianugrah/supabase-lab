@@ -148,6 +148,10 @@ const mod: TestModule = {
   id: "CL23",
   title: "Native stack artifacts: libc dependencies, host glibc floor, idle-stop constants (static read)",
   where: "local",
+  // A download that never delivers holds its socket open (settle.ts). The one
+  // published run took 52.8 s (out/2026-10-23); 30 min leaves room for a cold
+  // 1.1 GB download on a slow link.
+  timeoutMs: 30 * 60_000,
   async run(ctx: Ctx): Promise<TestResult[]> {
     const out: TestResult[] = [];
     for (const tool of [["zstd", "--version"], ["objdump", "--version"], ["file", "--version"]]) {
