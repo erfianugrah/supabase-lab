@@ -70,6 +70,30 @@ describe("numbersIn", () => {
     expect(n.has("12022")).toBe(false);
   });
 
+  test("indexes durationMs and the result title, which write-ups quote", () => {
+    const withDuration: RunArtifact = {
+      ...run,
+      results: [
+        { id: "DC01", title: "pgnet receiver 4.5 s over 12,000 calls", status: "pass", durationMs: 419046, measurements: {} },
+        { id: "DC99", title: "cleanup", status: "pass", durationMs: 1398 },
+      ],
+    };
+    const n = numbersIn(withDuration);
+    for (const want of ["419046", "1398", "4.5", "12000"]) expect(n.has(want)).toBe(true);
+    expect(numbersIn(withDuration, ["DC99"]).has("419046")).toBe(false);
+  });
+
+  test("a comma list in a measurement yields its items, a grouping one figure", () => {
+    const listy: RunArtifact = {
+      ...run,
+      results: [{ id: "RW01", title: "retries", status: "pass", measurements: { gaps: "2000,2000,2000", rates: "11,12.8,11.5", sent: "12,019" } }],
+    };
+    const n = numbersIn(listy);
+    for (const want of ["2000", "11", "12.8", "11.5", "12019"]) expect(n.has(want)).toBe(true);
+    expect(n.has("200020002000")).toBe(false);
+    expect(n.has("1112.8")).toBe(false);
+  });
+
   test("scopes to the selected ids", () => {
     expect(numbersIn(run, ["EF09"]).has("110607")).toBe(false);
     expect(numbersIn(run, ["EF09"]).has("395")).toBe(true);
