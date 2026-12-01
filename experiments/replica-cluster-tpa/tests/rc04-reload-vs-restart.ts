@@ -124,8 +124,13 @@ async function oneVersion(v: Version, rig: Rig, rate: number): Promise<TestResul
     m.old_key_reload_new_key_200_ms = newOk < 0 ? `not within ${BUDGET_MS}` : newOk;
     m.old_key_refused_after_ms = oldGone < 0 ? "still accepted after 10000" : oldGone;
 
-    const reloadWorks = reloadMs >= 0 && rr.count === 0;
-    if (!reloadWorks) notes.push(reloadMs < 0 ? `a reload did not make the node accept the new key within ${BUDGET_MS} ms` : `${rr.count} HS256 requests were refused during the reload`);
+    // A baseline that was not a 200 (e.g. 503 PGRST002 before the schema cache
+    // loaded) proves nothing about the old key, so it cannot grade a pass
+    // (2026-12-01: 11.2.0 and 12.2.3 'passed' on a 503 baseline).
+    const baselineOk = m.old_key_before === 200;
+    const reloadWorks = reloadMs >= 0 && rr.count === 0 && baselineOk;
+    if (!baselineOk) notes.push(`the old key's baseline read answered ${m.old_key_before}, not 200, so the run is not graded`);
+    else if (!reloadWorks) notes.push(reloadMs < 0 ? `a reload did not make the node accept the new key within ${BUDGET_MS} ms` : `${rr.count} HS256 requests were refused during the reload`);
     return {
       id,
       title,
