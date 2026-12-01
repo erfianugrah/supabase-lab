@@ -21,6 +21,66 @@ laptop (macOS, supabase CLI 3.4.0). One run, n = 3 per arm. Artifact
   Same split as 2026-10-26: a cold `upstream-mock` still misses the timeout
   and warming it first still removes the 502.
 
+## 2026-11-11 - the dashboard SQL Editor against K08's hotfix loop, by hand (no artifact)
+
+Why: the 2026-11-06 K08 entry below covers the Management API route only. A PAT
+cannot call the dashboard SQL Editor's route (BA06), so whether a statement
+typed there writes a migration-history row was not measured. Read once by hand
+on 2026-11-11, so n = 1 and there is no `out/` artifact. The `db diff` and
+`db pull` output and the two SQL files are in
+`evidence/2026-11-11-sql-editor-hotfix/` (gitignored, local only); the
+history reads below were taken during the same run, and their output is in the
+author's session record, not in this repo.
+
+Setup: one throwaway Singapore project in the lab Team org (compute size not
+read), made with the CLI, with a persistent staging branch from
+`branches create --persistent`. The v1 migration (`items` table, RLS on, one
+`select` policy) went out with `supabase db push --remote`, version
+20261111023707, at 02:37:07 UTC. The CLI version was not recorded. The
+workspace was a git directory outside this repo.
+
+Steps and reads (2026-11-11, UTC):
+
+- After the 02:37:07 push and before the author's report at 02:45:41 (the
+  statement's own time was not recorded): `alter table items add column
+  hotfix_note text;` typed into the dashboard SQL Editor against production
+  (the `main` branch). The author read "success, no rows returned" (no
+  screenshot kept).
+- 02:45:48, `supabase migration list --remote`: one row, local and remote
+  both 20261111023707.
+- About 02:46:00, over the Management API query route: production `items`
+  columns `id,name,hotfix_note`; `supabase_migrations.schema_migrations` has
+  the columns `version,statements,name` and one row (version 20261111023707,
+  name `items`); the staging branch's `items` columns `id,name`.
+- About 02:46:09, an API-route control on production: `create index
+  items_name_idx on public.items (name)` through `POST
+  /v1/projects/{ref}/database/query` answered `[]`, and `migration list`
+  still showed only 20261111023707 (K08.02 again).
+- `db diff --remote`: the first attempt exited 1 (the local Docker `initdb`
+  failed with "No space left on device"); the evidence directory holds a later
+  attempt that completed. It printed `ALTER TABLE "public"."items" ADD COLUMN
+  "hotfix_note" text;` and `CREATE INDEX items_name_idx ON public.items USING
+  btree (name);` and no drop statements.
+- `db pull hotfix --remote --yes` wrote
+  `supabase/migrations/20261111025156_hotfix.sql` holding those two
+  statements and printed "Repaired migration history: [20261111025156] =>
+  applied". The next `db diff --remote` printed "No schema changes found".
+
+Reading: a statement typed into the SQL Editor on production, with a
+persistent branch present, left `supabase_migrations.schema_migrations` at its
+one row, as the API route did. The first history read came 7 s after the
+author's report and at most 8 min 41 s after the v1 push; the second about 12
+s after the first. The
+git-less branching announcement's "tracked" is therefore not a row in that
+table; whether the dashboard records the change elsewhere was not read. `db
+diff` and `db pull` picked up the SQL Editor column and the API-route index
+alike, so K08.03, K08.05 and K08.06 held for this hand run too.
+
+Not measured: more than one run; the Table Editor; the SQL Editor on a project
+without branching enabled; a history row appearing later than the two reads;
+the K08.04 question (a new branch) for an SQL Editor change, since the staging
+branch was made before the statement and only read once (`id,name`).
+
 ## 2026-11-06 - change management: K08 hotfix loop, K09 set up, SSO auto-join roles, CLI 3
 
 Why: two questions the kit's control model leaves open: whether anyone can

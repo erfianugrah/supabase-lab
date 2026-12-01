@@ -7,8 +7,8 @@ Questions a central IT team asks before letting business teams build on the
 kit: how do sandbox, staging and production relate; can anyone change
 production on the spot; and when a fix does go straight into production, how
 does it get back into the repository? This page says what the platform
-documents, what the lab measured (K08, 2026-11-06), and what is still open
-(K09).
+documents, what the lab measured (K08, 2026-11-06, plus one hand run on the
+dashboard SQL Editor, 2026-11-11), and what is still open (K09).
 
 ## What to do about it
 
@@ -17,7 +17,7 @@ documents, what the lab measured (K08, 2026-11-06), and what is still open
 | Keep builders off production: Read-only or no access there, project-scoped Developer on sandbox projects | Access-control permission table (doc); ACCESS-CONTROL.md "How the two planes combine" (lab, 2026-10-07) |
 | Change production only through the deploy path (GitHub integration on merge, or `db push --remote` from CI) | Deployment docs (doc); K08.07 for the CLI path |
 | Run `supabase db diff --remote=<prod ref>` on a schedule and fail on any printed SQL, not on the exit code | K08.03 and K08.06: exit 0 with and without drift |
-| After a direct fix, `supabase db pull <name> --remote=<prod ref> --yes` and commit the file before the next deploy or branch | K08.05 to K08.07; K08.04 and K08.08 for branches |
+| After a direct fix, `supabase db pull <name> --remote=<prod ref> --yes` and commit the file before the next deploy or branch | K08.05 to K08.07; K08.04 and K08.08 for branches; one hand run (2026-11-11, n = 1) for a change typed into the SQL Editor |
 | Before testing on a new branch, read its schema (or migration history), not its status | K08.04 run B: no table at the first ready status |
 | Do not rely on branch roles to split builders from production until K09 has run | K09 not yet run (ACCESS-CONTROL.md "Roles on branches") |
 
@@ -79,8 +79,17 @@ The direct change goes through the Management API SQL route
 dashboard SQL Editor has its own route, which a PAT cannot call
 (bu-attribution BA06), and the git-less branching announcement says changes
 made in the SQL Editor or Table Editor are tracked (quoted in the
-branching-nogit RUNLOG). So K08.02 holds for the API route; whether a hotfix
-typed into the SQL Editor writes a history row was not measured.
+branching-nogit RUNLOG). So K08.02 holds for the API route. For the SQL
+Editor there is one hand run, with no artifact (RUNLOG 2026-11-11, n = 1):
+on production with a persistent branch present, `alter table items add column
+hotfix_note text;` typed into the editor read "success, no rows returned",
+and afterwards `supabase migration list --remote` and
+`supabase_migrations.schema_migrations` still held only the `items`
+migration's row (20261111023707). So in that run the editor wrote no history row, as the API
+route does; the announcement's "tracked" is not a row in that table, and
+whether the dashboard records the change elsewhere was not read. `db diff
+--remote` printed that column and `db pull` wrote it as a migration, as in
+K08.03 and K08.05.
 
 | Step | Command or action | Observed (both runs unless marked) |
 |---|---|---|
@@ -97,8 +106,8 @@ typed into the SQL Editor writes a history row was not measured.
 What follows from it:
 
 - **A direct change through the API route writes no migration history**
-  (K08.02); a schema diff against production shows it (K08.03). For the SQL
-  Editor route, see above.
+  (K08.02); a schema diff against production shows it (K08.03). The SQL
+  Editor route did the same in one hand run (see above).
 - **`db diff` exits 0 whether or not it finds drift** (K08.03 and K08.06), so
   a CI drift check has to fail on the printed SQL, not on the exit code.
   Which of stdout and stderr carries the SQL was not separated in this run.
@@ -160,6 +169,8 @@ re-ran with it that day and deployed its function
   change in the `auth` or `storage` schemas, which `db pull` handles
   differently by diff engine
   (https://supabase.com/docs/guides/deployment/database-migrations).
-- A hotfix made through the dashboard SQL Editor (see above).
+- A hotfix made through the dashboard SQL Editor beyond the one hand run above
+  (n = 1, production with a persistent branch, no artifact), and the Table
+  Editor.
 - Roles on branches (K09) and the SSO auto-join role list are in
   ACCESS-CONTROL.md.
