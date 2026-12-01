@@ -62,6 +62,9 @@ test("seedArgs names PGPASSWORD without a value and starts the right role in the
   expect(a.some((x) => /PGPASSWORD=/.test(x))).toBe(false);
   const script = a[a.length - 1]!;
   expect(script).toContain("-U authenticator");
+  // TCP, not the socket: the image peer-authenticates socket logins, so a
+  // role other than the OS user cannot log in that way (2026-12-01 run).
+  expect(script).toContain("-h 127.0.0.1");
   expect(script.match(/pg_sleep\(900\)/g)).toHaveLength(2);
 });
 
