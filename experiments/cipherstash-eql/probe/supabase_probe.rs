@@ -28,7 +28,8 @@ use eql_bindings::v3::text::{Text, TextEq, TextEqQuery};
 use eql_bindings::{Identifier, SchemaVersion};
 use stack_encrypt::target::transcode::{Reader, Transcode};
 use serde_json::{json, Value};
-use std::process::Command;
+use std::io::Write;
+use std::process::{Command, Stdio};
 
 fn col(c: &str) -> stack_encrypt::NonEmpty<Identifier> {
     Identifier::for_column("assets", c).unwrap()
@@ -46,22 +47,50 @@ fn db_err(e: &postgres::Error) -> Value {
     }
 }
 
-/// One PostgREST GET with the caller's token; returns (status, body).
-fn get(path_and_query: &str, jwt: &str) -> (u16, String) {
-    let url = format!("{}{}", env("PGRST_URL"), path_and_query);
+/// One quoted `header = "..."` line of a curl config file; curl reads the
+/// quoted string with backslash escapes.
+fn curl_header(h: &str) -> String {
+    format!("header = \"{}\"\n", h.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+/// The curl invocation for one GET. It carries no secret: argv is visible to
+/// `ps`, so the bearer token and the API key reach curl on stdin (`-K -`).
+fn curl_command(url: &str) -> Command {
     let mut cmd = Command::new("curl");
-    cmd.args(["-s", "-w", "\n%{http_code}", "-H"]).arg(format!("Authorization: Bearer {jwt}"));
+    cmd.args(["-s", "-w", "\n%{http_code}", "-K", "-"]);
     // Schema `app` is the only exposed schema locally and one of several on
     // managed, where PostgREST serves the first listed (`public`) by default.
     cmd.args(["-H", "Accept-Profile: app"]);
-    // Managed: the gateway also wants the project's API key (APIKEY, optional).
-    if let Ok(k) = std::env::var("APIKEY") {
-        cmd.arg("-H").arg(format!("apikey: {k}"));
+    cmd.arg(url);
+    cmd
+}
+
+/// One GET against `base` with the caller's token (and, on managed, the
+/// project's API key, which the gateway wants beside the bearer token);
+/// returns (status, body).
+fn get_from(base: &str, apikey: Option<&str>, path_and_query: &str, jwt: &str) -> (u16, String) {
+    let mut config = curl_header(&format!("Authorization: Bearer {jwt}"));
+    if let Some(k) = apikey {
+        config.push_str(&curl_header(&format!("apikey: {k}")));
     }
-    let out = cmd.arg(&url).output().expect("curl");
+    let mut child = curl_command(&format!("{base}{path_and_query}"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("curl");
+    // The temporary ChildStdin drops at the end of the statement, which ends the config.
+    child.stdin.take().expect("curl stdin").write_all(config.as_bytes()).expect("curl config");
+    let out = child.wait_with_output().expect("curl");
     let text = String::from_utf8_lossy(&out.stdout).to_string();
     let (body, code) = text.rsplit_once('\n').unwrap_or((&text, "0"));
     (code.trim().parse().unwrap_or(0), body.to_owned())
+}
+
+/// One PostgREST GET with the caller's token; returns (status, body).
+fn get(path_and_query: &str, jwt: &str) -> (u16, String) {
+    // Managed: the gateway also wants the project's API key (APIKEY, optional).
+    get_from(&env("PGRST_URL"), std::env::var("APIKEY").ok().as_deref(), path_and_query, jwt)
 }
 
 /// Wait until PostgREST's schema cache has the table (a reload is async):
@@ -144,6 +173,35 @@ fn sql_as(sub: &str, query_json: &str) -> Value {
     };
     tx.rollback().unwrap();
     v
+}
+
+/// Needs no rig, so it runs unignored. It takes `base` as an argument rather
+/// than setting PGRST_URL: `--include-ignored` runs the rig test in the same
+/// process, and an env var changed here would reach it.
+#[test]
+fn get_sends_token_and_apikey_on_stdin_not_argv() {
+    let (jwt, key) = ("tok.en.sig", "key-123");
+    let url = "http://127.0.0.1:9/assets";
+    let argv: Vec<String> = curl_command(url).get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+    assert!(argv.iter().all(|a| !a.contains(jwt) && !a.contains(key)), "secret in argv: {argv:?}");
+    assert_eq!(curl_header("a\"b\\c"), "header = \"a\\\"b\\\\c\"\n");
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        use std::io::Read;
+        let (mut s, _) = listener.accept().unwrap();
+        let mut buf = [0u8; 4096];
+        let n = s.read(&mut buf).unwrap();
+        s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n[]").unwrap();
+        String::from_utf8_lossy(&buf[..n]).to_lowercase()
+    });
+    let (status, body) = get_from(&base, Some(key), "/assets?select=id", jwt);
+    let seen = server.join().unwrap();
+    assert_eq!((status, body.as_str()), (200, "[]"));
+    assert!(seen.contains("authorization: bearer tok.en.sig"), "request: {seen}");
+    assert!(seen.contains("apikey: key-123"), "request: {seen}");
+    assert!(seen.contains("accept-profile: app"), "request: {seen}");
 }
 
 #[test]
