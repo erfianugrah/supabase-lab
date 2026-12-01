@@ -275,11 +275,14 @@ the project.
   (Storage objects and settings among them); not tested.
 - The Dashboard's physical-backup restore, and `backups/restore` on any
   project where it answers (still "unavailable" on Team, RP04, 2026-10-20).
-- A restore target hours or days old; a database over 1 GB; a Free project
-  parked longer than minutes; auto-pause.
+- A restore target hours or days old; a Free project parked longer than
+  minutes; auto-pause.
 - Direct 5432 (IPv6 only; no IPv6 route from the vantage).
 - Why the PITR window at enable time ends before the create call.
-- Restore time at production data sizes.
+- Restore time at production data sizes. RP07 measured databases over 1 GB
+  (R15, R18, R19, R22, R23): back `ACTIVE_HEALTHY` in 221 to 322 s at 3111 to
+  3210 MB (two of those four values are upper bounds, #234) and in 475 to
+  787 s at 10441 to 10482 MB.
 
 ## 2026-10-20 - RP04 (Team daily-backup restore) and RP05 (migration rollback)
 
