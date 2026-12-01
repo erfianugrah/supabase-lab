@@ -1,0 +1,194 @@
+{
+  "startedAt": "2026-12-01T07:18:54.147Z",
+  "finishedAt": "2026-12-01T07:19:11.145Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "replica-cluster-tpa",
+  "labCommit": "fa500d28",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "RC01-11.2.0",
+      "title": "PostgREST 11.2.0: mixed JWKS, EdDSA token and unknown-key control",
+      "status": "pass",
+      "detail": "EdDSA token with the registered kid: 200 ; Ed25519 token from an unknown key and kid: 401 PGRST301 JWSError JWSInvalidSignature",
+      "measurements": {
+        "postgrest": "11.2.0",
+        "server_answering": 1,
+        "eddsa_status": 200,
+        "eddsa_code": "-",
+        "unknown_key_status": 401,
+        "unknown_key_code": "PGRST301",
+        "unknown_key_message": "JWSError JWSInvalidSignature"
+      },
+      "durationMs": 1708
+    },
+    {
+      "id": "RC01-12.2.3",
+      "title": "PostgREST 12.2.3: mixed JWKS, EdDSA token and unknown-key control",
+      "status": "pass",
+      "detail": "EdDSA token with the registered kid: 200 ; Ed25519 token from an unknown key and kid: 401 PGRST301 JWSError JWSInvalidSignature",
+      "measurements": {
+        "postgrest": "12.2.3",
+        "server_answering": 1,
+        "eddsa_status": 200,
+        "eddsa_code": "-",
+        "unknown_key_status": 401,
+        "unknown_key_code": "PGRST301",
+        "unknown_key_message": "JWSError JWSInvalidSignature"
+      },
+      "durationMs": 1708
+    },
+    {
+      "id": "RC01-16.6",
+      "title": "PostgREST 16.6: mixed JWKS, EdDSA token and unknown-key control",
+      "status": "pass",
+      "detail": "EdDSA token with the registered kid: 200 ; Ed25519 token from an unknown key and kid: 401 PGRST301 No suitable key or wrong key type",
+      "measurements": {
+        "postgrest": "16.6",
+        "server_answering": 1,
+        "eddsa_status": 200,
+        "eddsa_code": "-",
+        "unknown_key_status": 401,
+        "unknown_key_code": "PGRST301",
+        "unknown_key_message": "No suitable key or wrong key type"
+      },
+      "durationMs": 1708
+    },
+    {
+      "id": "RC02-11.2.0",
+      "title": "PostgREST 11.2.0: HS256 tokens before and after the Ed25519 key joins the JWKS",
+      "status": "pass",
+      "detail": "HS-only set: no kid 200, oct kid 200, unknown kid 200; mixed set: no kid 200, oct kid 200, unknown kid 200",
+      "measurements": {
+        "postgrest": "11.2.0",
+        "hs_only_nokid": 200,
+        "hs_only_kid": 200,
+        "hs_only_wrongkid": 200,
+        "mixed_nokid": 200,
+        "mixed_kid": 200,
+        "mixed_wrongkid": 200
+      },
+      "durationMs": 3109
+    },
+    {
+      "id": "RC02-12.2.3",
+      "title": "PostgREST 12.2.3: HS256 tokens before and after the Ed25519 key joins the JWKS",
+      "status": "pass",
+      "detail": "HS-only set: no kid 200, oct kid 200, unknown kid 200; mixed set: no kid 200, oct kid 200, unknown kid 200",
+      "measurements": {
+        "postgrest": "12.2.3",
+        "hs_only_nokid": 200,
+        "hs_only_kid": 200,
+        "hs_only_wrongkid": 200,
+        "mixed_nokid": 200,
+        "mixed_kid": 200,
+        "mixed_wrongkid": 200
+      },
+      "durationMs": 3109
+    },
+    {
+      "id": "RC02-16.6",
+      "title": "PostgREST 16.6: HS256 tokens before and after the Ed25519 key joins the JWKS",
+      "status": "pass",
+      "detail": "HS-only set: no kid 200, oct kid 200, unknown kid 401 PGRST301; mixed set: no kid 200, oct kid 200, unknown kid 401 PGRST301",
+      "measurements": {
+        "postgrest": "16.6",
+        "hs_only_nokid": 200,
+        "hs_only_kid": 200,
+        "hs_only_wrongkid": "401 PGRST301",
+        "mixed_nokid": 200,
+        "mixed_kid": 200,
+        "mixed_wrongkid": "401 PGRST301"
+      },
+      "durationMs": 3109
+    },
+    {
+      "id": "RC04-11.2.0",
+      "title": "PostgREST 11.2.0: jwt-secret change by reload, by restart, and the old key afterwards",
+      "status": "pass",
+      "detail": "reload: first EdDSA 200 after 1 ms, 0 of 51 HS256 requests refused; restart: first EdDSA 200 after 1 ms, 8 HS256 requests refused over 142 ms starting 40 ms after the trigger (7 unanswered); old key: accepted before (200), refused after the reload 1 ms",
+      "measurements": {
+        "postgrest": "11.2.0",
+        "rate_hz": 50,
+        "before_eddsa": 401,
+        "before_hs": 200,
+        "reload_signal_sent": 1,
+        "reload_first_eddsa_200_ms": 1,
+        "reload_hs_refused": 0,
+        "reload_hs_samples": 51,
+        "restart_answering_again": 1,
+        "restart_first_eddsa_200_ms": 1,
+        "restart_hs_refused": 8,
+        "restart_hs_no_answer": 7,
+        "restart_hs_window_ms": 142,
+        "restart_hs_refused_from_ms": 40,
+        "restart_hs_refused_until_ms": 182,
+        "old_key_before": 200,
+        "old_key_reload_new_key_200_ms": 2,
+        "old_key_refused_after_ms": 1
+      },
+      "durationMs": 12181
+    },
+    {
+      "id": "RC04-12.2.3",
+      "title": "PostgREST 12.2.3: jwt-secret change by reload, by restart, and the old key afterwards",
+      "status": "pass",
+      "detail": "reload: first EdDSA 200 after 2 ms, 0 of 53 HS256 requests refused; restart: first EdDSA 200 after 1 ms, 8 HS256 requests refused over 154 ms starting 29 ms after the trigger (7 unanswered); old key: accepted before (200), refused after the reload 0 ms",
+      "measurements": {
+        "postgrest": "12.2.3",
+        "rate_hz": 50,
+        "before_eddsa": 401,
+        "before_hs": 200,
+        "reload_signal_sent": 1,
+        "reload_first_eddsa_200_ms": 2,
+        "reload_hs_refused": 0,
+        "reload_hs_samples": 53,
+        "restart_answering_again": 1,
+        "restart_first_eddsa_200_ms": 1,
+        "restart_hs_refused": 8,
+        "restart_hs_no_answer": 7,
+        "restart_hs_window_ms": 154,
+        "restart_hs_refused_from_ms": 29,
+        "restart_hs_refused_until_ms": 183,
+        "old_key_before": 200,
+        "old_key_reload_new_key_200_ms": 1,
+        "old_key_refused_after_ms": 0
+      },
+      "durationMs": 12181
+    },
+    {
+      "id": "RC04-16.6",
+      "title": "PostgREST 16.6: jwt-secret change by reload, by restart, and the old key afterwards",
+      "status": "pass",
+      "detail": "reload: first EdDSA 200 after 1 ms, 0 of 50 HS256 requests refused; restart: first EdDSA 200 after 1 ms, 7 HS256 requests refused over 145 ms starting 40 ms after the trigger (7 unanswered); old key: accepted before (200), refused after the reload 1 ms",
+      "measurements": {
+        "postgrest": "16.6",
+        "rate_hz": 50,
+        "before_eddsa": 401,
+        "before_hs": 200,
+        "reload_signal_sent": 1,
+        "reload_first_eddsa_200_ms": 1,
+        "reload_hs_refused": 0,
+        "reload_hs_samples": 50,
+        "restart_answering_again": 1,
+        "restart_first_eddsa_200_ms": 1,
+        "restart_hs_refused": 7,
+        "restart_hs_no_answer": 7,
+        "restart_hs_window_ms": 145,
+        "restart_hs_refused_from_ms": 40,
+        "restart_hs_refused_until_ms": 185,
+        "old_key_before": 200,
+        "old_key_reload_new_key_200_ms": 1,
+        "old_key_refused_after_ms": 1
+      },
+      "durationMs": 12181
+    }
+  ]
+}

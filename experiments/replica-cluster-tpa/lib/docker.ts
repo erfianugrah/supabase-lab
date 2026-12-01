@@ -49,10 +49,17 @@ export async function clusterProblem(): Promise<string> {
   return streaming === 2 ? "" : `${streaming} standbys streaming, expected 2`;
 }
 
-async function waitAnswering(url: string, budgetMs: number): Promise<boolean> {
+/**
+ * True once the node answers with anything but 503. PostgREST 11.2.0 and 12.2.3
+ * listen before their schema cache is loaded and answer 503 PGRST002 until it is,
+ * so "answers at all" let RC02 fire its tokens into that window and grade a
+ * PGRST002 as a JWT result (2026-12-01 runs; a hand-started 11.2.0 served 200
+ * within 2 s). 16.6 was ready by its first answer.
+ */
+export async function waitAnswering(url: string, budgetMs: number): Promise<boolean> {
   const t0 = Date.now();
   while (Date.now() - t0 < budgetMs) {
-    const ok = await fetch(`${url}/`, { signal: AbortSignal.timeout(1500) }).then(() => true, () => false);
+    const ok = await fetch(`${url}/`, { signal: AbortSignal.timeout(1500) }).then((r) => r.status !== 503, () => false);
     if (ok) return true;
     await sleep(250);
   }

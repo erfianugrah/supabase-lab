@@ -285,3 +285,25 @@ runs). Both runs:
   first spin's TL21 fail had two mismatches, one of them this row.
 - Postgres path discovery and TL14 resolve with `dig`; TL17 skips before
   anything billable when `PVLAB_DNS_TOOL` is unset or absent.
+
+## 2026-12-01 - TL07, a Dart client's view of each bad certificate (local)
+
+Client side only: no project, nothing leaves 127.0.0.1. Seven leaves made with
+openssl (in date, expired, not yet valid, naming another host, an IP with no
+SAN, chained to a root the client does not have, self-signed) served by
+`Bun.serve`; a Dart 3.14.1 `HttpClient` on macOS (`dart run`, the
+orchestrator's own runtime, not a phone) fetches each with no
+`badCertificateCallback`, a callback returning false and one returning true.
+Artifact: `out/2026-12-01/run-2026-12-01T07-14-32-268Z.json`, n = 1, 2 pass.
+
+| Trust set | Cases | Refused | Distinct error texts | Callback got the served leaf | Callback `true` connected |
+| --- | --- | --- | --- | --- | --- |
+| Only the test root (one fault per case) | 7 | 6 (the valid leaf connected) | 1 | 6 of 6 | 6 of 6 |
+| Platform store (untrusted root, self-signed) | 2 | 2 | 1 | 2 of 2 | 2 of 2 |
+
+Every refusal carried the same text, `HandshakeException: Handshake error in
+client (OS Error: CERTIFICATE_VERIFY_FAILED: application verification
+failure(handshake.cc:319))`, so an app cannot tell an expired certificate
+from a wrong host or an untrusted root by the exception. The callback is
+handed the leaf in every case, so its dates and names are where the cause can
+be read.

@@ -105,3 +105,13 @@ test("findSignalRequest matches the pid in the where clause, not digits elsewher
   expect(findSignalRequest(reqs, "terminate", 12)).toBeUndefined();
   expect(findSignalRequest(reqs, "cancel", 1234)).toBeUndefined();
 });
+
+// The image sets `statement_timeout = '8s'` on authenticator (migration
+// 20221028101028_set_authenticator_timeout.sql) and 3s/8s on anon/authenticated,
+// so a sleep seeded as that role ended on its own before any signal arrived
+// (2026-12-01 run: both authenticator rows read "matched no row").
+test("seedArgs clears the role's statement_timeout before the sleeps", () => {
+  const script = seedArgs("supabase-db", "authenticator", appName("authenticator", "cancel")).at(-1)!;
+  expect(script.indexOf("set statement_timeout = 0")).toBeGreaterThanOrEqual(0);
+  expect(script.indexOf("set statement_timeout = 0")).toBeLessThan(script.indexOf("pg_sleep"));
+});

@@ -325,3 +325,36 @@ checked the arm64 `supabase/postgres:17.6.1.136` tag still pointed at an arm64
 image (unrecorded: no listing saved). One named Docker volume from a discarded
 docker-in-docker attempt, `sd168-dind-probe-data`, is left on the engine;
 its removal is tracked on the board.
+
+## 2026-12-01 - SD13, the Database Connections page and session signals
+
+One local stack at the pinned commit above (`make up`, `make probe
+ONLY=SD13`, `make clean`), Studio image `supabase/studio:2026.09.07-sha-7996410`
+as the compose file at that commit names it, Postgres 17.6, the page driven
+by headless Chromium 153.0.8010.12. Artifact:
+`out/2026-12-01/run-2026-12-01T07-23-17-162Z.json`, n = 1.
+
+Two earlier runs that day are not published. The first failed at seeding:
+`psql` over the container's socket used peer auth, which refused
+`authenticator` (fixed: the seed connects over 127.0.0.1, 8da4fd2). In the
+second, both `authenticator` rows read "matched no row": the image sets
+`statement_timeout = '8s'` on `authenticator` (migration
+`20221028101028_set_authenticator_timeout.sql`, read from the
+`supabase/postgres:17.6.1.136` image), so the seeded `pg_sleep(900)` was
+cancelled by the server and the session had ended before any signal was
+sent. The seed script now sets `statement_timeout = 0` first
+(`lib/connections.ts`, case in `lib/connections.test.ts`).
+
+| Module | Result |
+| --- | --- |
+| SD13a | fail. The page loaded (h1 "Database Connections"), but Studio sent no activity query: 4 pg-meta requests in all, two `shared_preload_libraries` reads and two extension listings. The pg-meta path runs as `current_user` and `session_user` `postgres`. |
+| SD13b | fail. With the default role filter and with `roles=` naming all three owners the table listed no rows, so neither menu item was found for any session. |
+| SD13c | pass, every statement replayed through the same pg-meta proxy as the dashboard user (the page offered none). `postgres` sessions: cancel `true` -> cancelled, terminate `true` -> terminated. `authenticator`: cancel `true` -> cancelled, terminate `true` -> terminated. `supabase_admin`: "permission denied to cancel query" and "permission denied to terminate process", both sessions unchanged; the same calls made as `supabase_admin` returned `true` and cancelled or terminated them (the control). |
+| SD13d | info. `rolsuper`: postgres false, authenticator false, supabase_admin true. `postgres` is a member of `pg_signal_backend` and `pg_read_all_stats`. |
+
+The prediction held: as the non-superuser `postgres`, the dashboard path can
+cancel or terminate sessions of `postgres` and `authenticator` and is
+refused on the superuser's. Reading, not measured: this Studio image
+predates the page's activity query, so SD13a and SD13b say nothing about the
+page itself; they wait on a newer Studio image (board card #357).
+Teardown: `make clean`, then `docker ps -a` listed no `supabase` container.

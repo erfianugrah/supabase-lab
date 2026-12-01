@@ -1,0 +1,110 @@
+{
+  "startedAt": "2026-12-01T07:23:17.162Z",
+  "finishedAt": "2026-12-01T07:24:00.288Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "self-hosted-defaults",
+  "labCommit": "fa500d28",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "SD13a",
+      "title": "Database Connections page: reached, the activity SQL it sends, the role behind the pg-meta path",
+      "status": "fail",
+      "detail": "page reached (h1 \"Database Connections\", Chromium 153.0.8010.12); studio image supabase/studio:2026.09.07-sha-7996410; activity query NOT seen; 4 pg-meta requests in all; the same path runs as current_user postgres, session_user postgres",
+      "measurements": {
+        "page_reached": 1,
+        "studio_image": "supabase/studio:2026.09.07-sha-7996410",
+        "browser": "Chromium 153.0.8010.12",
+        "pg_meta_requests": 4,
+        "activity_sql_seen": 0,
+        "activity_sql_filters_database": "no",
+        "activity_sql_client_backends_only": "no",
+        "pg_meta_path_current_user": "postgres",
+        "pg_meta_path_session_user": "postgres",
+        "screenshot": "evidence/screens/sd13-connections.png"
+      },
+      "evidence": "{\"activity_sql\":null,\"other_sql\":[\"SELECT current_setting('shared_preload_libraries', true) AS libraries\",\"SELECT e.name, n.nspname AS schema, e.default_version, x.extversion AS installed_version, e.comment, ev.schema AS default_version_schema FROM pg_available_extensions e LEFT JOIN pg_extension x ON e.na\",\"SELECT current_setting('shared_preload_libraries', true) AS libraries\",\"SELECT e.name, n.nspname AS schema, e.default_version, x.extversion AS installed_version, e.comment, ev.schema AS default_version_schema FROM pg_available_extensions e LEFT JOIN pg_extension x ON e.na\"]}",
+      "durationMs": 43126
+    },
+    {
+      "id": "SD13b",
+      "title": "Database Connections page: rows listed and row-menu state per session owner",
+      "status": "fail",
+      "detail": "default filter lists none; with roles= naming all three it lists none; supabase_admin rows were NOT found with both items disabled; postgres_cancel: cancel absent, terminate absent; postgres_terminate: cancel absent, terminate absent; authenticator_cancel: cancel absent, terminate absent; authenticator_terminate: cancel absent, terminate absent; supabase_admin_cancel: cancel absent, terminate absent; supabase_admin_terminate: cancel absent, terminate absent; notes: postgres_cancel: no row for this pid | postgres_terminate: no row for this pid | authenticator_cancel: no row for this pid | authenticator_terminate: no row for this pid | supabase_admin_cancel: no row for this pid | supabase_admin_terminate: no row for this pid",
+      "measurements": {
+        "default_filter_lists": "none",
+        "roles_param_lists": "none",
+        "postgres_cancel_cancel_item": "absent",
+        "postgres_cancel_terminate_item": "absent",
+        "postgres_cancel_clicked": "no",
+        "postgres_terminate_cancel_item": "absent",
+        "postgres_terminate_terminate_item": "absent",
+        "postgres_terminate_clicked": "no",
+        "authenticator_cancel_cancel_item": "absent",
+        "authenticator_cancel_terminate_item": "absent",
+        "authenticator_cancel_clicked": "no",
+        "authenticator_terminate_cancel_item": "absent",
+        "authenticator_terminate_terminate_item": "absent",
+        "authenticator_terminate_clicked": "no",
+        "supabase_admin_cancel_cancel_item": "absent",
+        "supabase_admin_cancel_terminate_item": "absent",
+        "supabase_admin_cancel_clicked": "no",
+        "supabase_admin_terminate_cancel_item": "absent",
+        "supabase_admin_terminate_terminate_item": "absent",
+        "supabase_admin_terminate_clicked": "no"
+      },
+      "durationMs": 43126
+    },
+    {
+      "id": "SD13c",
+      "title": "cancel and terminate on sessions owned by postgres, authenticator and supabase_admin",
+      "status": "pass",
+      "detail": "prediction (a supabase_admin backend cannot be signalled by postgres): held; postgres_cancel by replay: true -> cancelled; postgres_terminate by replay: true -> terminated; authenticator_cancel by replay: true -> cancelled; authenticator_terminate by replay: true -> terminated; supabase_admin_cancel by replay: error: permission denied to cancel query -> unchanged; supabase_admin_terminate by replay: error: permission denied to terminate process -> unchanged; control: supabase_admin_cancel pg_cancel_backend as supabase_admin -> true, effect cancelled; supabase_admin_terminate pg_terminate_backend as supabase_admin -> true, effect terminated",
+      "measurements": {
+        "postgres_cancel_by": "replay",
+        "postgres_cancel_result": "true",
+        "postgres_cancel_effect": "cancelled",
+        "postgres_terminate_by": "replay",
+        "postgres_terminate_result": "true",
+        "postgres_terminate_effect": "terminated",
+        "authenticator_cancel_by": "replay",
+        "authenticator_cancel_result": "true",
+        "authenticator_cancel_effect": "cancelled",
+        "authenticator_terminate_by": "replay",
+        "authenticator_terminate_result": "true",
+        "authenticator_terminate_effect": "terminated",
+        "supabase_admin_cancel_by": "replay",
+        "supabase_admin_cancel_result": "error: permission denied to cancel query",
+        "supabase_admin_cancel_effect": "unchanged",
+        "supabase_admin_cancel_control": "pg_cancel_backend as supabase_admin -> true, effect cancelled",
+        "supabase_admin_terminate_by": "replay",
+        "supabase_admin_terminate_result": "error: permission denied to terminate process",
+        "supabase_admin_terminate_effect": "unchanged",
+        "supabase_admin_terminate_control": "pg_terminate_backend as supabase_admin -> true, effect terminated"
+      },
+      "durationMs": 43126
+    },
+    {
+      "id": "SD13d",
+      "title": "roles: which are superusers, and what postgres may do to other sessions",
+      "status": "info",
+      "detail": "rolsuper: postgres false, authenticator false, supabase_admin true; postgres is member of pg_signal_backend true (usage true) and pg_read_all_stats true (usage true); server 17.6",
+      "measurements": {
+        "postgres_rolsuper": "false",
+        "authenticator_rolsuper": "false",
+        "supabase_admin_rolsuper": "true",
+        "postgres_in_pg_signal_backend": "true",
+        "postgres_in_pg_read_all_stats": "true",
+        "server_version": "17.6"
+      },
+      "durationMs": 43126
+    }
+  ]
+}
