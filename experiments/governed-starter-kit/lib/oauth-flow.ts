@@ -38,8 +38,22 @@ export interface Discovery {
   asMetadata?: Record<string, unknown>;
 }
 
-/** Unauthenticated call -> 401 challenge -> protected-resource metadata -> authorization-server metadata. */
-export async function discover(mcpUrl: string): Promise<Discovery> {
+export interface DiscoverOpts {
+  /** Gap between reads of the authorization-server metadata while it is not up yet. */
+  pollMs?: number;
+  /** Stop polling this long after the first read. */
+  budgetMs?: number;
+}
+
+/**
+ * Unauthenticated call -> 401 challenge -> protected-resource metadata ->
+ * authorization-server metadata. The last step is polled until a document
+ * answers 200: right after the auth-config PATCH that turns the OAuth server
+ * on, its metadata and client registration answer 404 feature_disabled for a
+ * few seconds (#173: about 4.3 s, byo-oauth X09 5.1-5.3 s), the same wait
+ * byo-oauth O03-control polls out.
+ */
+export async function discover(mcpUrl: string, { pollMs = 2_000, budgetMs = 120_000 }: DiscoverOpts = {}): Promise<Discovery> {
   const ch = await http(mcpUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
@@ -53,16 +67,20 @@ export async function discover(mcpUrl: string): Promise<Discovery> {
   out.resourceMetadata = json(prm);
   const as = out.resourceMetadata?.authorization_servers?.[0];
   if (!as) return out;
-  for (const p of ["/.well-known/oauth-authorization-server", "/.well-known/openid-configuration"]) {
-    const u = as.replace(/\/$/, "") + p;
-    const r = await http(u);
-    if (r.status === 200) {
-      out.asMetadataUrl = u;
-      out.asMetadata = json(r);
-      break;
+  const t0 = Date.now();
+  for (;;) {
+    for (const p of ["/.well-known/oauth-authorization-server", "/.well-known/openid-configuration"]) {
+      const u = as.replace(/\/$/, "") + p;
+      const r = await http(u);
+      if (r.status === 200) {
+        out.asMetadataUrl = u;
+        out.asMetadata = json(r);
+        return out;
+      }
     }
+    if (Date.now() - t0 >= budgetMs) return out;
+    await Bun.sleep(pollMs);
   }
-  return out;
 }
 
 export interface Registered {
