@@ -1,0 +1,8 @@
+{
+  "name": "self-hosted-defaults-browser",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}
