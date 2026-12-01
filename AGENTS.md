@@ -2776,10 +2776,25 @@ assumes prose quotes by paste.
   21-letter token: three real refs passed it (and the "0 unredacted" count)
   on 2026-10-13 before `REF_SHAPE` in `harness/scripts/publish-evidence.ts`
   treated `\n`, `\t`, `\r`, `\b`, `\f` as boundaries; the leftover check and
-  `identifiers.test.ts` share that pattern. It still matches shapes only:
-  organisation names, project names and snippet titles inside an escaped
-  evidence string pass untouched (scoped-pats SP04 was withheld for exactly
-  that). Read an artifact that echoes an account listing before publishing.
+  `identifiers.test.ts` share that pattern. It still matches shapes for
+  everything but the throwaway project names and truncated refs below:
+  organisation names and snippet titles inside an escaped evidence string
+  pass untouched (scoped-pats SP04 was withheld for exactly that). Read an
+  artifact that echoes an account listing before publishing.
+- `publish-evidence` also redacts throwaway project names and refs cut short
+  (`harness/src/redact-names.ts`, #302). The LV06 publish of 2026-11-10
+  printed "0 unredacted ref-shaped tokens remain" while the artifact held the
+  project's name six times (`lv-<module>-<8 base36 chars>`) and one ref cut to
+  8 characters by a stderr `.slice(0, 300)`. Three rules: a name the output
+  ties to a ref (`project <name> (<ref>)`, the CLI's own line) is learned and
+  redacted everywhere; a name shaped `<prefix><tag>-<8 base36 chars or 10-13
+  digits>` for any `PREFIX` / `NAME_PREFIX` constant under
+  `experiments/<name>/` (plus `pvlab-`) goes as `<name>`; a standalone 6 to
+  19 letter run that starts a ref found in the same text goes as `<ref>`. The
+  self-check now counts what is left in the written JSON and facts.md, names
+  and truncated refs included, and exits 1 on any. Not covered: a project
+  name the output never pairs with a ref and whose prefix is not a declared
+  constant (name those with `PVLAB_REDACT_LITERALS`).
 - `bun harness/scripts/check-doc-numbers.ts <doc> <run.json> ...` lists every
   number on a measured line of a doc that appears in none of the artifacts -
   the reviewer's hand check as a command. Judge each hit: a documented figure
