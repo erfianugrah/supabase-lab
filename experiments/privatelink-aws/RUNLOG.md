@@ -524,6 +524,10 @@ Closes the T27 half of the "Run T27/T28/T29" follow-up below.
 - [ ] Rewrite T19 as an ordering-constraint test (refusal while attached ->
       success after detach). Its current premise, watching live clients break
       on removal, is unreachable: the platform enforces detach-before-remove.
+      Code rewritten (#50: `tests/t19-assoc-delete.ts` samples the RAM share,
+      the lab VPC's Resource endpoints and the Lattice associations;
+      `lib/t19-ordering.ts` reads the timeline, unit-tested); not run, the
+      spin needs the AWS credentials of #130.
 - [ ] Fix `make wait-ready` (polls a PAT-rejecting /platform route) and widen
       `reap-enis` to every `supabase-lab*` VPC, not just `supabase-lab`.
 - [x] Reword T24's detail string - "contradicting the doc's per-VPC claim"
