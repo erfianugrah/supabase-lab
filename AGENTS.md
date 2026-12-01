@@ -3086,8 +3086,11 @@ README.md, RUNLOG.md and docs/.
 - **K08 change management (`make cm-probe`, 2026-11-06, two module runs,
   each 7 of 7 pass checks plus 3 info, and a hand run with no artifact)**: a
   direct change through the Management API SQL route (owner PAT) leaves the
-  migration history unchanged; the dashboard SQL Editor route was not
-  tested (PAT cannot call it, BA06; the branching blog says it is tracked).
+  migration history unchanged. The dashboard SQL Editor route is not in the
+  modules (PAT cannot call it, BA06; the branching blog says it is tracked);
+  one hand run on 2026-11-11 (n = 1, no artifact, production with a persistent
+  branch) left the history at its one row after an `alter table` typed there,
+  and `db diff` and `db pull` caught it (RUNLOG 2026-11-11).
   `db diff --remote` shows the change but exits 0 with or without drift
   (fail CI on output, not exit code); `db pull --remote --yes` writes it as
   one migration and marks it applied, then the diff is clean and the next
