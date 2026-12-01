@@ -1,0 +1,56 @@
+# The Postgres half of the local rung (RC01-RC04): a primary and two physical
+# standbys on one Docker network. PostgREST nodes are started per module by
+# lib/docker.ts (one container per version and node, on this network), so the
+# versions can be swapped without touching this file.
+#
+# Loopback only: no Postgres port is published, replication is `trust` inside
+# the network, and the passwords in primary-init/20-seed.sql guard nothing but
+# a disposable database that holds ten seed rows.
+name: rc
+
+services:
+  pg-a:
+    image: ${PG_IMAGE:-postgres:15}
+    container_name: rc-pg-a
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./primary-init:/docker-entrypoint-initdb.d:ro
+    # TCP, not the socket: during first-time init the temporary server answers on
+    # the socket only, and a standby must not start its base backup before the
+    # init scripts have run and the real server is up (so the same on the standbys).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  pg-b: &standby
+    image: ${PG_IMAGE:-postgres:15}
+    container_name: rc-pg-b
+    depends_on:
+      pg-a:
+        condition: service_healthy
+    environment:
+      PGDATA: /var/lib/postgresql/data/standby
+    # pg_basebackup the primary into an empty data directory, then run as a hot
+    # standby (-R writes standby.signal and primary_conninfo).
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -e
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+          mkdir -p "$$PGDATA" && chown postgres:postgres "$$PGDATA" && chmod 700 "$$PGDATA"
+          gosu postgres pg_basebackup -h pg-a -U postgres -D "$$PGDATA" -R -X stream -c fast
+        fi
+        exec gosu postgres postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  pg-c:
+    <<: *standby
+    container_name: rc-pg-c
