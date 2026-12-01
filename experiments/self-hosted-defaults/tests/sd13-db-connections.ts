@@ -98,7 +98,7 @@ async function seedSessions(rig: Rig): Promise<{ seeded: Seeded[]; problems: str
   const problems: string[] = [];
   const env = { PGPASSWORD: pw };
   for (const role of ROLES) {
-    const r = await spawn(["docker", "exec", "-e", "PGPASSWORD", container, "psql", "-q", "-At", "-d", "postgres", "-U", role, "-c", "select current_user"], env, 20_000);
+    const r = await spawn(["docker", "exec", "-e", "PGPASSWORD", container, "psql", "-q", "-At", "-h", "127.0.0.1", "-d", "postgres", "-U", role, "-c", "select current_user"], env, 20_000);
     if (r.code !== 0 || r.out.trim() !== role) problems.push(`cannot connect as ${role}: ${scrub(rig, (r.err || r.out).trim()).slice(0, 160)}`);
   }
   if (problems.length) return { seeded: [], problems };
