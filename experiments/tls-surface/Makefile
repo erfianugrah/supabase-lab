@@ -21,7 +21,7 @@ RUNNER_FLAGS ?=
 # Set to a hostname to point TL17 at it; default tl17.lab.erfi.io.
 CUSTOM_HOST ?=
 
-.PHONY: init fmt validate apply probe probe-destructive full diff publish-evidence destroy
+.PHONY: init fmt validate apply probe probe-destructive probe-client full diff publish-evidence destroy
 
 init:
 	tofu init
@@ -62,6 +62,14 @@ probe:
 
 probe-destructive:
 	@$(MAKE) probe RUNNER_FLAGS=--destructive
+
+# Client-side modules (TL07): local certificates on 127.0.0.1, no project and
+# no PAT, so none of `probe`'s guards apply. Needs openssl and dart on PATH.
+probe-client:
+	@$(HARNESS_BUILD)
+	@mkdir -p evidence/$(TS)
+	$(HARNESS_RUN) --where local --experiment tls-surface --only TL07 --out evidence/$(TS)
+	@echo "== evidence/$(TS)/ =="
 
 # The whole surface, in the order the modules need:
 #   1. read-only pass (edge + shared pooler)
