@@ -1,0 +1,97 @@
+{
+  "startedAt": "2026-12-01T05:46:17.250Z",
+  "finishedAt": "2026-12-01T05:50:55.551Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "restore-paths",
+  "labCommit": "3f819c9",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "RP10a",
+      "title": "pitr_7 on a Micro project",
+      "status": "info",
+      "detail": "Project created with compute add-on ci_micro (GET billing/addons). pitr_7 on ci_micro: HTTP 200 ; pitr_enabled after 0 s (15 s poll); compute add-on after ci_micro.",
+      "measurements": {
+        "created_size": "ci_micro",
+        "size_after_pitr": "ci_micro",
+        "path": "pitr_7 on ci_micro",
+        "pitr_http": 200,
+        "pitr_enabled_after_s": 0
+      },
+      "durationMs": 278299
+    },
+    {
+      "id": "RP10b",
+      "title": "does enabling PITR restart Postgres, and what the backups view shows",
+      "status": "info",
+      "detail": "pg_postmaster_start_time (epoch s) just before the PITR PATCH 1796103616, after pitr_enabled 1796103616: unchanged, no restart. Backups view before: walg true, pitr false, physical backups 1, window none..none; after: walg true, pitr true, physical backups 0, window 1796103631..1796103749.",
+      "measurements": {
+        "start_before": "1796103616",
+        "start_after": "1796103616",
+        "restarted": "false",
+        "view_before": "walg true, pitr false, physical backups 1, window none..none",
+        "view_after": "walg true, pitr true, physical backups 0, window 1796103631..1796103749"
+      },
+      "durationMs": 278299
+    },
+    {
+      "id": "RP10c",
+      "title": "a second database across a PITR restore",
+      "status": "info",
+      "detail": "create database rp10_extra -> ok; table + marker A through the pooler to rp10_extra -> ok; marker B after the target -> ok; rp10_extra before the restore [A,B]. restore-pitr to the target: 0s HTTP 400 {\"message\":\"Recovery time target must be within range: 1796103631 <= t <= 179610 | 61s HTTP 400 {\"message\":\"Recovery time target must be within range: 1796103631 <= t <= 179610 | 121s HTTP 201 ; status and Data API read through the window: RP10d. After: rp10_extra exists true; its markers [A]; control rp_marker in postgres [seed-before-backup,ctl-A].",
+      "measurements": {
+        "create_database": "ok",
+        "extra_write_via_pooler": "ok",
+        "extra_before": "A,B",
+        "restore_accepted": "true",
+        "restore_attempts": 3,
+        "extra_exists_after": "true",
+        "extra_markers_after": "A",
+        "control_markers_after": "seed-before-backup,ctl-A"
+      },
+      "durationMs": 278299
+    },
+    {
+      "id": "RP10d",
+      "title": "project status and a Data API read through the restore window",
+      "status": "info",
+      "detail": "Seconds are from the accepted restore-pitr request (the first call was 121 s earlier); window settled (60 s after the last non-healthy status or failed read, at most 10 min). Status, 10 s poll, 20 reads (0 unreadable): first non-healthy 1 s, last 21 s, 30 s non-healthy in total, back healthy 31 s, seen ACTIVE_HEALTHY -> RESTORING -> ACTIVE_HEALTHY, final ACTIVE_HEALTHY. rest_read (1 s poll, up before the call): first failed 3 s, last 17 s, 10 s failed in total, modes HTTP 503 {\"code\":\"PGRST000\",\"details\":\"connection to server at \\\"localhost\\\" (::. Transitions: t+-121s status=ACTIVE_HEALTHY rest_read=up | t+1s status=RESTORING rest_read=up | t+3s status=RESTORING rest_read=down | t+11s status=RESTORING rest_read=up | t+17s status=RESTORING rest_read=down | t+18s status=RESTORING rest_read=up | t+31s status=ACTIVE_HEALTHY rest_read=up",
+      "measurements": {
+        "status_poll_s": 10,
+        "status_polls": 20,
+        "status_unread": 0,
+        "status_first_nonhealthy_s": 1,
+        "status_last_nonhealthy_s": 21,
+        "status_nonhealthy_s": 30,
+        "status_back_healthy_s": 31,
+        "statuses_seen": "ACTIVE_HEALTHY -> RESTORING -> ACTIVE_HEALTHY",
+        "status_final": "ACTIVE_HEALTHY",
+        "rest_read_polls": 188,
+        "rest_read_first_fail_s": 3,
+        "rest_read_last_fail_s": 17,
+        "rest_read_failed_s": 10,
+        "rest_read_modes": "HTTP 503 {\"code\":\"PGRST000\",\"details\":\"connection to server at \\\"localhost\\\" (::",
+        "timeline": "t+-121s status=ACTIVE_HEALTHY rest_read=up | t+1s status=RESTORING rest_read=up | t+3s status=RESTORING rest_read=down | t+11s status=RESTORING rest_read=up | t+17s status=RESTORING rest_read=down | t+18s status=RESTORING rest_read=up | t+31s status=ACTIVE_HEALTHY rest_read=up",
+        "window_end": "settled",
+        "window_s": 81,
+        "accepted_after_s": 121,
+        "rest_read_before": "up"
+      },
+      "durationMs": 278299
+    },
+    {
+      "id": "RP10z",
+      "title": "teardown",
+      "status": "info",
+      "detail": "DELETE pitr_7 HTTP 200; DELETE project HTTP 200",
+      "durationMs": 278299
+    }
+  ]
+}
