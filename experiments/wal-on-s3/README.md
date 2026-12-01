@@ -47,7 +47,7 @@ server reachable only on the private network.
 ## Run
 
 ```bash
-make -C experiments/wal-on-s3 probe ONLY=WS01   # 13 to 25 min, Docker only
+make -C experiments/wal-on-s3 probe ONLY=WS01   # 10 to 25 min, Docker only
 make -C experiments/wal-on-s3 clean             # ws3-* containers, volumes, network
 make -C experiments/wal-on-s3 publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 ```

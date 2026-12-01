@@ -1,7 +1,7 @@
 # wal-on-s3: write-ahead logs and data on object storage - OrioleDB's
 # experimental S3 mode on a local Docker rig (WS01).
 #
-#   make probe ONLY=WS01      # local rig, 13 to 25 min, Docker only
+#   make probe ONLY=WS01      # local rig, 10 to 25 min, Docker only
 #   make clean                # remove the ws3-* containers, volumes and network
 #   make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 ROOT := $(abspath ../..)

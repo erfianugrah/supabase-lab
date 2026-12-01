@@ -742,6 +742,6 @@ per figure is written beside the figure in each RUNLOG; in short:
 | restore-paths RP07 R18, R19, R22, R23 | 3 GB times to healthy (R18, R19) and their `rest_read` and pooler windows bounded; their 144 s Auth/Realtime and 6 s `rest`/Realtime windows void; R18's refused password void; R22's fill time and rate void; R23's 3 GB bound wait void |
 | restore-paths RP08 R27, R29 | R29 cycle 3's 354 s bounded (226 to 354 s), its `rest_http` window void; R27 unaffected |
 | hyperdrive-direct H03 run 1 | unaffected; the Q1 sample gaps are the sleeps |
-| wal-on-s3 WS01 run 1 | timings void (rig and client slept together, cases not placeable); outcomes unaffected; run 2 carries the findings |
+| wal-on-s3 WS01 run 1 | timings void (rig and client slept together, cases not placeable); outcomes unaffected; run 2 carries the findings, with run 3 (2026-12-01, no sleep) as a second timing set |
 | lifecycle-ops LO05, platform-downtime (#211) | as written in the #211 section |
 
