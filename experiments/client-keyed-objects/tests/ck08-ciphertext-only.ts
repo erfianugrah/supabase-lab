@@ -53,6 +53,10 @@ const mod: TestModule = {
   title: "Ciphertext only: object store and Postgres scanned for plaintext and keys",
   where: "local",
   destructive: true,
+  // Longest published run 95 s (out/2026-10-12). A single call here is capped
+  // at 60 min (s3ops) or 15 min (backend scan), so the module ceiling sits
+  // above the longest one.
+  timeoutMs: 90 * 60_000,
   async run(ctx: Ctx): Promise<TestResult[]> {
     const l = loadRun(ctx);
     if ("skip" in l) return [{ id: "CK08", title: this.title, status: "skip", detail: l.skip }];
