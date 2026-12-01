@@ -77,7 +77,7 @@ export function runArgs(rig: Rig, v: Version, n: NodeId): string[] {
     "-v", `${nodeDir(rig, v, n)}:/etc/postgrest:ro`,
     "--label", "rc=1",
     `postgrest/postgrest:v${v}`,
-    "postgrest", "/etc/postgrest.conf",
+    "postgrest", "/etc/postgrest/postgrest.conf",
   ];
 }
 
