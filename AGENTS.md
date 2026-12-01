@@ -5627,7 +5627,7 @@ bun discovers the clone's own test files.
   `authenticator` must clear `statement_timeout` first: the image sets it to
   8s on that role.
 
-## experiments/replica-cluster-tpa - key facts (validated 2026-12-01, local rig, PostgREST 11.2.0, 12.2.3, 16.6; RC03 and RC05 not run)
+## experiments/replica-cluster-tpa - key facts (validated 2026-12-01, local rig, PostgREST 11.2.0, 12.2.3, 16.6, pg-router under wrangler dev; RC05 not run)
 
 - A JWKS holding an HS256 `oct` key and an Ed25519 `OKP` key works on all
   three versions: EdDSA tokens with the registered kid answer 200, an unknown
@@ -5639,6 +5639,11 @@ bun discovers the clone's own test files.
   50 HS256 GETs/s; `docker restart` refused 7-8 of them over 142-154 ms. A
   removed key is refused right after the reload on every version (default
   config, no JWT cache) (RC04).
+- Rolling the key out node by node behind pg-router (RC03, all three
+  versions alike): EdDSA GETs succeed in proportion to the updated replicas
+  (0, 0, 150, 300 of 300), POSTs follow the primary alone, HS256 traffic never
+  breaks, and the 401s leave every circuit closed. Updating the primary first
+  fails every read while writes work, since GETs go to the replicas only.
 - 11.2.0 and 12.2.3 answer 503 PGRST002 until the schema cache loads: a
   readiness check must not count a 503 as up (`lib/docker.ts`
   `waitAnswering`).
