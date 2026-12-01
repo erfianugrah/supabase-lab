@@ -526,9 +526,11 @@ Closes the T27 half of the "Run T27/T28/T29" follow-up below.
       on removal, is unreachable: the platform enforces detach-before-remove.
 - [ ] Fix `make wait-ready` (polls a PAT-rejecting /platform route) and widen
       `reap-enis` to every `supabase-lab*` VPC, not just `supabase-lab`.
-- [ ] Reword T24's detail string - "contradicting the doc's per-VPC claim"
+- [x] Reword T24's detail string - "contradicting the doc's per-VPC claim"
       overstates it. Peering alone is genuinely insufficient; peering + PHZ
-      association + SG rule is what carries the endpoint.
+      association + SG rule is what carries the endpoint. Done (#149): the
+      reachable branch now lists what the module wired (peering, routes both
+      ways, SG rule, PHZ association) and says it does not vary them.
 - [ ] Optional: IPv4 add-on probe (T15) - enable via Management API,
       watch public-direct-5432 go from SKIP to green, disable.
       ~$0.0055/hr while on; argued moot for PrivateLink designs.
