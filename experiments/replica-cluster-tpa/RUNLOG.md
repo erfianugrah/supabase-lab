@@ -81,7 +81,36 @@ ps -a` afterwards listed no `rc-` container. The four images stay pulled.
 
 ### Not measured
 
-- RC03 (the router), RC05 (three managed projects), repeats.
+- RC05 (three managed projects, board card #360), repeats. RC03 ran later
+  the same day (next section).
 - The Supabase Postgres image: the trio is stock `postgres:15`.
 - JWT cache settings (`jwt-cache-max-lifetime`), so not #4014 itself.
 - An EdDSA token with a wrong `kid` on the older versions.
+
+## 2026-12-01 - RC03, the key rolled out node by node behind pg-router
+
+`make pg-up`, `make probe ONLY=RC03 PG_ROUTER_DIR=<checkout>`, `make pg-down`;
+the router is pg-router at commit 4303ff5 under `wrangler dev` on 127.0.0.1
+(primary = node a, replicas = b and c, read-your-writes, collapsing and rate
+limiting off). Artifact: `out/2026-12-01/run-2026-12-01T08-08-09-007Z.json`,
+3 pass, n = 1. The three PostgREST versions gave the same counts at every
+step, so one table covers them:
+
+| Nodes with the Ed25519 key | EdDSA GETs via router (b / c) | EdDSA POSTs via router | HS256 GETs | Direct EdDSA GET a / b / c | Circuits |
+| --- | --- | --- | --- | --- | --- |
+| none | 0/300 (0/150, 0/150), 401x300 | 0/50, 401x50 | 50/50 | 401 / 401 / 401 | closed |
+| a | 0/300 (0/150, 0/150), 401x300 | 50/50, 201x50 | 50/50 | 200 / 401 / 401 | closed |
+| a+b | 150/300 (150/150, 0/150), 200x150 401x150 | 50/50, 201x50 | 50/50 | 200 / 200 / 401 | closed |
+| a+b+c | 300/300 (150/150, 150/150), 200x300 | 50/50, 201x50 | 50/50 | 200 / 200 / 200 | closed |
+
+Each node accepted the new key 1-2 ms after its SIGUSR2 (pickup columns).
+`/__admin/metrics` showed no degraded replica and every circuit closed at
+every step. The prediction held: GETs succeed in proportion to the updated
+replicas, POSTs follow node a alone, HS256 traffic never broke, and a refused
+token stays a 401 at the client without tripping the router's breaker. The
+step that updates only the primary is the worst one for reads: every EdDSA
+GET fails while every write succeeds, because the replica list holds b and c
+only.
+
+Teardown: `make pg-down`; `docker ps -a` listed no `rc-` container and no
+`workerd` process was left.
