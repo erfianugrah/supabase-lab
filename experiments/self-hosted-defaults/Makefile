@@ -41,7 +41,7 @@ COMPOSE := cd $(STACK) && docker compose
 LAYERS ?=
 LAYER_FILES = $(foreach l,$(LAYERS),-f $(if $(wildcard compose/docker-compose.$(l).yml),$(abspath compose/docker-compose.$(l).yml),docker-compose.$(l).yml))
 
-.PHONY: fetch stack pull up up-pg15 amd64-layer vmfs-up vmfs-down probe logs down clean unit publish-evidence
+.PHONY: fetch stack pull up up-pg15 amd64-layer vmfs-up vmfs-down probe browser-deps logs down clean unit publish-evidence
 
 fetch:
 	@test -d $(SRC)/.git || git clone --no-checkout --filter=blob:none $(REPO) $(SRC)
@@ -135,6 +135,13 @@ probe:
 		bun $(ROOT)/harness/src/run.ts --where local --experiment self-hosted-defaults \
 		--only $(ONLY) --destructive --out evidence/$(TS)
 	@echo "== evidence/$(TS)/ =="
+
+# SD13's headless Chromium driver (browser/connections.ts) needs the playwright
+# package; the browser itself comes from `bunx playwright install chromium`
+# (Playwright 1.63.0 uses the chromium-1243 build). Without either, SD13a and
+# SD13b skip with the reason and SD13c replays the statements itself.
+browser-deps:
+	cd browser && bun install --frozen-lockfile
 
 logs:
 	$(COMPOSE) logs --tail 60 api-gw auth
