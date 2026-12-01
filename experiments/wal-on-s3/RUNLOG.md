@@ -1,8 +1,80 @@
 # wal-on-s3 RUNLOG
 
-Published artifacts are in `out/2026-10-21/`. Every cell below names its row
-id; values are pasted from the artifacts. Pin citations to the lab commit that
-adds this directory.
+Published artifacts are in `out/2026-10-21/` and `out/2026-12-01/`. Every cell
+below names its row id; values are pasted from the artifacts. Pin citations to
+the lab commit that adds this directory.
+
+## 2026-12-01 - WS01 run 3 (second no-sleep timing set)
+
+Shape: one run of the whole module, `run-2026-12-01T02-56-35-120Z`
+(02:56:35 to 03:06:31 UTC; wall 596.674 s, `durationMs` 596673), lab commit
+7b75ae5. Earlier runs in the 2026-10-21 section below: run 1
+`run-2026-10-21T05-42-10-259Z` (timings void, host sleep) and run 2
+`run-2026-10-21T06-06-20-830Z`. The module's code is unchanged since it was
+added (c1a4bd7) apart from three comment lines in `lib/rig.ts`. Same image
+version string as runs 1 and 2 (`PostgreSQL 17.11 OrioleDB beta 19`, build
+2026-10-01, extension 1.10; no digest recorded); RustFS is the module default
+`rustfs/rustfs:1.0.3` (tag not recorded in the artifact). Host psql and pgbench
+moved from 18.6 to 19.0, which does not touch these timings: pgbench and the
+psql `\timing` readings run inside the container. No host sleep: the artifact
+carries no `host_suspended_s` stamp (the harness adds one when wall minus
+monotonic exceeds 2 s), and wall and `durationMs` agree to 1 ms. Operator
+notes: same Mac on AC power, run under `caffeinate -ims`; `pmset -g log` read
+at 03:10 UTC showed no sleep after a full wake at 02:04:39 UTC. Artifact:
+`out/2026-12-01/`. Card: #254.
+
+Outcomes match run 2 on every row: WS01a bucket contents (270 objects /
+148206023 B 10 s after `CHECKPOINT`, checkpoint 2 listed right after); WS01b
+and WS01c restores fail the same way in each of three restore variants (`A lock
+file from a different OrioleDB instance` for the documented restore, then
+`could not open file "global/2672"` with the lock copied and with it deleted);
+WS01f's upstream loader fails `ValueError: too many values to unpack (expected
+2)` and the patched loader starts with A 100000 of 100000, B 0 of 1000; the
+first full `count(*)` in WS01d returned 50000 (pass). Run 1 differed in one
+row: its WS01c lock-copied start ended `ws3-pg2 not ready in 90000 ms`.
+
+Timings, run 2 against run 3 (WS01e: pgbench, 4 clients, 15 s, one single-row
+INSERT per transaction, inside the container):
+
+| measurement | run 2 | run 3 |
+|---|---|---|
+| WS01a `CHECKPOINT` time | 867 ms | 935 ms |
+| WS01c late segment in the bucket after `pg_switch_wal()` | 0.5 s | 1.1 s |
+| WS01d local `orioledb_data` after checkpoint -> after eviction | 134416 kB -> 700 kB | 134412 kB -> 676 kB |
+| WS01d eviction wait (2 s polls until at or under 20 MB) | 6 s | 12 s |
+| WS01d eight point reads after the restart, ms | 15049.6, 91.6, 126.7, 127.0, 127.3, 132.8, 127.1, 0.6 | 16650.3, 111.0, 159.0, 146.0, 139.8, 144.1, 142.0, 0.6 |
+| WS01d the same eight reads again, ms | 108.0, 1.2, 1.2, 1.0, 0.6, 0.6, 0.7, 0.6 | 86.0, 0.8, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6 |
+| WS01d full `count(*)`, three in a row, ms | 43205, 247730, 10962 | 40925, 10873, 12900 |
+| WS01d local kB before each count | 134280, 3024, 134176 | 134232, 134100, 134076 |
+| WS01e S3 mode on | 23706.629666 tps, 0.169 ms average latency | 24374.918239 tps, 0.164 ms average latency |
+| WS01e S3 mode off | 24042.922573 tps, 0.166 ms average latency | 24595.164374 tps, 0.163 ms average latency |
+
+Run 3 repeats run 2's read shape: one slow first point read after the restart
+(16650.3 ms), reads two to seven at 111.0 to 159.0 ms, then sub-millisecond
+reads. The first `count(*)` was slow in all three runs (40541, 43205,
+40925 ms) with about 134000 kB local. In run 3 the local size stayed near
+134000 kB before each count and no count exceeded 40925 ms. Run 2's 247730 ms
+second count followed a 3024 kB reading; an unpublished earlier run also had a
+247107 ms second count, and run 1's second count after 3036 kB took 12174 ms
+(void-flagged), so a link to eviction is one reading and not isolated.
+
+Commit rate (tps) with S3 mode on was 0.9% lower than off in run 3 and 1.4%
+lower in run 2, one pgbench run per mode each; the same mode differed by 2.8%
+(on) and 2.3% (off) between the two runs, so these gaps are inside run-to-run
+spread.
+
+Run 1's module took 374.6 s of counted time (`durationMs`), against 596.7 s
+in run 3 and 812.1 s in run 2; in runs 2 and 3 the wall span and `durationMs`
+agree. The harness's `performance.now()` does not advance across a host sleep
+(Bun on macOS, `harness/src/host-pause.ts`, measured 2026-10-23), so run 1's
+374.6 s is close to its 1449.5 s wall span less 1085 s of logged sleep
+(364.5 s). Why run 1 needed 222.1 s less counted time than run 3 is not
+explained. One reading: the module's waits are `Date.now()` deadlines (90 s
+ready wait, 60 s archive wait, 180 s eviction wait), and WS01c's lock-copied
+start in run 1 ended `ws3-pg2 not ready in 90000 ms`, which fits a deadline
+that ran out across a sleep. No per-case duration is recorded, so this is not
+tested; a probe (a container stamping its own clock across `pmset sleepnow`)
+was not run.
 
 ## 2026-10-21 - WS01 (OrioleDB S3 mode, local rig)
 
