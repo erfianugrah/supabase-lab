@@ -159,6 +159,12 @@ async function main(src: string, expDir: string, only: string[] | undefined): Pr
   if (only?.length) {
     const lower = only.map((o) => o.toLowerCase());
     run.results = run.results.filter((r) => lower.some((o) => r.id.toLowerCase() === o || r.id.toLowerCase().startsWith(o)));
+    // An --only that matches nothing used to write an artifact with 0 results
+    // (TL07, 2026-12-01), which reads as a published run.
+    if (!run.results.length) {
+      console.error(`--only ${only.join(",")} matched no result id in ${basename(src)}; nothing written`);
+      process.exit(2);
+    }
   }
   run.ref = "<ref>";
   const date = run.startedAt.slice(0, 10);

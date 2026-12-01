@@ -3084,6 +3084,11 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
   `publish-evidence` redacts the publishing vantage's public IP by literal
   (Postgres names the client in hba refusals) and any addresses named in
   `PVLAB_REDACT_ADDRS`; documentation-range addresses stay.
+- TL07 (2026-12-01, local, Dart 3.14.1 on macOS): `dart:io` HttpClient
+  reports expired, not-yet-valid, wrong-host, IP-without-SAN, untrusted-root
+  and self-signed certificates with one identical CERTIFICATE_VERIFY_FAILED
+  text; `badCertificateCallback` receives the served leaf each time, so the
+  leaf is the only way to tell the causes apart.
 
 ## experiments/governed-starter-kit - key facts (validated 2026-10-07; K06 and K07 2026-10-10; K08 2026-11-06; micro, ap-southeast-1, Team org)
 
@@ -5613,6 +5618,30 @@ bun discovers the clone's own test files.
   compose file), `storage-image` (`STORAGE_IMAGE_TAG`), `storage-volume` and
   `minio-hostdir` (see storage-surface for why). `make down` includes the s3 and
   storage-volume files so their volumes go too.
+- SD13 (2026-12-01, Studio `2026.09.07-sha-7996410`): through Studio's pg-meta
+  proxy, which runs as the non-superuser `postgres`, `pg_cancel_backend` and
+  `pg_terminate_backend` work on `postgres` and `authenticator` sessions and
+  fail with "permission denied" on a `supabase_admin` session. That Studio
+  image sends no activity query and lists no sessions on Database Connections,
+  so the page itself is not measured (#357). A seeded session as
+  `authenticator` must clear `statement_timeout` first: the image sets it to
+  8s on that role.
+
+## experiments/replica-cluster-tpa - key facts (validated 2026-12-01, local rig, PostgREST 11.2.0, 12.2.3, 16.6; RC03 and RC05 not run)
+
+- A JWKS holding an HS256 `oct` key and an Ed25519 `OKP` key works on all
+  three versions: EdDSA tokens with the registered kid answer 200, an unknown
+  Ed25519 key 401 PGRST301, and HS256 tokens keep verifying (RC01, RC02).
+- 11.2.0 and 12.2.3 accept an HS256 token whose `kid` names no key in the
+  set; 16.6 refuses it with 401 PGRST301 (RC02, n = 1). A mixed-version
+  cluster answers such a token differently per node.
+- `jwt-secret` from a file plus SIGUSR2 reloads with no refused request at
+  50 HS256 GETs/s; `docker restart` refused 7-8 of them over 142-154 ms. A
+  removed key is refused right after the reload on every version (default
+  config, no JWT cache) (RC04).
+- 11.2.0 and 12.2.3 answer 503 PGRST002 until the schema cache loads: a
+  readiness check must not count a 503 as up (`lib/docker.ts`
+  `waitAnswering`).
 
 ## experiments/multigres - key facts (validated at runtime; see RUNLOG.md)
 

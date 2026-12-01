@@ -81,7 +81,7 @@ export function parseSignalResponse(status: number, body: string): SignalResult 
  * environment, not from argv.
  */
 export function seedArgs(container: string, role: Role, app: string): string[] {
-  const script = "printf 'select pg_sleep(900);\\nselect pg_sleep(900);\\n' | psql -q -h 127.0.0.1 -d postgres -U " + role;
+  const script = "printf 'set statement_timeout = 0;\\nselect pg_sleep(900);\\nselect pg_sleep(900);\\n' | psql -q -h 127.0.0.1 -d postgres -U " + role;
   return ["docker", "exec", "-d", "-e", "PGPASSWORD", "-e", `PGAPPNAME=${app}`, container, "sh", "-c", script];
 }
 

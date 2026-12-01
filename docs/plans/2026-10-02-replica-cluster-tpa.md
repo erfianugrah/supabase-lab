@@ -1,6 +1,6 @@
 # Third-party auth on a multi-node read cluster - plan
 
-> **Status (2026-12-01): PARTLY SHIPPED - carded: RC01-RC05 (no module exists yet).** Ledger Q1-Q4 (RC01-RC05) open. The managed rung shipped as TPA07 and TPA08 in 24afa5d, answering Q5 (2026-10-23) and Q6 (2026-10-26) in the third-party-auth RUNLOG; the plan's ids TPA05 and TPA06 went to the 2026-10-23 Storage and Realtime modules (`tpa05-storage-verifies.ts`, `tpa06-realtime-verifies.ts`).
+> **Status (2026-12-01): PARTLY SHIPPED - carded: RC03 run and RC05.** The local rung is `experiments/replica-cluster-tpa` (RC01-RC04); RC01, RC02 and RC04 ran on 2026-12-01 on PostgREST 11.2.0, 12.2.3 and 16.6 (its RUNLOG). RC03 (needs a pg-router checkout) and RC05 (three managed projects, no module) are open. The managed rung shipped as TPA07 and TPA08 in 24afa5d, answering Q5 (2026-10-23) and Q6 (2026-10-26) in the third-party-auth RUNLOG; the plan's ids TPA05 and TPA06 went to the 2026-10-23 Storage and Realtime modules (`tpa05-storage-verifies.ts`, `tpa06-realtime-verifies.ts`).
 
 **Goal:** Test whether turning on third-party auth (an external IdP's JWKS
 added to the data plane's verifiers) is safe on a topology where several

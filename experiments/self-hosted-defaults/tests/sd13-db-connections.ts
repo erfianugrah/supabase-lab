@@ -15,7 +15,8 @@
  * rather than from the source.
  *
  * Six sessions are seeded in the database container, one per owner and
- * action, each running two `pg_sleep(900)` from a script (a cancel ends the
+ * action, each running two `pg_sleep(900)` from a script that first sets
+ * statement_timeout to 0 (the image gives authenticator 8s; a cancel ends the
  * first and the same backend starts the second; a terminate ends the backend).
  *
  *   SD13a  the page in headless Chromium (browser/connections.ts): reached,
@@ -39,7 +40,7 @@
  * itself. Signals only the six sessions it started. Local vantage.
  */
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import type { Ctx, TestModule, TestResult } from "../../../harness/src/types";
 import {
   ROLES,
@@ -208,7 +209,8 @@ const mod: TestModule = {
             activity_sql_client_backends_only: activity && /backend_type\s*=\s*'client backend'/.test(activity.sql) ? "yes" : "no",
             pg_meta_path_current_user: String(who.cu ?? "none"),
             pg_meta_path_session_user: String(who.su ?? "none"),
-            screenshot: drv.shot || "none",
+            // Relative to the experiment dir: an absolute path names the operator's home in the published artifact.
+            screenshot: drv.shot ? relative(resolve("."), drv.shot) : "none",
           },
           evidence: JSON.stringify({ activity_sql: activity?.sql ?? null, other_sql: drv.requests.filter((q) => classifySql(q.sql) === "other").map((q) => normaliseSql(q.sql).slice(0, 200)).slice(0, 6) }),
         });
