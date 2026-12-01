@@ -1055,3 +1055,36 @@ about 30 s of `RESTORING` and two Data API outages totalling 10 s; reads came
 back about 13 s before the status did (n = 1). The 2026-11-18 note that the
 restore duration "was not measured" is answered for this size only; larger
 databases are RP07's.
+
+## 2026-12-01 - RP05 run: stored-rollback order and a failing stored rollback (#196)
+
+One run, `run-2026-12-01T05-55-58-606Z` (artifact
+`out/2026-12-01/run-2026-12-01T05-55-58-606Z.json`), throwaway Pro-org project
+plus one git-less preview branch, both deleted (`DELETE` 200). RP05a-h repeat
+the 2026-10-20 arms with the same outcomes. New arms, on the preview branch:
+
+- RP05i, order: `rp05_o0` (log table) then `rp05_o1` to `rp05_o3` applied 200
+  each, each with a stored rollback that only logs its own tag.
+  `DELETE ...migrations?gte=` on `rp05_o1` answered 200 with body `[]`; the
+  log read `o3,o2,o1` (reverse of apply order); history went from
+  `...,rp05_o0,rp05_o1,rp05_o2,rp05_o3` to `...,rp05_o0`. The tables the three
+  migrations created were still there (`rp_o1=true,rp_o2=true,rp_o3=true`):
+  only the stored rollback runs, nothing else is undone.
+- RP05j, a failing stored rollback: `rp05_f1` to `rp05_f3` each add a column
+  (`fa`, `fb`, `fc`) with a rollback that drops it; `rp05_f2`'s rollback drops
+  `fb` and then runs `select 1/0`. `DELETE ...?gte=` on `rp05_f1` answered 400
+  `Failed to rollback database migrations: ERROR: 22012: division by zero`.
+  Afterwards all three columns still existed (`fa=true,fb=true,fc=true`) and
+  the history still listed `rp05_f1`, `rp05_f2` and `rp05_f3`, so the drops of
+  `fc` (rolled back before `rp05_f2` in reverse order) and of `fb` were undone
+  with it: the rollbacks of one call ran in one transaction (reading: one
+  transaction, not measured directly). The same `DELETE` again answered 400
+  with the same state.
+- RP05k, the git-connected branch arm: skipped; the GitHub connection is
+  dashboard-only, so a project this module creates cannot have one.
+
+Seen in RP05j's error body: the statement the route ran ends with a SQL
+comment naming the calling account's email, so a rollback error returns that
+email to whoever called the route (redacted to `<email>` in the published
+artifact). Not measured: the CLI `migration repair` and `db push` against the
+same history (named on the card).
