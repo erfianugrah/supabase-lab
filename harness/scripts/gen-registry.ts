@@ -20,26 +20,10 @@
  */
 import { readdir } from "node:fs/promises";
 import { relative, resolve } from "node:path";
-
-const experimentsRoot = resolve(import.meta.dir, "../../experiments");
-
-async function allTestDirs(): Promise<string[]> {
-  const entries = await readdir(experimentsRoot, { withFileTypes: true });
-  const dirs: string[] = [];
-  for (const e of entries.filter((e) => e.isDirectory()).sort((a, b) => a.name.localeCompare(b.name, "en"))) {
-    const candidate = resolve(experimentsRoot, e.name, "tests");
-    try {
-      await readdir(candidate);
-      dirs.push(candidate);
-    } catch {
-      // an experiment with no tests dir is legitimate (infra-only)
-    }
-  }
-  return dirs;
-}
+import { EXPERIMENTS_ROOT as experimentsRoot, experimentOf, experimentTestDirs } from "../src/registry";
 
 const argDirs = process.argv.slice(2).map((d) => resolve(d));
-const dirs = argDirs.length ? argDirs : await allTestDirs();
+const dirs = argDirs.length ? argDirs : await experimentTestDirs();
 const outFile = resolve(import.meta.dir, "../src/tests.generated.ts");
 
 const found: { dir: string; file: string }[] = [];
@@ -63,7 +47,7 @@ found.forEach(({ dir, file }, i) => {
 // across experiments (I01 in one dir, I01 in another); without the stamp,
 // `--only` selects every module with that id and `--experiment` cannot
 // disambiguate.
-const expOf = (dir: string) => relative(experimentsRoot, dir).split("/")[0] ?? "";
+const expOf = (dir: string) => experimentOf(dir) ?? "";
 
 lines.push("");
 lines.push(

@@ -9,10 +9,9 @@
  *   pvlab --facts evidence/a/run-1.json --only EF08,EF09   # measurements as markdown
  */
 import { $ } from "bun";
-import { readdir } from "node:fs/promises";
-import { resolve } from "node:path";
 import { buildCtx, readProjectRegion, toolVersions } from "./ctx";
 import { planRun } from "./plan";
+import { experimentTestDirs, runningCompiled, scanTests } from "./registry";
 import { diffArtifacts, renderDiffMarkdown } from "./diff";
 import { renderFacts } from "./facts";
 import { renderMarkdown } from "./report";
@@ -28,28 +27,23 @@ const flag = (name: string) => process.argv.includes(`--${name}`);
 
 /**
  * Compiled binaries carry a generated static registry (bun build --compile
- * bundles only statically-reachable code). Running from source falls back to
- * scanning the directory, so a newly dropped test works without a rebuild.
+ * bundles only statically-reachable code). Running from source never reads it
+ * (a stale copy hid `--tests` and newer modules, #249): `--tests <dir>` scans
+ * that directory, and without it every experiment's tests dir is scanned, which
+ * is what the generated registry holds. A newly dropped test works without a
+ * rebuild.
  */
-async function loadTests(dir: string): Promise<TestModule[]> {
-  try {
-    const gen = (await import("./tests.generated")) as { tests?: TestModule[] };
-    if (gen.tests?.length) return gen.tests;
-  } catch {
-    // no generated registry - fall through to directory scan
+async function loadTests(dir: string, explicit: boolean): Promise<TestModule[]> {
+  if (runningCompiled()) {
+    try {
+      const gen = (await import("./tests.generated")) as { tests?: TestModule[] };
+      if (gen.tests?.length) return gen.tests;
+    } catch {
+      // no generated registry - fall through to directory scan
+    }
   }
-
-  const abs = resolve(dir);
-  const files = (await readdir(abs)).filter(
-    (f) => (f.endsWith(".ts") || f.endsWith(".js")) && !f.endsWith(".test.ts"),
-  );
-  const mods: TestModule[] = [];
-  for (const f of files.sort()) {
-    const m = (await import(resolve(abs, f))) as { default?: TestModule };
-    if (m.default?.id) mods.push(m.default);
-    else console.warn(`  ${f}: no default-exported TestModule, ignored`);
-  }
-  return mods;
+  const dirs = explicit ? [] : await experimentTestDirs();
+  return scanTests(dirs.length ? dirs : [dir]);
 }
 
 async function labCommit(): Promise<string | undefined> {
@@ -139,7 +133,7 @@ const main = async () => {
   // A sleeping orchestrator makes every timing across the sleep wrong (host-pause.ts).
   preventIdleSleep();
   const ctx = await buildCtx({ where });
-  const modules = await loadTests(testsDir);
+  const modules = await loadTests(testsDir, arg("tests") !== undefined);
 
   if (flag("list")) {
     console.log(`registered tests (${modules.length}):`);

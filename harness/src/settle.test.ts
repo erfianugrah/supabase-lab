@@ -71,9 +71,8 @@ describe("settleModule", () => {
  * End to end: run.ts with a module whose promise never settles and nothing
  * pending (2026-10-23: `Bun.write(path, response)` hung on a download
  * and pvlab exited 0 with no result and no artifact). The runner source is
- * copied to a temp dir without tests.generated.ts, because run.ts prefers a
- * generated registry over `--tests` and a checkout that ran `bun run gen`
- * would never load the fixture.
+ * copied to a temp dir, without the generated registry it does not read from
+ * source (registry.test.ts covers a stale one).
  */
 describe("run.ts with a module that never settles", () => {
   async function runFixture(modules: Record<string, string>, only: string) {

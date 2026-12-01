@@ -136,9 +136,7 @@ L11/L12 because this step was skipped.
   drained outside any module (while building the test context or writing
   the artifact); 2 = artifact written, a module drained or timed out.
   `harness/src/settle.test.ts` tests exit 2 (drain and timeout) and the
-  exit-1 drain end to end, driving `run.ts` from a copy of `src/` without
-  `tests.generated.ts`, because `run.ts` loads a generated registry in
-  preference to `--tests` even from source.
+  exit-1 drain end to end, driving `run.ts` from a copy of `src/`.
 - Probe the data, not the tier: `harness/src/real-probes.ts` (#204,
   2026-10-23). `rest_read` is up only on HTTP 200 with the seeded row;
   `realtime_join` only when a Postgres Changes join is confirmed and the
@@ -173,6 +171,10 @@ L11/L12 because this step was skipped.
 - `bun build --compile` bundles only statically-reachable code, so the test
   registry is GENERATED at build time (`harness/scripts/gen-registry.ts`).
   Never hand-edit `src/tests.generated.ts`; `bun run build` rewrites it.
+  Only the compiled binary reads it. Run from source, `run.ts` scans the tree
+  instead (`src/registry.ts`: `--tests <dir>` scans that dir, no `--tests`
+  scans every `experiments/*/tests`), so a stale copy cannot hide a module
+  (#249, `src/registry.test.ts`).
 
 ## Conventions
 
