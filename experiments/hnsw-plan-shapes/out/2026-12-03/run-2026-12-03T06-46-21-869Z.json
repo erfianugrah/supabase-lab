@@ -1,0 +1,628 @@
+{
+  "startedAt": "2026-12-03T06:46:21.869Z",
+  "finishedAt": "2026-12-03T06:48:36.902Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "hnsw-plan-shapes",
+  "labCommit": "6e5ca1e8",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "HP02a-param_unnamed",
+      "title": "pg_stat_statements, form param_unnamed (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "1 entries for 200 calls; query text 55-55 chars; embedding digits visible: false",
+      "measurements": {
+        "executions_per_round": 200,
+        "entries": 1,
+        "entries_stable_over_rounds": "yes",
+        "calls_total": 200,
+        "query_text_chars_max": 55,
+        "query_text_chars_min": 55,
+        "distinct_stored_texts": 1,
+        "embedding_digits_in_stored_query": "no",
+        "pgss_text_file_bytes_after_round": 238,
+        "mean_plan_ms": "0.017 (0.015-0.023)",
+        "mean_exec_ms": "0.238 (0.236-0.311)",
+        "wall_ms_per_call": "0.693 (0.66-0.879)",
+        "stored_query_head": "select id from items order by embedding <=> $1 limit $2"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02a-param_named",
+      "title": "pg_stat_statements, form param_named (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "1 entries for 200 calls; query text 55-55 chars; embedding digits visible: false",
+      "measurements": {
+        "executions_per_round": 200,
+        "entries": 1,
+        "entries_stable_over_rounds": "yes",
+        "calls_total": 200,
+        "query_text_chars_max": 55,
+        "query_text_chars_min": 55,
+        "distinct_stored_texts": 1,
+        "embedding_digits_in_stored_query": "no",
+        "pgss_text_file_bytes_after_round": 238,
+        "mean_plan_ms": "0.012 (0.012-0.012)",
+        "mean_exec_ms": "0.238 (0.224-0.353)",
+        "wall_ms_per_call": "0.644 (0.596-1.147)",
+        "stored_query_head": "select id from items order by embedding <=> $1 limit $2"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02a-lit_string",
+      "title": "pg_stat_statements, form lit_string (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "1 entries for 200 calls; query text 55-55 chars; embedding digits visible: false",
+      "measurements": {
+        "executions_per_round": 200,
+        "entries": 1,
+        "entries_stable_over_rounds": "yes",
+        "calls_total": 200,
+        "query_text_chars_max": 55,
+        "query_text_chars_min": 55,
+        "distinct_stored_texts": 1,
+        "embedding_digits_in_stored_query": "no",
+        "pgss_text_file_bytes_after_round": 238,
+        "mean_plan_ms": "0.015 (0.014-0.036)",
+        "mean_exec_ms": "0.261 (0.228-0.368)",
+        "wall_ms_per_call": "0.719 (0.667-1.373)",
+        "stored_query_head": "select id from items order by embedding <=> $1 limit $2"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02a-lit_cast",
+      "title": "pg_stat_statements, form lit_cast (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "1 entries for 200 calls; query text 63-63 chars; embedding digits visible: false",
+      "measurements": {
+        "executions_per_round": 200,
+        "entries": 1,
+        "entries_stable_over_rounds": "yes",
+        "calls_total": 200,
+        "query_text_chars_max": 63,
+        "query_text_chars_min": 63,
+        "distinct_stored_texts": 1,
+        "embedding_digits_in_stored_query": "no",
+        "pgss_text_file_bytes_after_round": 246,
+        "mean_plan_ms": "0.016 (0.014-0.033)",
+        "mean_exec_ms": "0.248 (0.226-0.373)",
+        "wall_ms_per_call": "0.737 (0.6-1.222)",
+        "stored_query_head": "select id from items order by embedding <=> $1::vector limit $2"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02a-lit_array",
+      "title": "pg_stat_statements, form lit_array (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "6 entries for 200 calls; query text 1891-1891 chars; embedding digits visible: false",
+      "measurements": {
+        "executions_per_round": 200,
+        "entries": 6,
+        "entries_stable_over_rounds": "yes",
+        "calls_total": 200,
+        "query_text_chars_max": 1891,
+        "query_text_chars_min": 1891,
+        "distinct_stored_texts": 1,
+        "embedding_digits_in_stored_query": "no",
+        "pgss_text_file_bytes_after_round": 11534,
+        "mean_plan_ms": "0.113 (0.099-0.154)",
+        "mean_exec_ms": "0.236 (0.221-0.254)",
+        "wall_ms_per_call": "0.884 (0.771-0.997)",
+        "stored_query_head": "select id from items order by embedding <=> (ARRAY[$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02a-lit_cte",
+      "title": "pg_stat_statements, form lit_cte (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "1 entries for 200 calls; query text 105-105 chars; embedding digits visible: false",
+      "measurements": {
+        "executions_per_round": 200,
+        "entries": 1,
+        "entries_stable_over_rounds": "yes",
+        "calls_total": 200,
+        "query_text_chars_max": 105,
+        "query_text_chars_min": 105,
+        "distinct_stored_texts": 1,
+        "embedding_digits_in_stored_query": "no",
+        "pgss_text_file_bytes_after_round": 288,
+        "mean_plan_ms": "0.033 (0.023-0.035)",
+        "mean_exec_ms": "4.192 (4.001-5.081)",
+        "wall_ms_per_call": "5.123 (4.617-6.35)",
+        "stored_query_head": "with x as materialized (select id, embedding <=> $1 as d from items) select id from x order by d limit $2"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02a-prepare_exec",
+      "title": "pg_stat_statements, form prepare_exec (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "1 entries for 200 calls; query text 72-72 chars; embedding digits visible: false",
+      "measurements": {
+        "executions_per_round": 200,
+        "entries": 1,
+        "entries_stable_over_rounds": "yes",
+        "calls_total": 200,
+        "query_text_chars_max": 72,
+        "query_text_chars_min": 72,
+        "distinct_stored_texts": 1,
+        "embedding_digits_in_stored_query": "no",
+        "pgss_text_file_bytes_after_round": 269,
+        "mean_plan_ms": "0.014 (0.013-0.052)",
+        "mean_exec_ms": "0.249 (0.223-0.303)",
+        "wall_ms_per_call": "0.69 (0.569-0.787)",
+        "stored_query_head": "prepare hp02p as select id from items order by embedding <=> $1 limit $2"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02a-explain_lit",
+      "title": "pg_stat_statements, form explain_lit (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "1 entries for 200 calls; query text 85-85 chars; embedding digits visible: false",
+      "measurements": {
+        "executions_per_round": 200,
+        "entries": 1,
+        "entries_stable_over_rounds": "yes",
+        "calls_total": 200,
+        "query_text_chars_max": 85,
+        "query_text_chars_min": 85,
+        "distinct_stored_texts": 1,
+        "embedding_digits_in_stored_query": "no",
+        "pgss_text_file_bytes_after_round": 268,
+        "mean_plan_ms": "n/a",
+        "mean_exec_ms": "0.296 (0.252-0.37)",
+        "wall_ms_per_call": "0.771 (0.642-1.023)",
+        "stored_query_head": "explain (analyze, timing off) select id from items order by embedding <=> $1 limit $2"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02a-cursor_lit",
+      "title": "pg_stat_statements, form cursor_lit (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "2 entries for 400 calls; query text 11-80 chars; embedding digits visible: false",
+      "measurements": {
+        "executions_per_round": 200,
+        "entries": 2,
+        "entries_stable_over_rounds": "yes",
+        "calls_total": 400,
+        "query_text_chars_max": 80,
+        "query_text_chars_min": 11,
+        "distinct_stored_texts": 2,
+        "embedding_digits_in_stored_query": "no",
+        "pgss_text_file_bytes_after_round": 288,
+        "mean_plan_ms": "n/a",
+        "mean_exec_ms": "0.014 (0.01-0.025)",
+        "wall_ms_per_call": "1.476 (1.174-1.906)",
+        "stored_query_head": "declare hp02c cursor for select id from items order by embedding <=> $1 limit $2"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02b",
+      "title": "Embedding in pg_stat_activity and the server log (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "blocked statement shown as 55 chars (parameter) and 1023 chars (literal)",
+      "measurements": {
+        "track_activity_query_size": "1kB",
+        "activity_query_chars_param": 55,
+        "statement_chars_sent_param": 55,
+        "bound_value_chars_param": 2841,
+        "activity_query_chars_lit_string": 1023,
+        "statement_chars_sent_lit_string": 2896,
+        "bound_value_chars_lit_string": 0,
+        "log_lines_mentioning_form_param": 1,
+        "log_lines_mentioning_form_lit_string": 1,
+        "log_duration_lines_with_embedding_statement": 2,
+        "log_max_line_chars_with_embedding_statement": 2966,
+        "log_parameter_detail_lines": 2,
+        "log_max_parameter_detail_line_chars": 2902,
+        "log_parameter_max_length": "-1"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02c",
+      "title": "pg_stat_statements eviction at max = 100 (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "dealloc 31; hot present calls=1260; warm present calls=3; cold evicted",
+      "measurements": {
+        "pg_stat_statements_max": "100",
+        "hot_executions": 1260,
+        "warm_executions": 3,
+        "cold_executions": 1,
+        "distinct_statements_run_once": "400 (IN lists of 1 to 400 constants)",
+        "alias_variants_run_100_entries": 1,
+        "dealloc_final": 31,
+        "view_rows_final": 97,
+        "hot_final": "present calls=1260",
+        "warm_final": "present calls=3",
+        "cold_final": "evicted",
+        "churned_statements_present_final": 92,
+        "after_0_distinct": "view rows 6; dealloc 0; hot present calls=1260; warm present calls=3; cold present calls=1; churned present 0",
+        "after_50_distinct": "view rows 57; dealloc 0; hot present calls=1260; warm present calls=3; cold present calls=1; churned present 50",
+        "after_100_distinct": "view rows 97; dealloc 1; hot present calls=1260; warm present calls=3; cold present calls=1; churned present 91",
+        "after_150_distinct": "view rows 97; dealloc 6; hot present calls=1260; warm present calls=3; cold present calls=1; churned present 91",
+        "after_200_distinct": "view rows 97; dealloc 11; hot present calls=1260; warm present calls=3; cold evicted; churned present 92",
+        "after_300_distinct": "view rows 97; dealloc 21; hot present calls=1260; warm present calls=3; cold evicted; churned present 92",
+        "after_400_distinct": "view rows 97; dealloc 31; hot present calls=1260; warm present calls=3; cold evicted; churned present 92"
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP02d",
+      "title": "ARRAY[...] literal: entries against integer-formatted elements (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "entries: shortest repr 6, all with a decimal point 1, one integer at position i 20",
+      "measurements": {
+        "vectors": 20,
+        "shortest_repr_entries": 6,
+        "shortest_repr_distinct_stored_texts": 1,
+        "shortest_repr_distinct_integer_position_patterns_in_the_20_vectors": 6,
+        "all_decimal_point_entries": 1,
+        "all_decimal_point_distinct_stored_texts": 1,
+        "all_decimal_point_distinct_integer_position_patterns_in_the_20_vectors": 1,
+        "one_integer_at_position_i_entries": 20,
+        "one_integer_at_position_i_distinct_stored_texts": 1,
+        "one_integer_at_position_i_distinct_integer_position_patterns_in_the_20_vectors": 20
+      },
+      "durationMs": 16279
+    },
+    {
+      "id": "HP03a-S1",
+      "title": "idx_scan after 20 x plain ORDER BY embedding <=> $1 LIMIT 10 (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "items_hnsw +20",
+      "measurements": {
+        "executions": 20,
+        "indexes_with_idx_scan_delta": "items_hnsw +20",
+        "global_hnsw_delta": 20,
+        "btree_tenant_delta": 0,
+        "partial_indexes_scanned": 0,
+        "partial_scans_total": 0
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03a-S2",
+      "title": "idx_scan after 20 x WITH x AS MATERIALIZED (distance in the CTE) (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "none",
+      "measurements": {
+        "executions": 20,
+        "indexes_with_idx_scan_delta": "none",
+        "global_hnsw_delta": 0,
+        "btree_tenant_delta": 0,
+        "partial_indexes_scanned": 0,
+        "partial_scans_total": 0
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03a-S3",
+      "title": "idx_scan after 20 x WITH x AS NOT MATERIALIZED (distance in the CTE) (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "items_hnsw +20",
+      "measurements": {
+        "executions": 20,
+        "indexes_with_idx_scan_delta": "items_hnsw +20",
+        "global_hnsw_delta": 20,
+        "btree_tenant_delta": 0,
+        "partial_indexes_scanned": 0,
+        "partial_scans_total": 0
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03a-S5",
+      "title": "idx_scan after 20 x subquery with OFFSET 0 (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "none",
+      "measurements": {
+        "executions": 20,
+        "indexes_with_idx_scan_delta": "none",
+        "global_hnsw_delta": 0,
+        "btree_tenant_delta": 0,
+        "partial_indexes_scanned": 0,
+        "partial_scans_total": 0
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03a-S7",
+      "title": "idx_scan after 20 x similarity form ORDER BY 1 - distance DESC (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "none",
+      "measurements": {
+        "executions": 20,
+        "indexes_with_idx_scan_delta": "none",
+        "global_hnsw_delta": 0,
+        "btree_tenant_delta": 0,
+        "partial_indexes_scanned": 0,
+        "partial_scans_total": 0
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03a-T1",
+      "title": "idx_scan after 20 x tenant as a literal (tenants 0 to 9, 2 vectors each) (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "items_hnsw_t0 +2; items_hnsw_t1 +2; items_hnsw_t2 +2; items_hnsw_t3 +2; items_hnsw_t4 +2; items_hnsw_t5 +2; items_hnsw_t6 +2; items_hnsw_t7 +2; items_hnsw_t8 +2; items_hnsw_t9 +2",
+      "measurements": {
+        "executions": 20,
+        "indexes_with_idx_scan_delta": "items_hnsw_t0 +2; items_hnsw_t1 +2; items_hnsw_t2 +2; items_hnsw_t3 +2; items_hnsw_t4 +2; items_hnsw_t5 +2; items_hnsw_t6 +2; items_hnsw_t7 +2; items_hnsw_t8 +2; items_hnsw_t9 +2",
+        "global_hnsw_delta": 0,
+        "btree_tenant_delta": 0,
+        "partial_indexes_scanned": 10,
+        "partial_scans_total": 20
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03a-T2",
+      "title": "idx_scan after 20 x tenant as a bound parameter (tenants 0 to 9), custom plan (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "items_hnsw_t0 +2; items_hnsw_t1 +2; items_hnsw_t2 +2; items_hnsw_t3 +2; items_hnsw_t4 +2; items_hnsw_t5 +2; items_hnsw_t6 +2; items_hnsw_t7 +2; items_hnsw_t8 +2; items_hnsw_t9 +2",
+      "measurements": {
+        "executions": 20,
+        "indexes_with_idx_scan_delta": "items_hnsw_t0 +2; items_hnsw_t1 +2; items_hnsw_t2 +2; items_hnsw_t3 +2; items_hnsw_t4 +2; items_hnsw_t5 +2; items_hnsw_t6 +2; items_hnsw_t7 +2; items_hnsw_t8 +2; items_hnsw_t9 +2",
+        "global_hnsw_delta": 0,
+        "btree_tenant_delta": 0,
+        "partial_indexes_scanned": 10,
+        "partial_scans_total": 20
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03a-T3",
+      "title": "idx_scan after 20 x tenant as a parameter, force_generic_plan (tenants 0 to 9) (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "items_hnsw +20",
+      "measurements": {
+        "executions": 20,
+        "indexes_with_idx_scan_delta": "items_hnsw +20",
+        "global_hnsw_delta": 20,
+        "btree_tenant_delta": 0,
+        "partial_indexes_scanned": 0,
+        "partial_scans_total": 0
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03a-X1",
+      "title": "idx_scan after 20 x EXPLAIN (no ANALYZE) of S1 (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "none",
+      "measurements": {
+        "executions": 20,
+        "indexes_with_idx_scan_delta": "none",
+        "global_hnsw_delta": 0,
+        "btree_tenant_delta": 0,
+        "partial_indexes_scanned": 0,
+        "partial_scans_total": 0
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03a-X2",
+      "title": "idx_scan after 20 x EXPLAIN (ANALYZE) of S1 (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "items_hnsw +20",
+      "measurements": {
+        "executions": 20,
+        "indexes_with_idx_scan_delta": "items_hnsw +20",
+        "global_hnsw_delta": 20,
+        "btree_tenant_delta": 0,
+        "partial_indexes_scanned": 0,
+        "partial_scans_total": 0
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03b",
+      "title": "Per-tenant partial HNSW indexes after the HP03a workload (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "10 of 50 partial indexes scanned; 40 never",
+      "measurements": {
+        "partial_indexes": 50,
+        "partial_with_idx_scan_over_0": 10,
+        "partial_with_idx_scan_0": 40,
+        "scanned_tenants": "t0 t1 t2 t3 t4 t5 t6 t7 t8 t9",
+        "partial_scanned_bytes": 135249920,
+        "partial_unscanned_bytes": 70123520,
+        "partial_all_bytes": 205373440,
+        "global_hnsw_bytes": 204808192,
+        "global_hnsw_idx_scan": 80,
+        "partial_all_bytes_over_global": 1
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03c-reindex",
+      "title": "items_hnsw counters across REINDEX INDEX items_hnsw (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "idx_scan 85 -> 85; index OID 16721 -> 16721",
+      "measurements": {
+        "operation_ms": 12561,
+        "idx_scan_before": 85,
+        "idx_scan_after": 85,
+        "last_idx_scan_utc_before": "06:47:15",
+        "last_idx_scan_utc_after": "06:47:15",
+        "idx_tup_read_before": 1439,
+        "idx_tup_read_after": 1439,
+        "index_oid_before": "16721",
+        "index_oid_after": "16721",
+        "index_oid_changed": "no",
+        "relfilenode_changed": "yes",
+        "pg_stat_database_stats_reset_before": "never",
+        "pg_stat_database_stats_reset_after": "never",
+        "counters_kept": "yes"
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03c-reindex-concurrently",
+      "title": "items_hnsw counters across REINDEX INDEX CONCURRENTLY items_hnsw (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "idx_scan 90 -> 90; index OID 16721 -> 16778",
+      "measurements": {
+        "operation_ms": 10685,
+        "idx_scan_before": 90,
+        "idx_scan_after": 90,
+        "last_idx_scan_utc_before": "06:47:28",
+        "last_idx_scan_utc_after": "06:47:28",
+        "idx_tup_read_before": 1489,
+        "idx_tup_read_after": 1489,
+        "index_oid_before": "16721",
+        "index_oid_after": "16778",
+        "index_oid_changed": "yes",
+        "relfilenode_changed": "yes",
+        "pg_stat_database_stats_reset_before": "never",
+        "pg_stat_database_stats_reset_after": "never",
+        "counters_kept": "yes"
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03c-drop-create",
+      "title": "items_hnsw counters across DROP INDEX items_hnsw; CREATE INDEX items_hnsw (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "idx_scan 95 -> 0; index OID 16778 -> 16779",
+      "measurements": {
+        "operation_ms": 9872,
+        "idx_scan_before": 95,
+        "idx_scan_after": 0,
+        "last_idx_scan_utc_before": "06:47:38",
+        "last_idx_scan_utc_after": "null",
+        "idx_tup_read_before": 1539,
+        "idx_tup_read_after": 0,
+        "index_oid_before": "16778",
+        "index_oid_after": "16779",
+        "index_oid_changed": "yes",
+        "relfilenode_changed": "yes",
+        "pg_stat_database_stats_reset_before": "never",
+        "pg_stat_database_stats_reset_after": "never",
+        "counters_kept": "no"
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03c-create-concurrently-swap",
+      "title": "items_hnsw counters across CREATE INDEX CONCURRENTLY a twin, DROP INDEX the old one, RENAME the twin (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "idx_scan 5 -> 0; index OID 16779 -> 16780",
+      "measurements": {
+        "operation_ms": 12407,
+        "idx_scan_before": 5,
+        "idx_scan_after": 0,
+        "last_idx_scan_utc_before": "06:47:48",
+        "last_idx_scan_utc_after": "null",
+        "idx_tup_read_before": 50,
+        "idx_tup_read_after": 0,
+        "index_oid_before": "16779",
+        "index_oid_after": "16780",
+        "index_oid_changed": "yes",
+        "relfilenode_changed": "yes",
+        "pg_stat_database_stats_reset_before": "never",
+        "pg_stat_database_stats_reset_after": "never",
+        "counters_kept": "no"
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03c-vacuum-full",
+      "title": "items_hnsw counters across VACUUM FULL items (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "idx_scan 5 -> 5; index OID 16780 -> 16780",
+      "measurements": {
+        "operation_ms": 32322,
+        "idx_scan_before": 5,
+        "idx_scan_after": 5,
+        "last_idx_scan_utc_before": "06:48:01",
+        "last_idx_scan_utc_after": "06:48:01",
+        "idx_tup_read_before": 50,
+        "idx_tup_read_after": 50,
+        "index_oid_before": "16780",
+        "index_oid_after": "16780",
+        "index_oid_changed": "no",
+        "relfilenode_changed": "yes",
+        "pg_stat_database_stats_reset_before": "never",
+        "pg_stat_database_stats_reset_after": "never",
+        "counters_kept": "yes"
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03c-reset-single",
+      "title": "items_hnsw counters across pg_stat_reset_single_table_counters('items_hnsw'::regclass) (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "idx_scan 10 -> 0; index OID 16780 -> 16780",
+      "measurements": {
+        "operation_ms": 1,
+        "idx_scan_before": 10,
+        "idx_scan_after": 0,
+        "last_idx_scan_utc_before": "06:48:33",
+        "last_idx_scan_utc_after": "null",
+        "idx_tup_read_before": 100,
+        "idx_tup_read_after": 0,
+        "index_oid_before": "16780",
+        "index_oid_after": "16780",
+        "index_oid_changed": "no",
+        "relfilenode_changed": "no",
+        "pg_stat_database_stats_reset_before": "never",
+        "pg_stat_database_stats_reset_after": "2026-12-03 06:48:33.567819+00",
+        "counters_kept": "no"
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03d-clean",
+      "title": "Counters across a clean restart (SIGINT fast shutdown) (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "items_hnsw idx_scan 5 -> 5",
+      "measurements": {
+        "items_hnsw_idx_scan_before": 5,
+        "items_hnsw_idx_scan_after": 5,
+        "items_tenant_idx_scan_before": 0,
+        "items_tenant_idx_scan_after": 0,
+        "partial_t0_idx_scan_before": 4,
+        "partial_t0_idx_scan_after": 4,
+        "pg_stat_database_stats_reset_before": "2026-12-03 06:48:33.567819+00",
+        "pg_stat_database_stats_reset_after": "2026-12-03 06:48:33.567819+00",
+        "server_log_shows_crash_recovery": "no"
+      },
+      "durationMs": 118754
+    },
+    {
+      "id": "HP03d-killed",
+      "title": "Counters across a killed restart (SIGKILL, crash recovery) (pgvector/pgvector:0.8.7-pg17)",
+      "status": "info",
+      "detail": "items_hnsw idx_scan 10 -> 0",
+      "measurements": {
+        "items_hnsw_idx_scan_before": 10,
+        "items_hnsw_idx_scan_after": 0,
+        "items_tenant_idx_scan_before": 0,
+        "items_tenant_idx_scan_after": 0,
+        "partial_t0_idx_scan_before": 4,
+        "partial_t0_idx_scan_after": 0,
+        "pg_stat_database_stats_reset_before": "2026-12-03 06:48:33.567819+00",
+        "pg_stat_database_stats_reset_after": "never",
+        "server_log_shows_crash_recovery": "yes"
+      },
+      "durationMs": 118754
+    }
+  ]
+}
