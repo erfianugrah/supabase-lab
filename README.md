@@ -534,6 +534,11 @@ facts):
 - `pitr-after-restore` - which PITR targets stay selectable after an
   in-place restore, and what a second restore keeps (PAR01-PAR02). Scaffold
   only, not applied (billable); see its README.
+- `rpc-serialization-retry` - a function that raises SQLSTATE 40001 behind
+  PostgREST 12.2.12, 13.0.8, 14.18, 16.0 and 16.6: retry loop, what ends it,
+  log bytes per attempt, MultiXact growth with a second locker, other codes
+  and genuine conflicts, in local Docker (RS00-RS04). Measured 2026-12-03;
+  see its RUNLOG.
 
 ## Ad-hoc platform probes (no experiment dir)
 
