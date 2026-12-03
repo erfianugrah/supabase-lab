@@ -500,6 +500,40 @@ facts):
   experimental `supabase compute` command, without deploying anything.
   Self-provisioning, one Micro project, Pro org. Measured 2026-10-23: gate
   closed (`404 compute_not_enabled` on every route); see its RUNLOG.
+- `collation-drift` - collation version mismatch after a C library or ICU
+  change in local Docker: warning text, index consequences, REFRESH
+  COLLATION VERSION without REINDEX, a replica on a newer image, amd64 vs
+  arm64 (CD01-CD06). Measured 2026-12-03; see its RUNLOG.
+- `lock-table` - SQLSTATE 53200 failure points of CREATE, DROP SCHEMA
+  CASCADE, ownership changes, single-transaction restore and pg_dump against
+  table count, and predicate-lock exhaustion under SERIALIZABLE, on the
+  supabase/postgres images in local Docker (LT01-LT03; LT04 hosted scaffold,
+  not applied). Measured 2026-12-03; see its RUNLOG.
+- `multixact-slru` - MultiXact creation and SLRU pressure from FK inserts
+  into a hot parent row, buffer sizes, mitigations and client counts, stock
+  and supabase/postgres 17.11 and 15.19 in local Docker (MX00-MX06; MX05
+  hosted scaffold, not applied). Measured 2026-12-03; see its RUNLOG.
+- `hnsw-plan-shapes` - which query shapes use an HNSW index, tenant filters
+  and iterative scan, partial indexes, pg_stat_statements entries for
+  literal embeddings, idx_scan resets and build time against
+  maintenance_work_mem, in local Docker (HP00-HP04). Measured 2026-12-03;
+  see its RUNLOG.
+- `lock-queue` - lock_timeout per statement, readers queued behind a waiting
+  ACCESS EXCLUSIVE through PostgREST and PgBouncer, pooler recovery and a
+  retry-loop migration recipe, in local Docker (LQ01-LQ04). Measured
+  2026-12-03; see its RUNLOG.
+- `extension-acl` - anon write access to extension-owned tables (PostGIS
+  spatial_ref_sys) through PostgREST and pg_graphql on the supabase/postgres
+  image, what the postgres role can and cannot revoke, relocation routes and
+  an image-wide survey (EA01-EA05, EA07; EA06 hosted, not run). Measured
+  2026-12-03; see its RUNLOG.
+- `replica-parity` - hosted read replicas: settings parity with the primary,
+  replica volume size, hot_standby_feedback with a long query, disk after
+  promotion (RPA01-RPA04). Scaffold only, not applied (billable); see its
+  README for the cost and the run commands.
+- `pitr-after-restore` - which PITR targets stay selectable after an
+  in-place restore, and what a second restore keeps (PAR01-PAR02). Scaffold
+  only, not applied (billable); see its README.
 
 ## Ad-hoc platform probes (no experiment dir)
 
