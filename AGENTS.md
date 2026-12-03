@@ -6736,3 +6736,9 @@ out/2026-11-23/.
 - Not run: Nano, a platform-plan org, a writer during cutover, a large auth
   schema, OAuth identities, config-sync / Storage / Realtime repoint,
   parallel moves, the old-issuer third-party-auth bridge.
+
+## Loop battery results, 2026-08-17/18
+
+Moved from the dotfiles `self-correcting-loop` skill (2026-12-03, dotfiles#780): the skill keeps the generic rule, the evidence lives here.
+
+Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pair up) one-shotted probe-green in iteration 1; M01, M02, L01 (4+ result rows, two systems, ~400 lines) thrashed (mid-write regressions, malformed peg-gemma4 output, markdown bold leaked into a filename, confessional comments, a fabricated "project host unreachable" excuse). Two of six drafts smuggled secrets into serialized results (rotated tokens in raw 200 bodies); the frontier judge caught both. Check a new module's id against `pvlab --list` before writing the manifest (P01 and I04 hit id collisions, so the expect-fail `registered` sensor passed at baseline and refused the run); two sessions found pre-existing typecheck breakage in sibling experiments that blocked baseline. bg_task tmux sessions do not inherit the caller's env (wrap in `bash -lc`).
