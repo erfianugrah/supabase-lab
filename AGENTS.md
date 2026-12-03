@@ -6737,6 +6737,54 @@ out/2026-11-23/.
   schema, OAuth identities, config-sync / Storage / Realtime repoint,
   parallel moves, the old-issuer third-party-auth bridge.
 
+## experiments/collation-drift - key facts (validated 2026-12-03, local Docker, Debian 11/12/13 PG 17, Debian 12 PG 15, Ubuntu 18.04 + PG 15.3, supabase/postgres 17.6.1.141 / 17.11.0.004 / 17.11.0.018; three full runs, 1,283 cells, none differ)
+
+- The mismatch warning is per database and per backend: a new connection to a database whose `datcollversion` differs from `pg_database_collation_actual_version` raises `WARNING: database "x" has a collation version mismatch` (autovacuum workers log it too); explicit collations warn separately, once per session, on first comparison. postgres and template1 carry their own record (CD01).
+- glibc 2.31 -> 2.36 -> 2.41 changed no sort order on 9,463 strings and 259,934 code points (version string differs, warning raised, indexes fine); glibc 2.27 -> 2.36 does. Every ICU pair tested (60/67/72/76) differs; version strings 153.80, 153.14, 153.120, 153.121 (ICU 75.1), 153.128 are not ordered by ICU version. The three supabase builds measured are all glibc 2.40 / ICU 75.1 / 153.121 (CD01, CD04).
+- A changed order breaks index paths, not seq scans (CD02): ICU 67->72 missed 6,000 of 9,000 lookups, amcheck XX002, a unique index admitted 1,200 of 1,800 duplicates; glibc 2.27->2.36 missed 8,216 and admitted 1,734. REINDEX repairs; REINDEX of a unique index fails with 23505 until duplicates are deleted.
+- REFRESH COLLATION VERSION without REINDEX changes only the recorded version (CD03): the warning goes, every wrong result stays. Safe only if the sort did not change, which the version string cannot show.
+- The supabase images report the libc they load (Nix-store glibc 2.40, ICU 75.1; base OS Alpine/musl), so "reports bundled glibc, loads the system one" did not hold on the three arm64 images (CD04). Emulated amd64 vs arm64 of one tag: identical versions and sort (CD05).
+- A replica on a newer image than its primary warns alone and returns wrong index results when the order changed; REFRESH on the standby fails (25006); repairs on the old-image primary replicate and change nothing on the standby (CD06). Hosted fleet not measured.
+
+## experiments/lock-table - key facts (validated 2026-12-03, local Docker, supabase/postgres 17.6.1.178 / 17.11.0.004 / 15.14.1.178 and postgres:17-alpine; LT01-LT03 run, n = 3 identical; LT04 hosted scaffold not applied)
+
+- 53200 "out of shared memory" carries the hint `max_locks_per_transaction` or `max_pred_locks_per_transaction` (PG 15 unquoted, PG 17 quoted). Both are postmaster-context, 64 by default on the images; as the `postgres` role ALTER SYSTEM gives 42501 and ALTER ROLE/SET give 55P02.
+- One transaction took 12,016 lock entries at `max_connections` 90 / 64 (docs formula 5,760; MaxBackends form 7,168, recalled), 44,992 at 256, 19,413 at `max_connections` 160; failure N = capacity / entries per table, within 3 tables.
+- At the Small default (90, 64), plain identity-PK tables in ONE transaction: CREATE 2,401, ownership change 2,401, DROP SCHEMA CASCADE 1,497 (8.02 entries per table; 19.02 for a table with FK, UNIQUE, second index, CHECK, RLS policy, trigger), single-transaction restore 2,350-2,400, pg_dump 11,850-11,900. 17.11 images take 7 entries per CREATE TABLE against 5 on 17.6 and 15.14.
+- SERIALIZABLE: reading rows of one table never exhausts the predicate table (promotion to a relation lock after about max_pred_locks_per_transaction/2 tuple locks); one session point-reading one row per table hits 53200 at 3,615 tables for 64; concurrent sessions share the pool; committed serializable transactions keep SIREAD locks while another serializable transaction is open.
+
+## experiments/multixact-slru - key facts (validated 2026-12-03, local Docker, stock and supabase/postgres 17.11 and 15.19, 177 arm-runs, n = 3-10, arms alternating, shared VM load 4.3-39.9; MX05 hosted scaffold not applied)
+
+- One MultiXact per locking transaction, not per statement: FK inserts, FK inserts with a savepoint per insert and SELECT FOR SHARE all gave 1.00 per batch; savepoints add subtransaction-SLRU hits, not MultiXacts (MX00, MX01, MX03).
+- Creating MultiXacts alone is cheap (140k-320k/min, 0 member SLRU reads). Updating the FK-locked parent row is what hurts: at 64 clients batch p50 2.6-4x the control, 38k-155k member SLRU reads/s, active backends ~93% on LWLock:BufferContent, SLRU waits 1-24%; at 32 clients no penalty (cliff, not slope) (MX01, MX04, MX06).
+- PG17 `multixact_member_buffers` (32) / `multixact_offset_buffers` (16), postmaster context: 16x removed member reads in 15 of 15 runs but cut median latency only 15-20% (p95 still 3x control) (MX02). Side-table update, 16 parent rows or no FK each brought p50 from 24.7 to ~12 ms (MX03).
+- pg_stat_slru names: PG17 multixact_member / multixact_offset, PG15 MultiXactMember / MultiXactOffset. The reported 6,400/min production case was not reproduced at that rate (MX01 C).
+
+## experiments/hnsw-plan-shapes - key facts (validated 2026-12-03, local Docker, pgvector 0.8.7 and supabase/postgres 17.12.0.006 with pgvector 0.8.2; 100,000 synthetic vector(384), m 16, ef_construction 64)
+
+- The index is lost when the distance is computed for every row before ORDER BY/LIMIT (MATERIALIZED CTE with the distance in its select list and ORDER BY outside, OFFSET 0 subquery, ORDER BY 1 - distance DESC): seq scan, 16.5-21.9x slower. A MATERIALIZED CTE with ORDER BY/LIMIT inside uses it, so the keyword is not the cause (HP01).
+- A tenant filter on a global HNSW index post-filters (4% tenant: 1.5-1.75 of 10 rows, recall 0.13-0.17); `hnsw.iterative_scan` returned 10 rows (recall 0.89-1, ~2x blocks); per-tenant partial indexes work except under generic plans; effective_cache_size 128MB on the supabase image changed one generic-plan shape (HP01).
+- Literal embeddings are one pg_stat_statements entry with `$1` like bound parameters; only ARRAY[...] literals with integer-formatted elements split entries (HP02).
+- idx_scan: REINDEX, REINDEX CONCURRENTLY and VACUUM FULL keep it; DROP + CREATE, a single-table counter reset (which also sets pg_stat_database.stats_reset) and crash recovery zero it (HP03). A build that outgrows maintenance_work_mem logs "hnsw graph no longer fits into maintenance_work_mem after N tuples" and ran 4.1-4.2x slower (HP04).
+
+## experiments/lock-queue - key facts (validated 2026-12-03, local Docker: Postgres 17.11, PgBouncer 1.25.2 transaction mode, PostgREST 14.18 through PgBouncer; n = 3)
+
+- `lock_timeout` bounds each statement's wait, not the migration: three ALTERs at T = 2000 ms blocked the first table's readers ~5.1 s; `statement_timeout` is per statement too, including inside one simple-query message. `SET lock_timeout` outlives COMMIT and reaches the next client through transaction-mode PgBouncer; `SET LOCAL` does neither (LQ01, LQ04).
+- A waiting ACCESS EXCLUSIVE queues every later reader: 0 answers per second on both paths for the 20 s wait, PgBouncer cl_waiting 10 per role, PostgREST 504 PGRST003 from 11 s; `pgrst_db_pool_waiting` did not show the queue. A 2 s lock_timeout bounded the stall with no errors; recovery within ~1 s of the commit (LQ02).
+- No pooler wedge on PgBouncer in 12 arms; abandoned queries pile up as waiting backends and PgBouncer returns cached login errors after the lock; with query_timeout 5 s PostgREST answered 503 PGRST002 for ~12.5 s after it, then healed. Supavisor not measured (LQ03, work-supabase-lab#374).
+- A 250 ms lock_timeout retry loop kept readers' longest stall at 222/212/217 ms (PostgREST) against 4963/2480/960 ms for a one-shot migration (LQ04).
+
+## experiments/extension-acl - key facts (validated 2026-12-03, local Docker: supabase/postgres 17.11.0.018 with PostGIS 3.3.7, PostgREST v14.18, pg_graphql 1.6.2; n = 1; no hosted project)
+
+- `create extension postgis schema public` as `postgres` leaves `public.spatial_ref_sys` owned by `supabase_admin` with anon, authenticated and service_role at `arwdDxtm` (granted by `supabase_admin` through its default privileges), RLS off; the Data API opt-in revoke for role `postgres` does not touch them (EA01). anon and authenticated wrote it over PostgREST and pg_graphql, 11 of 11 write requests (EA02).
+- As `postgres`: REVOKE succeeds with "no privileges could be revoked" and changes nothing; GRANTED BY, SET ROLE, ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin, RLS, policies, owner change, SET SCHEMA are refused. A blocking trigger closes both paths; DROP EXTENSION works (EA03).
+- Drop and re-create in `extensions`: anon gets no grant, but geometry columns of user tables and user rows in spatial_ref_sys are lost. The docs' relocation block run as `supabase_admin` keeps data and keeps anon `arwdDxtm`: pg_graphql writes work, REST does not expose the schema (EA04).
+- 9 extension-owned tables with RLS off are anon-writable across the image's extensions (7 in public: postgis, address_standardizer_data_us, pg_partman, wrappers; 2 in net) (EA05). The vendored splinter names the table while it is in public and nothing once it is in extensions, so security-lockdown S22d's "does not lint extension-owned objects" reads "outside public" (EA07).
+
+## experiments/replica-parity and pitr-after-restore - status (2026-12-03)
+
+Scaffolds only, not applied: they create billable projects, replicas and the PITR add-on and wait for the owner (cost and commands in each README). Prior results already answer parts: RR08 (postgres-config overrides of max_standby_streaming_delay and hot_standby_feedback reach the replica within 10 s), RR08l-n (feedback on), RR09/RR10 (replica ENOSPC after a large write), RP02/RP08/RP10c (second restore). No Management API route promotes a replica (work-supabase-lab#372).
+
 ## Loop battery results, 2026-08-17/18
 
 Moved from the dotfiles `self-correcting-loop` skill (2026-12-03, dotfiles#780): the skill keeps the generic rule, the evidence lives here.
