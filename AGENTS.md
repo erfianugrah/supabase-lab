@@ -224,8 +224,10 @@ L11/L12 because this step was skipped.
   `printf 'Authorization: Bearer %s\n' "$$SUPABASE_ACCESS_TOKEN" | curl -H @-`
   for auth headers. `make -n <target>` then prints no credential (it still
   EXECUTES any line that contains `$(MAKE)`). `harness/src/makefile-secrets.test.ts`
-  enforces this on every Makefile, and `harness/src/argv-secrets.test.ts` on
-  the TS modules that spawn psql/pgbench/pg_dump/supabase/docker: build the DSN
+  enforces this on every Makefile, and `harness/src/argv-secrets.test.ts`
+  on every tracked non-test `.ts` under harness/ and experiments/ and every
+  experiments `.mjs` (a DSN and argv pattern scan, so it covers the modules
+  that spawn psql/pgbench/pg_dump/supabase/docker): build the DSN
   without the password and pass `{ ...process.env, PGPASSWORD }` (the CLI's
   `--db-url` resolves a missing password from PGPASSWORD, in libpq order), `-e NAME`
   for docker, a 0600 file for `aws ssm send-command --parameters file://`. A
@@ -1591,6 +1593,18 @@ its experiment dir and planRun honours `--experiment` as a REAL filter -
 before 2026-08-18 it was a label only, and `--only I04` ran both twins.
 Always pass `--experiment <dir>` in probes.
 
+## Harness - list files through Bun.spawnSync, not Bun.$ (2026-12-04, #373)
+
+`bun test` in harness/ hung forever in some runs when several bun
+processes ran at once under CPU load: a `Bun.$` `git ls-files` promise
+stayed pending after the child had exited (bun 1.3.14, macOS arm64;
+isolated repro 22/81 and 29/64 hung with `Bun.$`, 0/64 with
+`Bun.spawnSync` or `Bun.spawn`). A single quiet run never hung, which is
+why it looked environmental. List files through `harness/src/git-ls.ts`
+(`Bun.spawnSync`) and keep a describe that runs a subprocess synchronous;
+`Bun.$ mkdir` and `git rev-parse` did not hang in the same stress and are
+still used (settle and registry tests, `src/run.ts`). Upstream report: #376.
+
 ## experiments/compute-disk - key facts (validated 2026-08-19; autoscale write surface re-probed 2026-09-23; paid-plan fill D10/D11 2026-10-01; D09 rewritten and re-run 2026-10-23; D13 live IOPS change 2026-11-04)
 
 Self-provisioning (no tofu), Pro/Team/Free orgs, modules D01-D13 (D11 is a
@@ -2819,9 +2833,11 @@ assumes prose quotes by paste.
   result title and the items of its own comma lists, so a module duration or
   a figure only the title carries is no longer listed (#261).
 - `harness/src/identifiers.test.ts` scans every tracked markdown file,
-  every `out/` artifact and (since 2026-09-07) every tracked source, config
-  and script file for the project-ref SHAPE (20 lowercase letters) and for
-  emails, so a ref nobody listed still fails `bun test harness`. The
+  every `out/` artifact and (since 2026-09-07) the tracked and untracked
+  `.ts`, `.tf`, `.tfvars`, `.jsonc`, `.sh`, Makefile, `.yaml`, `.yml` and
+  `.toml` files (not `.tsx`, `.mjs`, `.js`, `.sql`, `.hcl` or `.json`
+  outside `out/`) for the project-ref SHAPE (20 lowercase letters), emails
+  and credential ids, so a ref nobody listed still fails `bun test harness`. The
   2026-09-07 history sweep found four modules (I03, L01, M04) and the
   rendered edge-resilience wrangler.jsonc holding refs as constants at HEAD
   while the prose-only scan passed; the refs moved to `ctx.peers.legacy`,
