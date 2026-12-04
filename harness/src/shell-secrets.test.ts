@@ -27,8 +27,8 @@
  * in-process (their arguments never reach an exec).
  */
 import { describe, expect, test } from "bun:test";
-import { $ } from "bun";
 import { resolve } from "node:path";
+import { gitLsFiles } from "./git-ls";
 
 const ROOT = resolve(import.meta.dir, "../..");
 
@@ -353,8 +353,8 @@ export function scanShell(file: string, src: string): Offence[] {
 
 // Tracked files only, like argv-secrets.test.ts: gitignored vendor checkouts
 // (e.g. experiments/client-keyed-objects/work/) are not the lab's scripts.
-async function shellScripts(): Promise<string[]> {
-  const ls = await $`git -C ${ROOT} ls-files -- ${"experiments/*.sh"} ${"harness/*.sh"}`.quiet().text();
+function shellScripts(): string[] {
+  const ls = gitLsFiles(ROOT, ["--", "experiments/*.sh", "harness/*.sh"]);
   return ls.split("\n").filter((f) => f && !f.includes("node_modules/")).sort();
 }
 
@@ -460,8 +460,8 @@ describe("shell scanner", () => {
   });
 });
 
-describe("no shell script puts a credential on a command line", async () => {
-  const files = await shellScripts();
+describe("no shell script puts a credential on a command line", () => {
+  const files = shellScripts();
   test("there are shell scripts to scan", () => {
     expect(files.length).toBeGreaterThan(10);
   });
