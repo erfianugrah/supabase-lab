@@ -11,6 +11,15 @@
 > real-embedding recall measurement for H3; the project is destroyed.
 > Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
+> **Status (2026-12-04): 12 of 16 boxes ticked; of the 7 that were open, 3
+> ticked, 3 struck, 1 left open and dropped.** G12 shipped (RUNLOG "G12 - cost
+> per document (2026-08-14)", edbda6b). H1 and H2 are answered in the RUNLOG
+> ("Hosting the read UI: Storage cannot, Workers can"; G01 and "On 'just use
+> Apache AGE' and 'wait for PGQ in PG19'"). Struck: G15 (superseded by G12 and
+> `COMPUTE-DISK.md` section 2), H3 and H4 (not repo
+> work). Open: E3, the graded precision sample on the AU documents; dropped by
+> the owner 2026-11-30 (see above).
+
 > **STATUS 2026-08-14: SUBSTANTIALLY LANDED.** Tracks E (headline), F
 > (corpus, time, resolution) and most of G (fusion run, region, OCR, per-PDF
 > arithmetic) shipped the same day; details in the RUNLOG. G12's write-up is
@@ -79,7 +88,7 @@ Demo-grade precision on the documents actually shown, not production NER.
   byte-exact provenance).
 - [ ] **E3: Record the precision statement on the curated documents.** Same
   honesty standard as B1: measured on those documents, stated as demo-grade,
-  no production-recogniser claim.
+  no production-recogniser claim. (dropped 2026-11-30 by the owner, see Status: no graded sample on the AU documents)
 
 ## Track F - corpus engineering: bridging, time, resolution
 
@@ -115,7 +124,7 @@ a number.
 - [x] **G11: Real-pipeline scale probe.** Follows the established `G0n`
   module contract in the `pvlab` harness. Asserts that the run completed and
   recorded; never what it recorded.
-- [ ] **G12: Cost per document.** The per-genre extraction ratios from G11
+- [x] **G12: Cost per document.** The per-genre extraction ratios from G11
   convert the infrastructure figure into a per-document cost. Quote both
   units: a per-month infrastructure number cannot be compared against
   anything priced per document, and the comparison gets made in whatever
@@ -127,22 +136,23 @@ a number.
   stage for below-threshold documents, or the boundary stated explicitly in
   GUIDE.md and the demo copy - before a viewer discovers it. Detection is
   already measured (G09).
-- [ ] **G15: Disk headroom before loading.** The experiment project measured
+- [ ] ~~**G15: Disk headroom before loading.** The experiment project measured
   88% disk full at the 2026-08-11 audit, and the single-project disk ceiling
   is not discoverable via the Management API (G06/G08). Size headroom
-  explicitly before a larger corpus goes in.
+  explicitly before a larger corpus goes in.~~ (superseded: G12's per-document disk arithmetic and COMPUTE-DISK.md section 2)
 
 ## Track H - hosting and extension facts
 
-- [ ] **H1: Hosting.** The demo runs on disposable infrastructure on a
-  personal domain; the rebuild is one command and 446s.
-  Supabase Storage cannot host the UI (serves HTML as `text/plain`,
-  measured).
-- [ ] **H2: Apache AGE.** AGE is absent from the extension catalogue and its
+- [x] **H1: Hosting.** The demo runs on disposable infrastructure on a
+  personal domain; the rebuild is one command and 446s. Supabase Storage
+  cannot host the UI (serves HTML as `text/plain`, measured).
+- [x] **H2: Apache AGE.** AGE is absent from the extension catalogue and its
   availability is a packaging request to the provider, not a design option.
-- [ ] **H3: Vector recall.** The vectors in this build are synthetic, so no
-  recall claim exists.
-- [ ] **H4: Data scope.** Public documents only.
+- [ ] ~~**H3: Vector recall.** The vectors in this build are synthetic, so no
+  recall claim exists.~~ (not repo work; the real-embedding recall
+  measurement is dropped, see Status)
+- [ ] ~~**H4: Data scope.** Public documents only.~~ (not repo work, see
+  Status)
 
 ## Sequencing
 

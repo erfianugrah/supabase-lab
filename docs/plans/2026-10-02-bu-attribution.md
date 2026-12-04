@@ -16,6 +16,16 @@ optional BA05 run (a second user), Q12 (M07 on a platform-plan invoice) and
 Q14 (SP04, an org-scoped PAT created in the dashboard).
 Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
+**Status (2026-12-04): 7 of 11 boxes ticked, 4 struck, none open.** The four
+boxes that were open are scrapped with their cards (all scrapped 2026-11-30 by
+the owner): Task 3 (Q9, BA04) with work-supabase-lab#34, Task 4's optional
+BA05 run (Q10) with #35, Task 5 (Q12, M07 on a platform-plan invoice) with #36
+and Task 5b (Q14, org-scoped PAT) with #33. The seven ticked boxes are
+unchanged (Tasks 1, 2 and 6; commits 2f4c4fa and fbb344f). Q13 is a ledger
+row, not a box, and stays carried by the open card work-supabase-lab#37 (the
+v2 member-role PATCH and invitations POST on an Enterprise org); its premise
+moved on 2026-11-12, see the Status above.
+
 **Status (2026-10-08):** Tasks 1, 2 and 6 done; Q1-Q8, Q10, Q11 and Q13
 answered. Open: Q9 (Task 3, second org), Q12 (Task 5, invoice), Q14 (Task 5b,
 scoped token), optional BA05 run (Task 4).
@@ -137,28 +147,28 @@ unit from `parent_project_ref`; names are hints, never the record.
 
 ### Task 3: transfer-in (Q9)
 
-- [ ] A second org under the same token as `PVLAB_ORG_SOURCE`; run BA04.
+- [ ] ~~A second org under the same token as `PVLAB_ORG_SOURCE`; run BA04.~~ (scrapped with work-supabase-lab#34)
 
 ### Task 4: member scope (Q10) and audit identity (Q11)
 
 - [x] BA05 written: create / list / read / future-project visibility with
       the member's token.
-- [ ] Optional: run BA05 at project-scoped Developer, org-wide Developer and
+- [ ] ~~Optional: run BA05 at project-scoped Developer, org-wide Developer and
       project-scoped Administrator to confirm the documented behaviour on the
-      Management API. Needs a second user who can join the org.
+      Management API. Needs a second user who can join the org.~~ (scrapped with work-supabase-lab#35)
 - [x] ~~After a BA02 run, read the org audit log entry for the create~~ -
       dropped 2026-10-07: the audit log is not an attribution input (step 7).
 
 ### Task 5: invoice (Q12)
 
-- [ ] M07 against a platform-plan invoice PDF; list the org-level lines.
+- [ ] ~~M07 against a platform-plan invoice PDF; list the org-level lines.~~ (scrapped with work-supabase-lab#36)
 
 ### Task 5b: scoped token (Q14)
 
-- [ ] Create an org-scoped PAT with Organization Projects (Read-write);
+- [ ] ~~Create an org-scoped PAT with Organization Projects (Read-write);
       record whether it creates a project, reads a project created after the
       token was issued, and whether its `x-ratelimit-remaining` drops on a
-      classic PAT's calls from the same user.
+      classic PAT's calls from the same user.~~ (scrapped with work-supabase-lab#33)
 - Status 2026-10-10: the measurement modules exist (experiments/scoped-pats,
       SP01-SP10) but the token cannot be created through any API (SP01: no
       creation operation in the public `/v1` OpenAPI; the dashboard route

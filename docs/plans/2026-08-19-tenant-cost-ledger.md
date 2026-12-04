@@ -11,6 +11,16 @@
 > Tasks 2-12; Tasks 11-12 would also need a Gatekeeper checkout, which the
 > work Mac still lacks. Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
+> **Status (2026-12-04): 7 of 64 boxes ticked (Task 1), 57 struck as
+> scrapped.** Task 1, the scaffold, is commit 2490cc2 in the `tenant-ledger`
+> repo, not this one: `package.json`, `tsconfig.json`, `biome.json`,
+> `.gitignore`, `.env.example`, `bun.lock` and a one-line `src/index.ts`; the
+> typecheck output of Step 6 was not recorded. Tasks 2-10 are scrapped with
+> work-supabase-lab#5, Task 11 with work-supabase-lab#6 and Task 12 with
+> work-tenant-ledger#1, which covers the whole plan; work-supabase-lab#184
+> (the M02/M04 Gatekeeper re-runs) is scrapped too. No open card carries any
+> of it.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or implement this plan task-by-task in-session. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the tenant-cost attribution + invoice reconciliation service that turns Supabase usage into a per-project cost ledger, plus the Gatekeeper policy templates that gate its access.
@@ -102,14 +112,14 @@ monthly (operator, local):
 - Create: `<tenant-ledger>/.gitignore`
 - Create: `<tenant-ledger>/.env.example`
 
-- [ ] **Step 1: Create the skeleton**
+- [x] **Step 1: Create the skeleton**
 
 ```bash
 mkdir -p <tenant-ledger>/{src,test,schema,scripts}
 cd <tenant-ledger> && git init
 ```
 
-- [ ] **Step 2: Write `package.json`**
+- [x] **Step 2: Write `package.json`**
 
 ```json
 {
@@ -131,7 +141,7 @@ cd <tenant-ledger> && git init
 }
 ```
 
-- [ ] **Step 3: Write `tsconfig.json`**
+- [x] **Step 3: Write `tsconfig.json`**
 
 ```json
 {
@@ -148,7 +158,7 @@ cd <tenant-ledger> && git init
 }
 ```
 
-- [ ] **Step 4: Write `biome.json`**
+- [x] **Step 4: Write `biome.json`**
 
 ```json
 {
@@ -157,7 +167,7 @@ cd <tenant-ledger> && git init
 }
 ```
 
-- [ ] **Step 5: Write `.gitignore` and `.env.example`**
+- [x] **Step 5: Write `.gitignore` and `.env.example`**
 
 ```
 # .gitignore
@@ -177,12 +187,12 @@ POLL_WINDOW_MINUTES=60   # poll event window; re-polls in the same window are id
 # TEST_ORG_SLUG=         # org allowed to host throwaway integration projects
 ```
 
-- [ ] **Step 6: Install + verify toolchain**
+- [x] **Step 6: Install + verify toolchain**
 
 Run: `cd <tenant-ledger> && bun install && bun run typecheck`
 Expected: `bun install` succeeds; `tsc --noEmit` runs clean on the empty `src/`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add -A && git commit -m "chore: scaffold tenant-ledger"
@@ -198,7 +208,7 @@ git add -A && git commit -m "chore: scaffold tenant-ledger"
 - Create: `<tenant-ledger>/schema/schema.sql`
 - Test: `<tenant-ledger>/test/schema-shape.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [ ] ~~**Step 1: Write the failing test**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 // test/schema-shape.test.ts
@@ -225,12 +235,12 @@ test('rollup flush is an upsert on the M06 key', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [ ] ~~**Step 2: Run it to verify it fails**~~ (scrapped with work-supabase-lab#5)
 
 Run: `cd <tenant-ledger> && bun test test/schema-shape.test.ts`
 Expected: FAIL - schema.sql does not exist yet, so the matchers find nothing.
 
-- [ ] **Step 3: Write `schema/schema.sql`**
+- [ ] ~~**Step 3: Write `schema/schema.sql`**~~ (scrapped with work-supabase-lab#5)
 
 ```sql
 -- tenant-ledger store schema. Idempotent: safe to re-run (psql -f).
@@ -365,12 +375,12 @@ insert into public.rate_card (meter, unit, usd_per_unit, source) values
 on conflict (meter) do nothing;
 ```
 
-- [ ] **Step 4: Run the test - expect PASS**
+- [ ] ~~**Step 4: Run the test - expect PASS**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/schema-shape.test.ts`
 Expected: PASS (3 tests).
 
-- [ ] **Step 5: Commit**
+- [ ] ~~**Step 5: Commit**~~ (scrapped with work-supabase-lab#5)
 
 ```bash
 git add schema/schema.sql test/schema-shape.test.ts
@@ -388,7 +398,7 @@ git commit -m "feat: ledger-store schema (M06 event/rollup, rate card, recon vie
 - Create: `<tenant-ledger>/src/gw.ts`
 - Test: `<tenant-ledger>/test/gw.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [ ] ~~**Step 1: Write the failing test**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 // test/gw.test.ts
@@ -441,12 +451,12 @@ test('mgmt leaves non-JSON bodies un-parsed but keeps text', async () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [ ] ~~**Step 2: Run to verify failure**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/gw.test.ts`
 Expected: FAIL - `../src/gw` has no module.
 
-- [ ] **Step 3: Write `src/config.ts`**
+- [ ] ~~**Step 3: Write `src/config.ts`**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 export interface Config {
@@ -478,7 +488,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 }
 ```
 
-- [ ] **Step 4: Write `src/gw.ts`**
+- [ ] ~~**Step 4: Write `src/gw.ts`**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 import type { Config } from './config';
@@ -521,12 +531,12 @@ export async function mgmt(
 }
 ```
 
-- [ ] **Step 5: Run the tests - expect PASS; typecheck**
+- [ ] ~~**Step 5: Run the tests - expect PASS; typecheck**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/gw.test.ts && bun run typecheck`
 Expected: 3 tests PASS, tsc clean.
 
-- [ ] **Step 6: Commit**
+- [ ] ~~**Step 6: Commit**~~ (scrapped with work-supabase-lab#5)
 
 ```bash
 git add src/config.ts src/gw.ts test/gw.test.ts
@@ -543,7 +553,7 @@ git commit -m "feat: gateway management-api client"
 - Create: `<tenant-ledger>/src/collect.ts`
 - Test: `<tenant-ledger>/test/collect.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [ ] ~~**Step 1: Write the failing test**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 // test/collect.test.ts
@@ -570,12 +580,12 @@ test('lastCompleteBucket: only buckets whose hour fully elapsed qualify, newest 
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [ ] ~~**Step 2: Run to verify failure**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/collect.test.ts`
 Expected: FAIL - module not found.
 
-- [ ] **Step 3: Write `src/collect.ts`**
+- [ ] ~~**Step 3: Write `src/collect.ts`**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 import { mgmt } from './gw';
@@ -669,12 +679,12 @@ export async function collectOrg(cfg: Config, now: Date = new Date(), fetchFn: t
 }
 ```
 
-- [ ] **Step 4: Run tests - expect PASS**
+- [ ] ~~**Step 4: Run tests - expect PASS**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/collect.test.ts && bun run typecheck`
 Expected: 2 tests PASS, tsc clean.
 
-- [ ] **Step 5: Commit**
+- [ ] ~~**Step 5: Commit**~~ (scrapped with work-supabase-lab#5)
 
 ```bash
 git add src/collect.ts test/collect.test.ts
@@ -691,7 +701,7 @@ git commit -m "feat: org collectors (sku tier, db size, last complete api bucket
 - Create: `<tenant-ledger>/src/events.ts`
 - Test: `<tenant-ledger>/test/events.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [ ] ~~**Step 1: Write the failing test**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 // test/events.test.ts
@@ -746,12 +756,12 @@ test('paused project accrues no compute hours but keeps api events', () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [ ] ~~**Step 2: Run to verify failure**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/events.test.ts`
 Expected: FAIL - module not found.
 
-- [ ] **Step 3: Write `src/events.ts`**
+- [ ] ~~**Step 3: Write `src/events.ts`**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 import type { ApiBucket, ProjectSample } from './collect';
@@ -830,12 +840,12 @@ export function eventsForSample(s: ProjectSample, windowStartIso: string, window
 }
 ```
 
-- [ ] **Step 4: Run tests - expect PASS**
+- [ ] ~~**Step 4: Run tests - expect PASS**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/events.test.ts && bun run typecheck`
 Expected: 5 tests PASS, tsc clean.
 
-- [ ] **Step 5: Commit**
+- [ ] ~~**Step 5: Commit**~~ (scrapped with work-supabase-lab#5)
 
 ```bash
 git add src/events.ts test/events.test.ts
@@ -852,7 +862,7 @@ git commit -m "feat: poll-to-events translation with deterministic idempotency k
 - Create: `<tenant-ledger>/src/store.ts`
 - Test: `<tenant-ledger>/test/store.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [ ] ~~**Step 1: Write the failing test**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 // test/store.test.ts
@@ -906,12 +916,12 @@ test('upsertEvents throws with body snippet on HTTP error', async () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [ ] ~~**Step 2: Run to verify failure**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/store.test.ts`
 Expected: FAIL - module not found.
 
-- [ ] **Step 3: Write `src/store.ts`**
+- [ ] ~~**Step 3: Write `src/store.ts`**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 import type { Config } from './config';
@@ -988,12 +998,12 @@ export async function queryView<T>(cfg: Config, path: string, fetchFn: typeof fe
 }
 ```
 
-- [ ] **Step 4: Run tests - expect PASS**
+- [ ] ~~**Step 4: Run tests - expect PASS**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/store.test.ts && bun run typecheck`
 Expected: 3 tests PASS, tsc clean.
 
-- [ ] **Step 5: Commit**
+- [ ] ~~**Step 5: Commit**~~ (scrapped with work-supabase-lab#5)
 
 ```bash
 git add src/store.ts test/store.test.ts
@@ -1010,7 +1020,7 @@ git commit -m "feat: postgrest store writer (events upsert, samples, flush rpc, 
 - Create: `<tenant-ledger>/src/cli.ts`
 - Create: `<tenant-ledger>/scripts/integration-live.ts`
 
-- [ ] **Step 1: Write `src/cli.ts`**
+- [ ] ~~**Step 1: Write `src/cli.ts`**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 #!/usr/bin/env bun
@@ -1149,12 +1159,12 @@ switch (cmd) {
 
 Note: `upsertInvoice` is cli-level glue (importer for the two CLI-only flags); the pure parse + mapping logic lives in `invoice.ts` and is tested there.
 
-- [ ] **Step 2: Verify it compiles**
+- [ ] ~~**Step 2: Verify it compiles**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun run typecheck`
 Expected: clean (references to `report.ts` / `invoice.ts` resolve once Tasks 8-9 land - if run earlier, add them first or expect missing-module errors only).
 
-- [ ] **Step 3: Write `scripts/integration-live.ts`**
+- [ ] ~~**Step 3: Write `scripts/integration-live.ts`**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 /**
@@ -1244,7 +1254,7 @@ try {
 }
 ```
 
-- [ ] **Step 4: Commit**
+- [ ] ~~**Step 4: Commit**~~ (scrapped with work-supabase-lab#5)
 
 ```bash
 git add src/cli.ts scripts/integration-live.ts
@@ -1261,7 +1271,7 @@ git commit -m "feat: CLI (poll/flush/report/ingest/reconcile) + live integration
 - Create: `<tenant-ledger>/src/report.ts`
 - Test: `<tenant-ledger>/test/report.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [ ] ~~**Step 1: Write the failing test**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 // test/report.test.ts
@@ -1295,12 +1305,12 @@ test('reconciliation marks invoice-only and compared rows', () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [ ] ~~**Step 2: Run to verify failure**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/report.test.ts`
 Expected: FAIL - module not found.
 
-- [ ] **Step 3: Write `src/report.ts`**
+- [ ] ~~**Step 3: Write `src/report.ts`**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 export interface CostRow {
@@ -1364,12 +1374,12 @@ export function renderReconciliation(rows: ReconRow[]): string {
 }
 ```
 
-- [ ] **Step 4: Run tests - expect PASS**
+- [ ] ~~**Step 4: Run tests - expect PASS**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/report.test.ts && bun run typecheck`
 Expected: 2 tests PASS, tsc clean.
 
-- [ ] **Step 5: Commit**
+- [ ] ~~**Step 5: Commit**~~ (scrapped with work-supabase-lab#5)
 
 ```bash
 git add src/report.ts test/report.test.ts
@@ -1388,7 +1398,7 @@ git commit -m "feat: month-to-date report + reconciliation rendering"
 
 The M07 caveat was rate-keyed parsing (a line is "compute" iff its rate is 0.01344/0.0206). This parser is section-aware: it tracks the current invoice section heading and attributes each per-ref line to it, so new sections land as `invoice_only` lines instead of being mis-bucketed. The section-heading regex is deliberately generic; `SECTION_TO_METER` is extended the first time a real invoice shows a new heading.
 
-- [ ] **Step 1: Write the failing test**
+- [ ] ~~**Step 1: Write the failing test**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 // test/invoice.test.ts
@@ -1432,12 +1442,12 @@ test('garbage text yields no lines', () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [ ] ~~**Step 2: Run to verify failure**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test test/invoice.test.ts`
 Expected: FAIL - module not found.
 
-- [ ] **Step 3: Write `src/invoice.ts`**
+- [ ] ~~**Step 3: Write `src/invoice.ts`**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 import { $ } from 'bun';
@@ -1488,12 +1498,12 @@ export async function parseInvoicePdf(path: string): Promise<InvoiceLine[]> {
 }
 ```
 
-- [ ] **Step 4: Run tests - expect PASS, then full suite**
+- [ ] ~~**Step 4: Run tests - expect PASS, then full suite**~~ (scrapped with work-supabase-lab#5)
 
 Run: `bun test && bun run typecheck`
 Expected: all suites PASS (schema-shape 3, gw 3, collect 2, events 5, store 3, report 2, invoice 3 = 21 tests), tsc clean.
 
-- [ ] **Step 5: Commit**
+- [ ] ~~**Step 5: Commit**~~ (scrapped with work-supabase-lab#5)
 
 ```bash
 git add src/invoice.ts test/invoice.test.ts
@@ -1511,7 +1521,7 @@ git commit -m "feat: section-aware invoice parser"
 
 One-time, operator-run, direct-PAT (same model as the experiment harness: a god credential used locally for provisioning, never shipped to a runner). The poller itself never sees this credential.
 
-- [ ] **Step 1: Write the script**
+- [ ] ~~**Step 1: Write the script**~~ (scrapped with work-supabase-lab#5)
 
 ```ts
 /**
@@ -1610,12 +1620,12 @@ await $`chmod 600 ${envPath}`;
 console.log('.env updated (STORE_REF, STORE_SECRET_KEY). Remaining: GATEKEEPER_URL, GATEKEEPER_KEY, TENANT_ORG_SLUG (Task 12).');
 ```
 
-- [ ] **Step 2: Run it (operator)**
+- [ ] ~~**Step 2: Run it (operator)**~~ (scrapped with work-supabase-lab#5)
 
 Run: `cd <tenant-ledger> && SUPABASE_PAT=... bun scripts/provision-store.ts`
 Expected: org created or reused; project healthy; schema applied; `.env` has STORE_REF + STORE_SECRET_KEY. Takes ~2-3 min for the project to come up.
 
-- [ ] **Step 3: Commit the script (never .env)**
+- [ ] ~~**Step 3: Commit the script (never .env)**~~ (scrapped with work-supabase-lab#5)
 
 ```bash
 git add scripts/provision-store.ts
@@ -1635,7 +1645,7 @@ git commit -m "feat: production provisioning script for the ledger-store"
 
 NOTE on commits: `~/cf-stuff/workers/gatekeeper/.pi/harness.json` exists. If this task runs under the self-correcting loop, SKIP the commit step (the loop owns git state). Commit only for human/inline execution.
 
-- [ ] **Step 1: Write the failing test**
+- [ ] ~~**Step 1: Write the failing test**~~ (scrapped with work-supabase-lab#6)
 
 ```ts
 // test/policy-templates-metering.test.ts
@@ -1707,12 +1717,12 @@ describe('sb-tenant-observer', () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure**
+- [ ] ~~**Step 2: Run to verify failure**~~ (scrapped with work-supabase-lab#6)
 
 Run: `cd ~/cf-stuff/workers/gatekeeper && bun run test -- test/policy-templates-metering.test.ts`
 Expected: FAIL - `template exists` assertions (no such template ids yet).
 
-- [ ] **Step 3: Append the two templates to `SUPABASE_TEMPLATES` in `dashboard/src/lib/policy-templates.ts`**
+- [ ] ~~**Step 3: Append the two templates to `SUPABASE_TEMPLATES` in `dashboard/src/lib/policy-templates.ts`**~~ (scrapped with work-supabase-lab#6)
 
 ```ts
 	{
@@ -1745,16 +1755,16 @@ Expected: FAIL - `template exists` assertions (no such template ids yet).
 	},
 ```
 
-- [ ] **Step 4: Run the tests - expect PASS, plus the full suite**
+- [ ] ~~**Step 4: Run the tests - expect PASS, plus the full suite**~~ (scrapped with work-supabase-lab#6)
 
 Run: `bun run test -- test/policy-templates-metering.test.ts && bun run test`
 Expected: the new file passes (7 tests) and the existing suite stays green (the new templates flow through the shared template-validation test too).
 
-- [ ] **Step 5: Sync `docs/GUIDE.md`**
+- [ ] ~~**Step 5: Sync `docs/GUIDE.md`**~~ (scrapped with work-supabase-lab#6)
 
 Add `sb-tenant-observer` and `sb-usage-poller` rows to the "Policy Templates" appendix, same table format as the existing entries.
 
-- [ ] **Step 6: Commit (inline execution only - see harness note above)**
+- [ ] ~~**Step 6: Commit (inline execution only - see harness note above)**~~ (scrapped with work-supabase-lab#6)
 
 ```bash
 cd ~/cf-stuff/workers/gatekeeper
@@ -1771,7 +1781,7 @@ git commit -m "feat: metering policy templates (tenant observer, usage poller)"
 **Files:**
 - Create: `<tenant-ledger>/README.md`
 
-- [ ] **Step 1: Register the PAT as an upstream token (or reuse the existing supabase one)**
+- [ ] ~~**Step 1: Register the PAT as an upstream token (or reuse the existing supabase one)**~~ (scrapped with work-tenant-ledger#1)
 
 ```bash
 cd ~/cf-stuff/workers/gatekeeper
@@ -1782,7 +1792,7 @@ bun run cli upstream-tokens create --help   # then create with scope=supabase
 
 Expected: an `upt_...` id for the supabase upstream token.
 
-- [ ] **Step 2: Render the poller policy from the template**
+- [ ] ~~**Step 2: Render the poller policy from the template**~~ (scrapped with work-tenant-ledger#1)
 
 ```bash
 cd ~/cf-stuff/workers/gatekeeper
@@ -1796,7 +1806,7 @@ console.log(JSON.stringify(JSON.parse(JSON.stringify(p).replaceAll('org:<slug>',
 cat /tmp/poller-policy.json   # eyeball: org slug substituted, only read actions, project:* second statement
 ```
 
-- [ ] **Step 3: Mint the key**
+- [ ] ~~**Step 3: Mint the key**~~ (scrapped with work-tenant-ledger#1)
 
 ```bash
 cd ~/cf-stuff/workers/gatekeeper
@@ -1805,12 +1815,12 @@ bun run cli keys create --name tenant-ledger-poller --upstream-token-id <upt_...
 
 Expected: a new key id + bearer. Copy the bearer into `<tenant-ledger>/.env` as `GATEKEEPER_KEY`, plus `GATEKEEPER_URL` and `TENANT_ORG_SLUG`.
 
-- [ ] **Step 4: First live poll (the real end-to-end gate)**
+- [ ] ~~**Step 4: First live poll (the real end-to-end gate)**~~ (scrapped with work-tenant-ledger#1)
 
 Run: `cd <tenant-ledger> && bun src/cli.ts poll && bun src/cli.ts report`
 Expected: poll prints `{"projects":N,"events":...}` with HTTP 2xx all the way; report prints the month-to-date table with no UNPRICED rows for known SKUs. Run `poll` a SECOND time: `events_written` drops to ~0 (idempotency) and the report is unchanged - that is C2 proven in production.
 
-- [ ] **Step 5: Write `README.md`** (runbook for the operator)
+- [ ] ~~**Step 5: Write `README.md`** (runbook for the operator)~~ (scrapped with work-tenant-ledger#1)
 
 ```markdown
 # tenant-ledger
@@ -1830,7 +1840,7 @@ Schema changes: edit `schema/schema.sql`, re-apply with
 `psql "$STORE_PGURI" -f schema/schema.sql` (idempotent).
 ```
 
-- [ ] **Step 6: Install on the composer host**
+- [ ] ~~**Step 6: Install on the composer host**~~ (scrapped with work-tenant-ledger#1)
 
 ```bash
 # on the composer host (verify bun is present first: bun --version)
@@ -1842,7 +1852,7 @@ set -a; . /opt/tenant-ledger/.env; set +a; bun src/cli.ts poll
 
 Expected: identical JSON output to the local run in Step 4.
 
-- [ ] **Step 7: Register the composer pipeline**
+- [ ] ~~**Step 7: Register the composer pipeline**~~ (scrapped with work-tenant-ledger#1)
 
 ```bash
 # shape per composer docs/api-reference.md (worked example: scheduled recyclarr sync);
@@ -1865,7 +1875,7 @@ curl -sS -X POST "$COMPOSER_URL/api/v1/pipelines" \
 
 Expected: 2xx with the pipeline id. Trigger a manual run via the composer API and confirm the run record shows the poll JSON. Check `bun src/cli.ts report` the next day: ~24 compute-hour events per healthy project.
 
-- [ ] **Step 8: Commit**
+- [ ] ~~**Step 8: Commit**~~ (scrapped with work-tenant-ledger#1)
 
 ```bash
 cd <tenant-ledger>
