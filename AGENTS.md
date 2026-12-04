@@ -753,6 +753,10 @@ from the next run on).
   memoised index for tables (PR #4472), and plans before `usePool`, so
   neither 404 takes a pool connection (source-read,
   https://github.com/PostgREST/postgrest/blob/v14.18/src/PostgREST/Error.hs).
+  The image recipe fetched the upstream v14.18 artifact up to tag
+  v17.12.0.000-cli and Supabase's fork at 17.1 from v17.12.0.002-cli; the
+  fork's v17.1 and v17.2 keep the per-request function fuzzy set
+  (source-read 2026-12-04, RUNLOG DC22 note; DC22 not run on 17.x).
   A random name gets `hint: null`: the cost is paid with nothing returned.
   With 505 functions, a 110 req/s missing-function flood saturated both
   sizes within its first 15 s and held probe p50 at 14.3 to 22.9 s over
