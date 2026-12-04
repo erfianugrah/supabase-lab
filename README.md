@@ -529,11 +529,13 @@ facts):
   2026-12-03; see its RUNLOG.
 - `replica-parity` - hosted read replicas: settings parity with the primary,
   replica volume size, hot_standby_feedback with a long query, disk after
-  promotion (RPA01-RPA04). Scaffold only, not applied (billable); see its
-  README for the cost and the run commands.
+  promotion (RPA01-RPA04). RPA01-RPA03 run once on 2026-12-04 (RPA03 arm B
+  measured nothing); RPA04 not run (the OpenAPI document read 2026-12-03 lists
+  no route that promotes a replica); see its RUNLOG, and
+  its README for the cost and the run commands.
 - `pitr-after-restore` - which PITR targets stay selectable after an
-  in-place restore, and what a second restore keeps (PAR01-PAR02). Scaffold
-  only, not applied (billable); see its README.
+  in-place restore, and what a second restore keeps (PAR01-PAR02). PAR01 run
+  once on 2026-12-04; PAR02 not run; see its RUNLOG and README.
 - `rpc-serialization-retry` - a function that raises SQLSTATE 40001 behind
   PostgREST 12.2.12, 13.0.8, 14.18, 16.0 and 16.6: retry loop, what ends it,
   log bytes per attempt, MultiXact growth with a second locker, other codes

@@ -1,12 +1,15 @@
 # pitr-after-restore
 
-Status: scaffold only. Nothing in this directory has been run against the
-platform; the modules typecheck and the pure helpers have unit tests
-(`make test`). No figure below is a measurement of this experiment.
+Status: PAR01 ran on 2026-12-04, one run (n = 1), on one throwaway project at the
+platform's default compute size, with arms `gap,pre`; results and measurement
+caveats are in `RUNLOG.md`. PAR02 has not run (it needs a named project), and
+arm `post` and the control order `pre,gap` did not run. The pure helpers have
+unit tests (`make test`). The figures in the prior-art table below belong to
+other experiments' records, not to this experiment's run.
 
 After a restore, which restore points can still be selected, and which writes
-survive a second restore? One reported observation, not measured here: a
-restore does not remove the later point-in-time states, so a target from before
+survive a second restore? One reported observation (PAR01's single run is in
+`RUNLOG.md`): a restore does not remove the later point-in-time states, so a target from before
 the restore can still be chosen afterwards. The other reading is that the
 restore starts a new timeline and the states between the target and the restore
 call are gone. Both are consistent with the platform answering `201`; the
@@ -91,12 +94,13 @@ platform's 7-day retention is not exercised).
 
 List prices from the docs mirror read 2026-12-03, not metered: Micro compute
 $0.01344 an hour, Small $0.0206, `pitr_7` $0.137 an hour (about $100 a month);
-compute and PITR bill every started hour. PAR01 on the default (Micro) size is
+compute and PITR bill every started hour. PAR01 on the platform's default size
+(Micro assumed; PAR01's size was not read back) is
 about $0.15 an hour with `pitr_7`; `PVLAB_PAR_COMPUTE=small` is about $0.16. `PVLAB_PAR_ARCHIVE_WAIT_MIN` (default 20) bounds each wait for the window to pass a marker; `PVLAB_PAR_ORG_ROLE` (default `pro`) picks the org.
 
 | target | module | project | add-on | typical wall time (estimate) | billed hours | about |
 |---|---|---|---|---|---|---|
-| `make ledger` | PAR01 | 1 Micro | `pitr_7` | 45 to 90 min: create about 2 min; each marker wait for the quoted window to pass it (the archiver's last archive time, up to a few minutes); each restore 30 to 80 s on a small database (RP02, RP10) plus the settle window (60 s after the last non-healthy sample, at most 15 min); three restores by default | 1 to 2 | $0.15 to $0.30 |
+| `make ledger` | PAR01 | 1 (Micro assumed; size not read back on 2026-12-04) | `pitr_7` | 45 to 90 min (2026-12-04 run: 8.3 min): create about 2 min; each marker wait for the quoted window to pass it (the archiver's last archive time, up to a few minutes); each restore 30 to 80 s on a small database (RP02, RP10) plus the settle window (60 s after the last non-healthy sample, at most 15 min); three restores by default | 1 to 2 | $0.15 to $0.30 |
 | `make watch` | PAR02 | none created | none | `PVLAB_PAR_WATCH_MIN` (30) | 0 | the cost of the project being watched |
 
 Needs the owner's approval before any run: creating a billable project and the

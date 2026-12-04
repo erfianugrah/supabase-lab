@@ -1,0 +1,196 @@
+{
+  "startedAt": "2026-12-04T05:53:14.495Z",
+  "finishedAt": "2026-12-04T06:13:56.524Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "replica-parity",
+  "labCommit": "88d71593",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "RPA03a",
+      "title": "create primary (small, ap-southeast-1)",
+      "status": "pass",
+      "detail": "create HTTP 201; ACTIVE_HEALTHY after 10s",
+      "measurements": {
+        "create_http": 201,
+        "healthy_after_s": 10,
+        "size_requested": "small",
+        "region": "ap-southeast-1"
+      },
+      "durationMs": 1242027
+    },
+    {
+      "id": "RPA03b",
+      "title": "add-ons [ci_small], pitr_7 requested, disk default, keys, pooler",
+      "status": "pass",
+      "detail": "pitr_7 200; disk unchanged; keys ok; pooler ok",
+      "measurements": {
+        "pitr_http": 200,
+        "disk_post_http": "n/a",
+        "disk_grown_s": "n/a"
+      },
+      "durationMs": 1242028
+    },
+    {
+      "id": "RPA03c",
+      "title": "read-replicas/setup ap-southeast-1 (same region as the primary)",
+      "status": "pass",
+      "detail": "setup 0s HTTP 204 ; first session connection after 181s",
+      "measurements": {
+        "setup_http": 204,
+        "setup_attempts": 1,
+        "served_after_s": 181
+      },
+      "evidence": "0s HTTP 204 ",
+      "durationMs": 1242028
+    },
+    {
+      "id": "RPA03d",
+      "title": "schema and seed",
+      "status": "pass",
+      "detail": "1500000 rows, 120.8 MB heap, 16.5 s",
+      "measurements": {
+        "rows": 1500000,
+        "heap_mb": 120.8
+      },
+      "durationMs": 1242028
+    },
+    {
+      "id": "RPA03A",
+      "title": "arm A: feedback off, delay 30s, UPDATE writer + VACUUM, running pg_sleep for 120s",
+      "status": "info",
+      "detail": "replica transaction ended after 31.2 s: 40001 canceling statement due to conflict with recovery; replay stall 29.6 s (heartbeat age max 30567 ms, 1 episodes); conflicts snapshot 1, lock 0; replay_lag max 29823 ms; VACUUM not removable max 0; none; settings unchanged",
+      "measurements": {
+        "arm": "A",
+        "feedback": "off",
+        "max_standby_streaming_delay_s": 30,
+        "hold_s": 120,
+        "hold_mode": "running pg_sleep",
+        "txn_completed": "no",
+        "txn_ended_after_s": 31.2,
+        "txn_sqlstate": "40001",
+        "confl_snapshot_delta": 1,
+        "confl_lock_delta": 0,
+        "confl_bufferpin_delta": 0,
+        "confl_deadlock_delta": 0,
+        "longest_stall_s": 29.6,
+        "stale_episodes": 1,
+        "heartbeat_age_max_ms": 30567,
+        "replay_lag_max_ms": 29823,
+        "replica_xmin_age_max": "none",
+        "vacuum_not_removable_max": 0,
+        "lock_acquired_after_ms": "n/a"
+      },
+      "evidence": "stale episodes (start s, end s, max ms): 12.3-41.4 30567",
+      "durationMs": 1242028
+    },
+    {
+      "id": "RPA03B",
+      "title": "arm B",
+      "status": "fail",
+      "detail": "settings did not reach both nodes: PUT 200; feedback on, delay 30s; on primary after 10 s, replica after never s",
+      "durationMs": 1242028
+    },
+    {
+      "id": "RPA03L",
+      "title": "arm L: feedback on, delay 30s, lock, running pg_sleep for 120s",
+      "status": "info",
+      "detail": "replica transaction ended after 45.1 s: 40001 canceling statement due to conflict with recovery; replay stall 28.5 s (heartbeat age max 375468 ms, 2 episodes); conflicts snapshot 0, lock 1; replay_lag max 29270 ms; VACUUM not removable max n/a; ACCESS EXCLUSIVE held 0.2 s at +25.3 s, acquired after 16 ms; settings PUT 200; feedback on, delay 30s; on primary after 10 s, replica after 10 s",
+      "measurements": {
+        "arm": "L",
+        "feedback": "on",
+        "max_standby_streaming_delay_s": 30,
+        "hold_s": 120,
+        "hold_mode": "running pg_sleep",
+        "txn_completed": "no",
+        "txn_ended_after_s": 45.1,
+        "txn_sqlstate": "40001",
+        "confl_snapshot_delta": 0,
+        "confl_lock_delta": 1,
+        "confl_bufferpin_delta": 0,
+        "confl_deadlock_delta": 0,
+        "longest_stall_s": 28.5,
+        "stale_episodes": 2,
+        "heartbeat_age_max_ms": 375468,
+        "replay_lag_max_ms": 29270,
+        "replica_xmin_age_max": 195,
+        "vacuum_not_removable_max": "n/a",
+        "lock_acquired_after_ms": 16
+      },
+      "evidence": "stale episodes (start s, end s, max ms): 0.1-0.1 375468; 27-55.1 30184",
+      "durationMs": 1242028
+    },
+    {
+      "id": "RPA03Li",
+      "title": "arm Li: feedback on, delay 30s, lock, idle in transaction for 120s",
+      "status": "info",
+      "detail": "replica transaction ended after 120.3 s:  Client has encountered a connection error and is not queryable; replay stall 28.5 s (heartbeat age max 30154 ms, 1 episodes); conflicts snapshot 0, lock 1; replay_lag max 29399 ms; VACUUM not removable max n/a; ACCESS EXCLUSIVE held 0.2 s at +25.3 s, acquired after 15 ms; settings unchanged",
+      "measurements": {
+        "arm": "Li",
+        "feedback": "on",
+        "max_standby_streaming_delay_s": 30,
+        "hold_s": 120,
+        "hold_mode": "idle in transaction",
+        "txn_completed": "no",
+        "txn_ended_after_s": 120.3,
+        "txn_sqlstate": "none",
+        "confl_snapshot_delta": 0,
+        "confl_lock_delta": 1,
+        "confl_bufferpin_delta": 0,
+        "confl_deadlock_delta": 0,
+        "longest_stall_s": 28.5,
+        "stale_episodes": 1,
+        "heartbeat_age_max_ms": 30154,
+        "replay_lag_max_ms": 29399,
+        "replica_xmin_age_max": 191,
+        "vacuum_not_removable_max": "n/a",
+        "lock_acquired_after_ms": 15
+      },
+      "evidence": "stale episodes (start s, end s, max ms): 27.1-55.1 30154",
+      "durationMs": 1242028
+    },
+    {
+      "id": "RPA03L10",
+      "title": "arm L10: feedback on, delay 10s, lock, running pg_sleep for 120s",
+      "status": "info",
+      "detail": "replica transaction ended after 25.2 s: 40001 canceling statement due to conflict with recovery; replay stall 8.1 s (heartbeat age max 11640 ms, 2 episodes); conflicts snapshot 0, lock 1; replay_lag max 9170 ms; VACUUM not removable max n/a; ACCESS EXCLUSIVE held 0.2 s at +25.3 s, acquired after 15 ms; settings PUT 200; feedback on, delay 10s; on primary after 10 s, replica after 10 s",
+      "measurements": {
+        "arm": "L10",
+        "feedback": "on",
+        "max_standby_streaming_delay_s": 10,
+        "hold_s": 120,
+        "hold_mode": "running pg_sleep",
+        "txn_completed": "no",
+        "txn_ended_after_s": 25.2,
+        "txn_sqlstate": "40001",
+        "confl_snapshot_delta": 0,
+        "confl_lock_delta": 1,
+        "confl_bufferpin_delta": 0,
+        "confl_deadlock_delta": 0,
+        "longest_stall_s": 8.1,
+        "stale_episodes": 2,
+        "heartbeat_age_max_ms": 11640,
+        "replay_lag_max_ms": 9170,
+        "replica_xmin_age_max": 117,
+        "vacuum_not_removable_max": "n/a",
+        "lock_acquired_after_ms": 15
+      },
+      "evidence": "stale episodes (start s, end s, max ms): 0.1-0.1 11640; 27.1-34.7 9752",
+      "durationMs": 1242028
+    },
+    {
+      "id": "RPA03p",
+      "title": "teardown",
+      "status": "info",
+      "detail": "replica remove 204; project delete 200",
+      "durationMs": 1242028
+    }
+  ]
+}
