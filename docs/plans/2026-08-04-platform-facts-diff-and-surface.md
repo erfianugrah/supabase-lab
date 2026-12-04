@@ -13,6 +13,24 @@
 > diff` skip F04-F08, and the client-visible minor-upgrade window is
 > unmeasured. Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
+> **Status (2026-12-04): 20 of 23 boxes ticked, 2 struck, 1 open and
+> dropped.** Supersedes "never ticked" above. Task 1 (`diffArtifacts`):
+> 5897025 (`harness/src/diff.ts`, 8 tests in `diff.test.ts`; the mutation
+> check of Step 6 was re-run on 2026-12-04 on a scratch copy: replacing `if
+> (from === to)` with `if (true)` gives 3 fail and 5 pass, the original gives
+> 8 pass). Task 2 (`--diff`): 5897025 (`harness/src/run.ts` `diffMode`). Task
+> 3 (F04): 071629a (`tests/f04-regions.ts`, RUNLOG "F04 only"; the
+> no-catalogue reading was corrected by F04c in 9d2c529). Task 4 (F05):
+> 7942cdd (`tests/f05-control-plane-writes.ts`; its measurement keys differ
+> from the plan's `v1_member_*` names). Task 5: the dead `REPORT.md` echo is
+> fixed in `experiments/http-tier-lockdown/Makefile` and the `diff` target
+> exists (071629a; RUNLOG "Diff mode, first real exercise"). Task 6: the
+> RUNLOG F04 and F05 sections and the AGENTS.md platform-facts key facts.
+> Struck: Task 1 Step 2 (red run, no record) and Task 4 Step 2 (replaced by
+> enumerating the whole OpenAPI document). Open: Task 5 Step 3, `make probe`
+> still runs `--only F01,F02,F03`; dropped by the owner 2026-11-30 (see
+> above).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -113,7 +131,7 @@ Semantics the tests below pin, so do not "simplify" them away:
   to exclude. An earlier draft of this plan carried an `IGNORED_KEYS = new Set(["durationMs"])`
   and a test for it; both were dead. See Step 6.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `harness/src/diff.test.ts`:
 
@@ -220,12 +238,12 @@ describe("renderDiffMarkdown", () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [ ] ~~**Step 2: Run to verify it fails**~~ (process step, no record of the red run; test and code landed together in 5897025)
 
 Run: `bun test harness/src/diff.test.ts`
 Expected: FAIL - `Cannot find module './diff'`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `harness/src/diff.ts`:
 
@@ -339,17 +357,17 @@ export function renderDiffMarkdown(d: ArtifactDiff): string {
 }
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `bun test harness/src/diff.test.ts`
 Expected: PASS, 8 tests.
 
-- [ ] **Step 5: Typecheck**
+- [x] **Step 5: Typecheck**
 
 Run: `bun run typecheck`
 Expected: exit 0.
 
-- [ ] **Step 6: Prove the suite has teeth before moving on**
+- [x] **Step 6: Prove the suite has teeth before moving on**
 
 Green tests are not evidence that the tests test anything. Break the comparison and confirm
 the suite notices:
@@ -376,14 +394,14 @@ you add a filter here later, mutate it before you believe its test.
 **Files:**
 - Modify: `harness/src/run.ts`
 
-- [ ] **Step 1: Read the precedent**
+- [x] **Step 1: Read the precedent**
 
 Run: `sed -n '55,95p' harness/src/run.ts`
 Expected: `mergeMode(files, outDir)` reads each path with `Bun.file(f).text()`, `JSON.parse`s
 into `RunArtifact`, and is dispatched from the top of `main` before any context is built.
 Mirror that placement exactly - a diff must not require a PAT, a ref, or a network.
 
-- [ ] **Step 2: Add the mode**
+- [x] **Step 2: Add the mode**
 
 Below `mergeMode`, add:
 
@@ -419,12 +437,12 @@ dispatch immediately after the existing merge block in `main`:
 Extend the usage comment at the top of the file with the new invocation, in the same style
 as the two lines already there.
 
-- [ ] **Step 3: Typecheck and build**
+- [x] **Step 3: Typecheck and build**
 
 Run: `bun run typecheck && cd harness && bun run build`
 Expected: exit 0 both.
 
-- [ ] **Step 4: Exercise it on synthetic artifacts**
+- [x] **Step 4: Exercise it on synthetic artifacts**
 
 Run:
 ```bash
@@ -459,7 +477,7 @@ The question this answers: which regions can a project actually be created in th
 API, and where does a non-specific region choice land. Data residency is decided on that
 answer, and the published region list has no as-of date.
 
-- [ ] **Step 1: Find the surface before writing anything**
+- [x] **Step 1: Find the surface before writing anything**
 
 Run:
 ```bash
@@ -474,7 +492,7 @@ Expected: a status per path, and the distinct regions of the projects on this ac
 Record all of it in RUNLOG. If there is no region-catalogue endpoint, that absence IS the
 finding and F04 records it with `status: "info"` - do not fabricate a list from memory.
 
-- [ ] **Step 2: Write the module**
+- [x] **Step 2: Write the module**
 
 Model it on F02: all GETs, `status: "info"` for anything that merely records what the
 platform says today, and `pass`/`fail` reserved for shape assertions that have a right
@@ -485,7 +503,7 @@ appears in it. Follow F02's habit of naming sub-results `F04a`, `F04b`.
 Use `mgmt(ctx, "GET", path)` for every call, never bare `fetch`: `mgmt` is what classifies
 a Cloudflare HTML interstitial as `throttled` instead of recording it as a parse bug.
 
-- [ ] **Step 3: Build, list, run**
+- [x] **Step 3: Build, list, run**
 
 Run:
 ```bash
@@ -506,7 +524,7 @@ stable v1 API, which is why automation gets pushed onto the unstable surface the
 uses. A sibling project (`gatekeeper`) independently concluded that org member writes are
 not PAT-drivable. This pins that from the outside.
 
-- [ ] **Step 1: Copy F03's structure, including its control**
+- [x] **Step 1: Copy F03's structure, including its control**
 
 Run: `sed -n '1,89p' experiments/platform-facts/tests/f03-pat-scope.ts`
 Expected: you can see the pattern - a list of candidate paths where absence is the finding,
@@ -514,7 +532,7 @@ plus positive endpoints that must answer 200 **in the same run**. Without the co
 wall of 404s equally describes a dead token, a wrong base URL, or an outage. F05 must have
 the same control. This is the single most important thing to carry over.
 
-- [ ] **Step 2: Enumerate the candidates with GET only**
+- [ ] ~~**Step 2: Enumerate the candidates with GET only**~~ (superseded: F05a enumerates the whole published OpenAPI document instead of probing guessed paths, 7942cdd)
 
 Probe for the EXISTENCE of member-management routes using GET and record the status per
 path. Do NOT issue POST/PUT/DELETE against a real organization: a 405 tells you the path
@@ -526,13 +544,13 @@ Include at least the organization members and invitations paths under
 an HTML interstitial. Gate on the `org` capability the way F01 does, and skip with a reason
 when `ctx.orgSlugs` is empty.
 
-- [ ] **Step 3: State the finding as a measurement, not prose**
+- [x] **Step 3: State the finding as a measurement, not prose**
 
 Emit `v1_member_read`, `v1_member_write_surface` (present / absent / verb-restricted) and
 `control_ok`. A future reader should see the day this flips without reading the detail
 string.
 
-- [ ] **Step 4: Run it**
+- [x] **Step 4: Run it**
 
 Run: `cd experiments/platform-facts && make probe ONLY=F05 ORGS=<slug>`
 Expected: results recorded, control green. If the control fails the whole result is void -
@@ -546,7 +564,7 @@ say so in the detail and return `fail`, exactly as F03 does.
 - Modify: `experiments/platform-facts/Makefile`
 - Modify: `experiments/http-tier-lockdown/Makefile`
 
-- [ ] **Step 1: Confirm the defect before fixing it**
+- [x] **Step 1: Confirm the defect before fixing it**
 
 Run:
 ```bash
@@ -556,13 +574,13 @@ grep -n 'run-' harness/src/run.ts | grep -i write
 Expected: two Makefiles referring to `REPORT.md`, and `run.ts` writing
 `run-${stamp}.json` / `run-${stamp}.md`. There is no `REPORT.md` anywhere in the codebase.
 
-- [ ] **Step 2: Fix both messages**
+- [x] **Step 2: Fix both messages**
 
 Replace `REPORT.md` with `run-<stamp>.md` in both files. In `platform-facts`, replace the
 "diff evidence/<new>/REPORT.md against the previous run" comment with a pointer to the new
 `make diff` target.
 
-- [ ] **Step 3: Add the diff target and widen the only-list**
+- [ ] **Step 3: Add the diff target and widen the only-list** (half shipped: the diff target is in 071629a, the only-list still reads F01,F02,F03; dropped 2026-11-30 by the owner, see Status)
 
 ```make
 # Compare the two most recent runs. Offline: no PAT, no network - the diff is
@@ -578,7 +596,7 @@ diff:
 Add `diff` to `.PHONY`, and extend the existing `--only F01,F02,F03` to
 `--only F01,F02,F03,F04,F05`.
 
-- [ ] **Step 4: Verify the diff target end to end**
+- [x] **Step 4: Verify the diff target end to end**
 
 Run: `make probe && sleep 2 && make probe && make diff`
 Expected: `no change across N measurements` on two back-to-back runs of a stable platform.
@@ -594,14 +612,14 @@ timestamp-like value or add the key to `IGNORED_KEYS` with a comment saying why.
 - Modify: `experiments/platform-facts/RUNLOG.md`
 - Modify: `AGENTS.md`
 
-- [ ] **Step 1: Record F04 and F05 findings in RUNLOG**
+- [x] **Step 1: Record F04 and F05 findings in RUNLOG**
 
 Match the existing entries: what was probed, what came back, what it means for a published
 claim. For F05, note whether it agrees with gatekeeper's independent conclusion - two tools
 reaching the same answer from different directions is worth stating, and a disagreement is
 worth investigating before either is published.
 
-- [ ] **Step 2: Extend the AGENTS.md platform-facts section**
+- [x] **Step 2: Extend the AGENTS.md platform-facts section**
 
 Add the diff mode to the harness description (it is a harness capability, not an experiment
 one) and the two new modules to the platform-facts key facts. Note the `REPORT.md` fix so

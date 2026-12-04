@@ -15,6 +15,24 @@
 > dropped until a new issue needs this harness (owner, 2026-11-30).
 > Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
+> **Status (2026-12-04): 40 of 42 boxes ticked, 2 struck.** Supersedes "never
+> ticked" above. Task 1 (`ctx.endpoints`) and Task 2 (the sampler): 5897025
+> (`harness/src/ctx.ts` `readEndpoints`, `harness/src/sampler.ts`
+> `sampleDuring`; `bun test harness` gave 3280 pass, 0 fail on 2026-12-04).
+> Task 3 (scaffold) and Task 4 (probes): b8bd1b3
+> (`experiments/platform-downtime/*.tf`, `lib/probes.ts`; RUNLOG "Cost /
+> teardown" records both projects destroyed). Tasks 5-7 (D01 to D04):
+> `tests/d01-restart.ts` to `tests/d04-resize-down.ts` and the RUNLOG sections
+> "D01", "D02", "D03 / D04". Task 8 (Makefile): all four `probe` guards were
+> re-fired on 2026-12-04 with fake values (no `project_ref`, no PAT, the
+> placeholder PAT, an empty `ONLY`; each exits 1 before any build or network
+> call); `probe` adds `--destructive` only through `probe-destructive`, and
+> every D module sets `destructive: true`. Task 9: `RUNLOG.md` and the
+> AGENTS.md "experiments/platform-downtime - key facts" section. `tsc --noEmit
+> -p harness/tsconfig.json` reports one error, the gitignored
+> `tests.generated` registry. Struck: Task 1 Step 3 and Task 2 Step 2, red-run
+> steps with no record.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -117,13 +135,13 @@ Add one general field rather than three specific ones.
 - Modify: `harness/src/ctx.ts`
 - Test: `harness/src/ctx.test.ts`
 
-- [ ] **Step 1: Read the current shape**
+- [x] **Step 1: Read the current shape**
 
 Run: `bun --version && sed -n '1,120p' harness/src/ctx.ts`
 Expected: you can see how `peers` and `orgSlugs` are parsed from env. Mirror it exactly;
 do not invent a second parsing style.
 
-- [ ] **Step 2: Write the failing test**
+- [x] **Step 2: Write the failing test**
 
 `buildCtx` takes a `CtxInput` and reads `process.env` internally, so it is not the seam to
 test against. `readPeers(env)` and `deriveCapabilities(f)` are the pure functions the
@@ -164,12 +182,12 @@ test("pooler capability comes from a supplied endpoint", () => {
 Add `readEndpoints` to the existing import at the top of the file:
 `import { deriveCapabilities, readEndpoints, readPeers } from "./ctx";`
 
-- [ ] **Step 3: Run the test to verify it fails**
+- [ ] ~~**Step 3: Run the test to verify it fails**~~ (process step, no record of the red run; test and code landed together in 5897025)
 
 Run: `bun test harness/src/ctx.test.ts`
 Expected: FAIL - `readEndpoints` is not exported.
 
-- [ ] **Step 4: Add the field to the contract**
+- [x] **Step 4: Add the field to the contract**
 
 In `harness/src/types.ts`, inside `interface Ctx`, after `orgSlugs`:
 
@@ -192,7 +210,7 @@ And extend the `Capability` union:
   | "direct-db" // direct 5432 reachable from this vantage (IPv6 - runner only)
 ```
 
-- [ ] **Step 5: Implement the parsing**
+- [x] **Step 5: Implement the parsing**
 
 In `harness/src/ctx.ts`, directly below `readPeers`:
 
@@ -229,12 +247,12 @@ Then in `buildCtx`, next to the `peers` line:
 pass `endpoints` into the `deriveCapabilities({...})` call, and include `endpoints` in the
 returned object.
 
-- [ ] **Step 6: Run the tests**
+- [x] **Step 6: Run the tests**
 
 Run: `bun run test`
 Expected: PASS, and no existing ctx test regresses.
 
-- [ ] **Step 7: Typecheck**
+- [x] **Step 7: Typecheck**
 
 Run: `bun run typecheck`
 Expected: exit 0. `endpoints` is a REQUIRED field on `Ctx`, so in principle any hand-built
@@ -262,7 +280,7 @@ Design notes that the tests below encode, so do not "simplify" them away:
 - The return type is per-path scalars. `measurements` in the report is
   `Record<string, number | string>`; a time series does not belong there.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `harness/src/sampler.test.ts`:
 
@@ -351,12 +369,12 @@ test("the operation runs while sampling, and its error propagates", async () => 
 });
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [ ] ~~**Step 2: Run to verify it fails**~~ (process step, no record of the red run; test and code landed together in 5897025)
 
 Run: `bun test harness/src/sampler.test.ts`
 Expected: FAIL - `Cannot find module './sampler'`.
 
-- [ ] **Step 3: Implement the sampler**
+- [x] **Step 3: Implement the sampler**
 
 Create `harness/src/sampler.ts`:
 
@@ -523,12 +541,12 @@ export async function sampleDuring(
 }
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `bun test harness/src/sampler.test.ts`
 Expected: PASS, 7 tests.
 
-- [ ] **Step 5: Typecheck**
+- [x] **Step 5: Typecheck**
 
 Run: `bun run typecheck`
 Expected: exit 0.
@@ -540,7 +558,7 @@ Expected: exit 0.
 **Files:**
 - Create: `experiments/platform-downtime/{providers.tf,variables.tf,supabase.tf,outputs.tf,experiment.tfvars}`
 
-- [ ] **Step 1: Copy the smallest existing experiment**
+- [x] **Step 1: Copy the smallest existing experiment**
 
 Run:
 ```bash
@@ -554,14 +572,14 @@ lock file is copied deliberately: it is committed in this repo, and copying it p
 experiment to the provider versions the donor was validated against instead of resolving
 fresh ones on `tofu init`.
 
-- [ ] **Step 2: Read what you copied and strip what does not apply**
+- [x] **Step 2: Read what you copied and strip what does not apply**
 
 Run: `sed -n '1,200p' experiments/platform-downtime/supabase.tf`
 Expected: you can name every resource. Remove anything specific to entitlement probing.
 The experiment needs exactly one project. Rewrite the donor's header comment - it describes
 harvesting platform constants, which is not what this dir does.
 
-- [ ] **Step 2b: Rename the project in BOTH places**
+- [x] **Step 2b: Rename the project in BOTH places**
 
 Run: `rg -n 'lab-platform-facts' experiments/platform-downtime/`
 Expected: TWO hits, not one - `experiment.tfvars:1` and the `project_name` default in
@@ -576,7 +594,7 @@ dashboard. (Found by the pooler-semantics dry run, 2026-08-04, and verified here
 Leave `region` and `instance_size` alone: micro is right, and the region only matters for
 the pooler host.
 
-- [ ] **Step 3: Confirm the outputs, do not re-add them**
+- [x] **Step 3: Confirm the outputs, do not re-add them**
 
 Run: `cat experiments/platform-downtime/outputs.tf`
 Expected: `project_ref` and `api_host` are ALREADY there - the donor exports both, keyed off
@@ -587,7 +605,7 @@ Do NOT hand-construct a pooler hostname anywhere in the tf. The pooler host is
 region-dependent and its shape is not something to guess - Task 5 Step 1 reads it from the
 live project and the Makefile passes it in as `PVLAB_ENDPOINT_POOLER`.
 
-- [ ] **Step 3b: Validate the copy before spending anything**
+- [x] **Step 3b: Validate the copy before spending anything**
 
 Run:
 ```bash
@@ -602,7 +620,7 @@ The `ls` is not padding. `tofu validate` returns **Success on an empty directory
 the 2026-08-04 dry run a blocked `cp` left the dir empty and validate reported green
 anyway. Confirm the files exist, then trust the validate.
 
-- [ ] **Step 4: Init and apply**
+- [x] **Step 4: Init and apply**
 
 Run:
 ```bash
@@ -615,7 +633,7 @@ Expected: a project ref on stdout. If `secrets.tfvars` is absent, run `make
 secrets-decrypt` at the repo root first. Never commit `tfplan` - it embeds tfstate
 including every variable value.
 
-- [ ] **Step 5: Wait for real readiness, not ACTIVE_HEALTHY**
+- [x] **Step 5: Wait for real readiness, not ACTIVE_HEALTHY**
 
 Run:
 ```bash
@@ -635,7 +653,7 @@ running any module, and do not record an early failure as a finding.
 **Files:**
 - Create: `experiments/platform-downtime/lib/probes.ts`
 
-- [ ] **Step 1: Verify each path's probe URL against the live project BEFORE pinning it**
+- [x] **Step 1: Verify each path's probe URL against the live project BEFORE pinning it**
 
 Do not write a probe against a path you have not seen answer. Run, substituting your ref
 and anon key:
@@ -653,7 +671,7 @@ the current platform; a 401 is therefore HEALTHY for that probe, not a failure. 
 whichever of the two auth paths answers with a non-5xx; if both do, prefer
 `/auth/v1/health`.
 
-- [ ] **Step 2: Write the probe factories**
+- [x] **Step 2: Write the probe factories**
 
 Create `experiments/platform-downtime/lib/probes.ts`:
 
@@ -777,7 +795,7 @@ export function realtimeProbe(apiHost: string, anonKey: string): Probe {
 }
 ```
 
-- [ ] **Step 3: Typecheck**
+- [x] **Step 3: Typecheck**
 
 Run: `bun run typecheck`
 Expected: exit 0.
@@ -794,7 +812,7 @@ experiments already have. If it is never imported, it is never checked.
 **Files:**
 - Create: `experiments/platform-downtime/tests/d01-restart.ts`
 
-- [ ] **Step 1: Get the pooler host AND username from the live project**
+- [x] **Step 1: Get the pooler host AND username from the live project**
 
 Run:
 ```bash
@@ -811,7 +829,7 @@ If this endpoint 404s, read the values from the dashboard connect dialog instead
 in RUNLOG that they are not API-derivable - that is itself a finding worth carrying to
 platform-facts.
 
-- [ ] **Step 2: Write the module**
+- [x] **Step 2: Write the module**
 
 Create `experiments/platform-downtime/tests/d01-restart.ts`:
 
@@ -922,7 +940,7 @@ const mod: TestModule = {
 export default mod;
 ```
 
-- [ ] **Step 3: Build the registry and confirm the module is reachable**
+- [x] **Step 3: Build the registry and confirm the module is reachable**
 
 Run: `cd harness && bun run build && ./dist/pvlab --list`
 Expected: D01 appears in the listing (`flag("list")` is a real runner flag).
@@ -930,7 +948,7 @@ Expected: D01 appears in the listing (`flag("list")` is a real runner flag).
 needed. Never hand-edit `src/tests.generated.ts`. Note the build targets
 `bun-linux-x64`.
 
-- [ ] **Step 4: Run it**
+- [x] **Step 4: Run it**
 
 Run:
 ```bash
@@ -940,7 +958,7 @@ make probe-destructive
 Expected: a REPORT.md under `evidence/<ts>/` with one column per path. The hypothesis worth
 falsifying: REST and pooler see different windows.
 
-- [ ] **Step 5: Record the finding in RUNLOG.md**
+- [x] **Step 5: Record the finding in RUNLOG.md**
 
 Write the numbers AND the failure modes. A window without its mode is half the finding:
 "timeout expired" and "connection refused" call for different client retry logic.
@@ -957,7 +975,7 @@ worth publishing either way. `supabase_settings.network` is verified to apply cl
 (privatelink-aws T12), so the shape is known-good; here we drive it via the Management API
 so the operation stays a single closure.
 
-- [ ] **Step 1: Verify the endpoint and capture the current state**
+- [x] **Step 1: Verify the endpoint and capture the current state**
 
 Run:
 ```bash
@@ -967,7 +985,7 @@ curl -s -H "Authorization: Bearer $TOK" \
 ```
 Expected: JSON with the current allowed CIDRs. Record it in RUNLOG - you will restore it.
 
-- [ ] **Step 2: Write the module**
+- [x] **Step 2: Write the module**
 
 Create `experiments/platform-downtime/tests/d02-restriction-flip.ts`, structured exactly
 like D01, with this operation and this teardown:
@@ -1008,7 +1026,7 @@ Do NOT leave the project restricted - the next module would read it as a pre-exi
 outage and skip. If the apply path 404s, probe several verb/path shapes the way
 `vault-root-key` V03 does rather than concluding from one guessed 404.
 
-- [ ] **Step 3: Run and record**
+- [x] **Step 3: Run and record**
 
 Run: `make probe-destructive`
 Expected: most likely `pooler_window_s` non-null with every HTTP path `n/a` - restrictions
@@ -1027,7 +1045,7 @@ Ids sort within the destructive tier, so id order IS execution order. D03 must p
 resizing down first leaves nothing to resize down from, and the pair only reads as a
 comparison if the direction is known. That ordering lives in the ids, not in the Makefile.
 
-- [ ] **Step 1: Confirm the compute-size surface and the current size**
+- [x] **Step 1: Confirm the compute-size surface and the current size**
 
 Run:
 ```bash
@@ -1038,19 +1056,19 @@ Expected: the project object. Find the field carrying compute size. If it is not
 at `/v1/projects/{ref}/billing/addons`, and record in RUNLOG which surface exposes it - a
 size that is not API-readable is a finding for platform-facts.
 
-- [ ] **Step 2: Write D03**
+- [x] **Step 2: Write D03**
 
 Same shape as D01. The operation closure issues the resize; the module measures. Use the
 smallest real step - the point is the interruption, not the tier. Set
 `maxWaitMs: 900_000`: a resize is slower than a restart, and a short ceiling would record
 "never recovered" for an operation that was merely slow.
 
-- [ ] **Step 3: Write D04 as the reverse**
+- [x] **Step 3: Write D04 as the reverse**
 
 Identical, resizing back down. State the hypothesis in RUNLOG before running it: down-sizing
 is not symmetric with up-sizing. Then record whether it held.
 
-- [ ] **Step 4: Run the pair and record**
+- [x] **Step 4: Run the pair and record**
 
 Run: `make probe-destructive`
 Expected: two more rows in the matrix. Note the cost in RUNLOG - a resize is billable and
@@ -1063,7 +1081,7 @@ the compute change persists until D04 completes.
 **Files:**
 - Create: `experiments/platform-downtime/Makefile`
 
-- [ ] **Step 1: Copy the donor and read it**
+- [x] **Step 1: Copy the donor and read it**
 
 Run:
 ```bash
@@ -1073,7 +1091,7 @@ sed -n '1,60p' experiments/platform-downtime/Makefile
 Expected: you can name every variable. `ROOT`, `VARS`, `REF`, `TOK`, `TS` and the
 `bun run build` step carry over unchanged.
 
-- [ ] **Step 2: Prove to yourself why `--only` is MANDATORY here**
+- [x] **Step 2: Prove to yourself why `--only` is MANDATORY here**
 
 `--experiment` is a LABEL for the report title, NOT a filter. One registry carries every
 experiment's tests and `planRun` filters only on `where`, `capabilities`, `only` and
@@ -1111,7 +1129,7 @@ Without `--only` they run against this project. The donor Makefile passes
 Also confirmed: destructive mode is the `--destructive` flag (`flag("destructive")` in
 `run.ts`), not an env var.
 
-- [ ] **Step 3: Replace the probe target**
+- [x] **Step 3: Replace the probe target**
 
 The donor Makefile does NOT export `DB_PASSWORD` - only `vault-root-key` does, and it
 derives it the same way it derives the PAT. Without it `ctx.dbPassword` is the empty string
@@ -1179,7 +1197,7 @@ and answering `PGRST301 "Expected 3 parts in JWT"`, which reads like an auth fin
 not. Note the backslash continuations: the `anon=` assignment and the `pvlab` call must be
 one shell invocation.
 
-- [ ] **Step 4: Verify the guards fire before verifying anything else**
+- [x] **Step 4: Verify the guards fire before verifying anything else**
 
 ```bash
 make probe ONLY=
@@ -1194,7 +1212,7 @@ Expected: `no project_ref output - run 'make apply' first`, exit 1. If instead y
 `/bin/sh: line 1: output: command not found`, the hardened `REF` line above is not in place
 and the guard is being satisfied by tofu's warning text.
 
-- [ ] **Step 5: Verify the non-destructive path is safe**
+- [x] **Step 5: Verify the non-destructive path is safe**
 
 Run: `make probe`
 Expected: all four D-modules reported as skipped with "destructive; re-run with
@@ -1209,20 +1227,20 @@ id appears, `--only` is not being passed - fix that before running anything else
 - Create: `experiments/platform-downtime/RUNLOG.md`
 - Modify: `AGENTS.md`
 
-- [ ] **Step 1: Write RUNLOG.md as you go, not at the end**
+- [x] **Step 1: Write RUNLOG.md as you go, not at the end**
 
 Structure it like `experiments/cross-project-auth/RUNLOG.md`. Every number carries its probe
 interval: a 4 s window measured at 500 ms resolution and one measured at 5 s resolution are
 not the same claim.
 
-- [ ] **Step 2: Add the key-facts section to AGENTS.md**
+- [x] **Step 2: Add the key-facts section to AGENTS.md**
 
 Append `## experiments/platform-downtime - key facts (validated <date>)` in the same voice as
 the others: mechanism first, number second, and an explicit note on anything that is NOT a
 reproducible integer. If a window varies run to run, quote the shape and the mechanism the
 way T07 does for the pooler client ceiling.
 
-- [ ] **Step 3: Destroy**
+- [x] **Step 3: Destroy**
 
 Run:
 ```bash

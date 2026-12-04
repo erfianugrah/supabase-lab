@@ -13,6 +13,24 @@
 > still has `workers_dev: true`, so a casual deploy there recreates the open
 > fetch proxy). Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
+> **Status (2026-12-04): 46 of the 53 open boxes ticked (the 54th, the model
+> ladder, already was), 5 struck, 2 open.** Supersedes "never ticked" above.
+> Track A: 6ac4d1d (its message records the deleted Worker, the deleted
+> bucket, RLS on 8 tables and the advisor re-run; `db/05-security.sql`;
+> `demo/.env` is gitignored and was never committed). Track B1: 981f530
+> (`demo/db/06-entities-people-orgs.sql`, README "Precision note"). Track B2:
+> 232a894 (`demo/db/07-search.sql` `cross_document_entities`, the Explorer
+> panel). Track C: 90c318f (`demo/public/`, `Hint` in `Explorer.tsx`). Track
+> D: 981f530 (`tests/g08-disk-ceiling.ts`, `g09-scanned-pdf-ocr.ts`,
+> `g10-traversal-concurrency.ts`; RUNLOG "Track D measured findings"). Loop
+> configuration and rules: only the commit messages f25d2fd, f9bcd01, 981f530
+> and cc053a3 record them, because the loop manifest
+> `.pi/harness-pdf-corpus-graph.json` was never tracked. Struck: A2 Step 2 and
+> A3 Step 1 (obsolete, the project is destroyed), D1 Step 2 (superseded by
+> `COMPUTE-DISK.md`), and the two "Rules to add" that f25d2fd does not list
+> (`find /`, remote database). Open: A1 Step 4 (dropped by the owner
+> 2026-11-30, see above) and C1 Step 4 (the tab-icon check has no record).
+
 > **STATUS 2026-08-11: DESTROYED.** All tracks done and committed
 > (`6ac4d1d`, `981f530`, `232a894`, `90c318f`), then the throwaway project was torn down
 > (`make destroy`, `supabase_project.probe` ref `<ref>`, medium,
@@ -87,7 +105,7 @@ Cloudflare's egress. Everything else in this plan can wait; this cannot.
 
 ### Task A1: Delete the open-proxy Worker
 
-- [ ] **Step 1:** Confirm the exact script name before deleting anything.
+- [x] **Step 1:** Confirm the exact script name before deleting anything.
 
 ```bash
 curl -s "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts" \
@@ -95,25 +113,25 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts" \
   | jq -r '.result[].id' | grep pdf-extract-probe
 ```
 
-- [ ] **Step 2:** Delete it. `pggraph` must be left alone - check the name twice.
-- [ ] **Step 3:** Verify the URL now 404s, and that `pggraph.erfi.dev` still 200s.
+- [x] **Step 2:** Delete it. `pggraph` must be left alone - check the name twice.
+- [x] **Step 3:** Verify the URL now 404s, and that `pggraph.erfi.dev` still 200s.
 - [ ] **Step 4:** Keep `runtimes/cloudflare-worker/` in the repo. The source is
       the evidence for the ceiling measurement; only the deployment is deleted.
       Add a comment at the top of `src/index.ts` recording that it is
-      deploy-on-demand and must not be left running, and why.
+      deploy-on-demand and must not be left running, and why. (dropped 2026-11-30 by the owner, see Status: the comment is still absent and wrangler.jsonc still has workers_dev: true)
 
 ### Task A2: Remove the public Storage bucket
 
-- [ ] **Step 1:** Empty and delete the `site` bucket created during the hosting
+- [x] **Step 1:** Empty and delete the `site` bucket created during the hosting
       test. It served its purpose - the `text/plain` finding is already recorded
       in RUNLOG.md and the lexicanum reference.
-- [ ] **Step 2:** Verify the public object URL 404s.
+- [ ] ~~**Step 2:** Verify the public object URL 404s.~~ (obsolete: the bucket was deleted in 6ac4d1d and the project destroyed 2026-08-11, so there is no URL to check)
 
 ### Task A3: Remove credentials from disk
 
-- [ ] **Step 1:** `shred -u /tmp/sr-key /tmp/cf-acc-id` - the first holds a
-      `service_role` key, which bypasses RLS entirely.
-- [ ] **Step 2:** Confirm `demo/.env` is still gitignored at the folded-in path
+- [ ] ~~**Step 1:** `shred -u /tmp/sr-key /tmp/cf-acc-id` - the first holds a
+      `service_role` key, which bypasses RLS entirely.~~ (obsolete: the key belonged to the project destroyed 2026-08-11, and /tmp is tmpfs)
+- [x] **Step 2:** Confirm `demo/.env` is still gitignored at the folded-in path
       and was never committed (`git log --all -- '*/demo/.env'` must be empty).
 
 ### Task A4: Enable RLS and fix the advisor findings
@@ -124,26 +142,26 @@ Current state: RLS is OFF on all eight tables. Access control rests entirely on
 revoked grants plus `SECURITY DEFINER` functions. That works, but it is one
 careless `GRANT` from being undone with no second layer.
 
-- [ ] **Step 1:** Write the failing check first - a query asserting every table
+- [x] **Step 1:** Write the failing check first - a query asserting every table
       in `demo` and `corpus` has `rowsecurity = true`. Run it, watch it return 8
       offending rows.
-- [ ] **Step 2:** Enable RLS on all eight tables. Add no policies: with grants
+- [x] **Step 2:** Enable RLS on all eight tables. Add no policies: with grants
       already revoked and the API being definer functions, deny-by-default is
       correct and a policy would only widen it.
-- [ ] **Step 3:** Re-run the check. Expect zero rows.
-- [ ] **Step 4:** Verify the demo still works end to end - `SECURITY DEFINER`
+- [x] **Step 3:** Re-run the check. Expect zero rows.
+- [x] **Step 4:** Verify the demo still works end to end - `SECURITY DEFINER`
       functions bypass RLS, so all seven RPCs must still answer. Curl `stats`,
       `search_entities` and `provenance`. If any breaks, the function is not
       definer and that is a finding worth recording, not patching around.
-- [ ] **Step 5:** Move `pg_trgm` and `pgrouting` out of `public` into
+- [x] **Step 5:** Move `pg_trgm` and `pgrouting` out of `public` into
       `extensions` (advisor WARN `extension_in_public`). Re-run the demo checks:
       `search_entities` depends on `pg_trgm` and every pgrouting RPC depends on
       the relocation not breaking the `search_path` pinned on those functions.
-- [ ] **Step 6:** Re-run the security advisors. Expect `spatial_ref_sys` to
+- [x] **Step 6:** Re-run the security advisors. Expect `spatial_ref_sys` to
       remain as the sole ERROR - it is a PostGIS system table created by the
       pgrouting cascade and is not ours to alter. Record that rather than
       suppressing it.
-- [ ] **Step 7:** Commit.
+- [x] **Step 7:** Commit.
 
 ---
 
@@ -163,30 +181,30 @@ kinds alongside it.
 
 **Files:** Create `demo/db/06-entities-people-orgs.sql`
 
-- [ ] **Step 1:** Extend the `kind` check constraint on `demo.entities` to admit
+- [x] **Step 1:** Extend the `kind` check constraint on `demo.entities` to admit
       `person` and `org`. Write the migration so it is idempotent.
-- [ ] **Step 2:** Add extraction patterns. Deterministic first, because the
+- [x] **Step 2:** Add extraction patterns. Deterministic first, because the
       corpus supports it: honorific-prefixed names (`Mr`, `Ms`, `Senator`,
       `Representative`), and organization suffixes (`Inc.`, `LLC`, `Corporation`,
       `Authority`, `Commission`, `Department of X`). Use `\y` for word
       boundaries - `\b` is backspace in Postgres and silently matches nothing.
-- [ ] **Step 3:** Run against one document, eyeball 20 random mentions against
+- [x] **Step 3:** Run against one document, eyeball 20 random mentions against
       their source snippets. Deterministic name extraction has a much worse
       precision profile than citation extraction; if it is producing garbage,
       that is a FINDING to record, not something to tune until it looks good.
-- [ ] **Step 4:** Rebuild edges with `demo.build_edges(400)` and re-run
+- [x] **Step 4:** Rebuild edges with `demo.build_edges(400)` and re-run
       `demo.refresh_counters()`.
-- [ ] **Step 5:** Record the precision estimate in the README honestly, next to
+- [x] **Step 5:** Record the precision estimate in the README honestly, next to
       the note that citations are exact and names are not.
 
 ### Task B2: Make cross-document connection the headline
 
-- [ ] **Step 1:** Add an RPC returning entities that appear in **two or more
+- [x] **Step 1:** Add an RPC returning entities that appear in **two or more
       distinct documents**, ordered by document count. This is the "who connects
       these papers" query and it is currently not directly askable.
-- [ ] **Step 2:** Surface it as a panel above entity search, since it is the
+- [x] **Step 2:** Surface it as a panel above entity search, since it is the
       thing an editor would look at first.
-- [ ] **Step 3:** Verify a real cross-document hit exists in the loaded corpus
+- [x] **Step 3:** Verify a real cross-document hit exists in the loaded corpus
       before shipping the panel. If every entity appears in exactly one document,
       the panel is empty and the demo is worse than before - in that case, say so
       and stop rather than shipping an empty box.
@@ -197,31 +215,31 @@ kinds alongside it.
 
 ### Task C1: Favicon
 
-- [ ] **Step 1:** Write an SVG mark. Geometric, two-colour, legible at 16px, in
+- [x] **Step 1:** Write an SVG mark. Geometric, two-colour, legible at 16px, in
       the existing palette (`--color-ink` on `--color-bg-cream`, accent
       `--color-accent-red`). A node-and-edge glyph suits the subject; avoid
       anything that turns to mud at favicon size.
-- [ ] **Step 2:** Run `build_favicon_set` with `outDir` = `demo/public`,
+- [x] **Step 2:** Run `build_favicon_set` with `outDir` = `demo/public`,
       `manifestName` = "Corpus graph", theme `#1a1a1a`, background `#faf7ee`.
-- [ ] **Step 3:** Paste the returned `<head>` snippet into `index.astro`.
-- [ ] **Step 4:** Rebuild, redeploy, hard-refresh, confirm the tab shows it.
+- [x] **Step 3:** Paste the returned `<head>` snippet into `index.astro`.
+- [ ] **Step 4:** Rebuild, redeploy, hard-refresh, confirm the tab shows it. (favicon files and head links shipped in 90c318f; no record that the tab icon was confirmed)
 
 ### Task C2: Tooltips
 
 Every number on that page is meaningless without its definition, and the audience is non-technical.
 
-- [ ] **Step 1:** Add a small `<Hint>` component - a `title` attribute plus a
+- [x] **Step 1:** Add a small `<Hint>` component - a `title` attribute plus a
       dotted underline. No tooltip library; a `title` is native, accessible and
       free. Respect the no-animation, no-shadow house style.
-- [ ] **Step 2:** Annotate at minimum: `extract ratio` (extracted text bytes over
+- [x] **Step 2:** Annotate at minimum: `extract ratio` (extracted text bytes over
       source PDF bytes, and that above 1.0 is real), `mentions` vs `docs`,
       `score` (the four ranking tiers), `depth`, `weight` (co-citation count in a
       400-character window), `agg cost` (accumulated 1/weight, so lower means
       better-evidenced), `component`, and `offset` (exact character position in
       the extracted text).
-- [ ] **Step 3:** Add one sentence under each panel header saying what question
+- [x] **Step 3:** Add one sentence under each panel header saying what question
       the panel answers.
-- [ ] **Step 4:** Rebuild, screenshot headless, read the screenshot to confirm
+- [x] **Step 4:** Rebuild, screenshot headless, read the screenshot to confirm
       nothing overflows at 1500px and at a narrow width.
 
 ---
@@ -237,14 +255,14 @@ G06 probed five endpoints and found only throughput fields
 (`baseline_disk_io_mbs`, `max_disk_io_mbs`). The question "can one project hold a
 corpus of this order" is the largest open commercial risk and remains unanswered.
 
-- [ ] **Step 1:** Probe the disk **addon catalogue** rather than the project:
+- [x] **Step 1:** Probe the disk **addon catalogue** rather than the project:
       `available_addons` on the billing endpoint lists variants, and the largest
       variant is the ceiling if one is published.
-- [ ] **Step 2:** Probe documented pricing/limits pages via `docs_search
+- [ ] ~~**Step 2:** Probe documented pricing/limits pages via `docs_search
       source="supabase"` and record what is documented versus what the API
-      exposes. Mark each as measured or documented.
-- [ ] **Step 3:** Do NOT attempt a resize. Record `status: "info"`.
-- [ ] **Step 4:** If no ceiling is discoverable from either surface, record that
+      exposes. Mark each as measured or documented.~~ (superseded: G08 has no docs probe; the documented ceiling is in COMPUTE-DISK.md, 5a08770)
+- [x] **Step 3:** Do NOT attempt a resize. Record `status: "info"`.
+- [x] **Step 4:** If no ceiling is discoverable from either surface, record that
       as the finding. An unanswered question recorded honestly beats a number
       inferred from 404s.
 
@@ -253,15 +271,15 @@ corpus of this order" is the largest open commercial risk and remains unanswered
 A realistic corpus spans 2000-2026 and the early end is very likely
 scanned. `form-1040` already hints at this: ratio 0.048, and **zero** entities.
 
-- [ ] **Step 1:** Add an image-only PDF fixture to `lib/fixtures.ts` with a
+- [x] **Step 1:** Add an image-only PDF fixture to `lib/fixtures.ts` with a
       verified `Content-Length` and a `genre` of `scanned`.
-- [ ] **Step 2:** Run it through the same extraction path. Expect near-zero
+- [x] **Step 2:** Run it through the same extraction path. Expect near-zero
       characters.
-- [ ] **Step 3:** Record chars-per-page against the born-digital fixtures, so
+- [x] **Step 3:** Record chars-per-page against the born-digital fixtures, so
       there is a measured threshold that distinguishes "scanned" from "sparse".
       That threshold is the useful deliverable - it is what a real pipeline would
       branch on to route a document to OCR.
-- [ ] **Step 4:** Do NOT build an OCR pipeline. Record that OCR is required, is
+- [x] **Step 4:** Do NOT build an OCR pipeline. Record that OCR is required, is
       unavailable in-database (`plpython3u` absent), and note the measured
       detection threshold.
 
@@ -270,13 +288,13 @@ scanned. `form-1040` already hints at this: ratio 0.048, and **zero** entities.
 Every latency measured so far is single-query and uncontended. On a 2 vCPU
 instance that is the least representative case.
 
-- [ ] **Step 1:** Run the depth-3 neighbourhood query at concurrency 1, 4, 16 and
+- [x] **Step 1:** Run the depth-3 neighbourhood query at concurrency 1, 4, 16 and
       64 against the existing 100000/400000 graph.
-- [ ] **Step 2:** Record p50 and p95 at each level, plus errors and pooler
+- [x] **Step 2:** Record p50 and p95 at each level, plus errors and pooler
       saturation. Carry `instance_size` on every row.
-- [ ] **Step 3:** Record where it degrades. A knee is the finding; there is no
+- [x] **Step 3:** Record where it degrades. A knee is the finding; there is no
       correct value.
-- [ ] **Step 4:** Update RUNLOG.md - the current text says the timings "say
+- [x] **Step 4:** Update RUNLOG.md - the current text says the timings "say
       nothing about behaviour under concurrency", which this replaces.
 
 ---
@@ -285,18 +303,18 @@ instance that is the least representative case.
 
 Reuse `.pi/harness-pdf-corpus-graph.json` with these changes:
 
-- [ ] `writeScope` adds `experiments/pdf-corpus-graph/demo/**` and
+- [x] `writeScope` adds `experiments/pdf-corpus-graph/demo/**` and
       `experiments/pdf-corpus-graph/db/**`.
-- [ ] Add feature sensors `g08-disk-ceiling`, `g09-scanned-pdf`,
+- [x] Add feature sensors `g08-disk-ceiling`, `g09-scanned-pdf`,
       `g10-concurrency`, each `expect: "fail"`, each asserting the module ran and
       recorded measurements - never what it recorded.
-- [ ] Add a guard sensor: `demo-builds` running `bun run check && bun run build`
+- [x] Add a guard sensor: `demo-builds` running `bun run check && bun run build`
       in `demo/`.
-- [ ] Add a guard sensor: `rls-enabled` asserting zero tables in `demo`/`corpus`
+- [x] Add a guard sensor: `rls-enabled` asserting zero tables in `demo`/`corpus`
       have `rowsecurity = false`. This one CAN assert a value, because unlike a
       platform fact it is a project invariant we are choosing to hold.
-- [ ] Keep the existing `hygiene`, `no-stubs`, `g-prefix-ids` and `judge` gates.
-- [ ] **Run `loop verify-sensors` before `loop run`.** Last time it found five
+- [x] Keep the existing `hygiene`, `no-stubs`, `g-prefix-ids` and `judge` gates.
+- [x] **Run `loop verify-sensors` before `loop run`.** Last time it found five
       gates that gated nothing.
 - [x] Model ladder: SUBSTITUTED 2026-08-11 - `openrouter/deepseek/deepseek-v4-pro`
       then `openrouter/deepseek/deepseek-v4-flash`, judge
@@ -308,13 +326,13 @@ Reuse `.pi/harness-pdf-corpus-graph.json` with these changes:
 
 **Rules to add to the manifest:**
 
-- [ ] Never run `find /` - it does not return on this machine and consumed a
-      whole 40-minute agent budget once already.
-- [ ] The database is remote. Extension files do not exist locally; query
-      `pg_available_extensions`.
-- [ ] Postgres word boundary is `\y`. `\b` is backspace and silently matches
+- [ ] ~~Never run `find /` - it does not return on this machine and consumed a
+      whole 40-minute agent budget once already.~~ (obsolete: not among the rules f25d2fd lists as added; the lesson is in RUNLOG 'Method notes worth keeping')
+- [ ] ~~The database is remote. Extension files do not exist locally; query
+      `pg_available_extensions`.~~ (obsolete: not among the rules f25d2fd lists as added; the lesson is in RUNLOG 'Method notes worth keeping')
+- [x] Postgres word boundary is `\y`. `\b` is backspace and silently matches
       nothing.
-- [ ] `row_number() over ()` beside a set-returning function in a SELECT list
+- [x] `row_number() over ()` beside a set-returning function in a SELECT list
       assigns 1 to every row. Use `WITH ORDINALITY` in `FROM`.
 
 ---

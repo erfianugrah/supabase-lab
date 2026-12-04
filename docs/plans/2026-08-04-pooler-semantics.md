@@ -14,6 +14,22 @@
 > which is only informative from an in-region vantage.
 > Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
+> **Status (2026-12-04): 21 of 38 boxes ticked, 16 struck, 1 open and
+> dropped.** Supersedes "never ticked" above. Ticked: Task 1
+> `harness/src/matrix.ts` (631f522; `matrix.test.ts` has 20 tests), Task 2
+> `harness/src/sbperf.ts` (5b26dc2; 11 tests), Task 3 the nine probes in
+> `experiments/pooler-semantics/lib/features.ts` (48c9a9d), Task 4 S01
+> (48c9a9d), Task 5 S02 (c563bfb), Task 8 Steps 2-4 and Task 9 Step 1 (S01 and
+> S02 ran 2026-09-30: `experiments/pooler-semantics/out/2026-09-30/`, its
+> RUNLOG, b7c64c2). `bun test harness` gave 3280 pass, 0 fail on 2026-12-04,
+> and `tsc --noEmit -p harness/tsconfig.json` reports only the gitignored
+> `tests.generated` registry. Struck as superseded (14): Task 2 Step 1 (sbperf
+> is now `pg-analyser bench`), Tasks 6 and 7 (no scaffold or Makefile of its
+> own; the modules run on the medium-serverless project and Makefile), Task 8
+> Step 1 and Task 9 Steps 2-3 (same reason). Struck as unrecorded red runs
+> (2): Task 1 Step 2 and Task 2 Step 3. Open: Task 8 Step 5, the optional S02d
+> row; dropped by the owner 2026-11-30 (see above).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -203,7 +219,7 @@ Two design decisions the tests below encode, so do not simplify them away:
   the finding. Without that rule, "cursors do not work on 6543" is indistinguishable from
   "the cursor probe is broken".
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `harness/src/matrix.test.ts`:
 
@@ -385,12 +401,12 @@ describe("parseTarget", () => {
 });
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [ ] ~~**Step 2: Run it to verify it fails**~~ (process step, no record of the red run; test and code landed together in 631f522)
 
 Run: `bun test harness/src/matrix.test.ts`
 Expected: `error: Cannot find module './matrix'`, 0 pass / 1 fail.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Create `harness/src/matrix.ts`:
 
@@ -576,12 +592,12 @@ function portOf(raw: string | undefined, fallback: number, whole: string): numbe
 }
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `bun test harness/src/matrix.test.ts`
 Expected: `20 pass, 0 fail, 34 expect() calls`.
 
-- [ ] **Step 5: Typecheck**
+- [x] **Step 5: Typecheck**
 
 Run: `bun run typecheck`
 Expected: exit 0.
@@ -594,7 +610,7 @@ Expected: exit 0.
 - Create: `harness/src/sbperf.ts`
 - Test: `harness/src/sbperf.test.ts`
 
-- [ ] **Step 1: Confirm the tool and its flags before writing a parser for them**
+- [ ] ~~**Step 1: Confirm the tool and its flags before writing a parser for them**~~ (superseded: sbperf is now `pg-analyser bench`, passed in as PVLAB_SBPERF)
 
 Run:
 ```bash
@@ -626,7 +642,7 @@ Client tools are now present:
 which pgbench   # /usr/sbin/pgbench, pgbench 18.4
 ```
 
-- [ ] **Step 2: Write the failing tests**
+- [x] **Step 2: Write the failing tests**
 
 Create `harness/src/sbperf.test.ts`. The fixture's field VALUES are invented; only the
 field NAMES and the nesting are load-bearing, and those are read off sbperf's own
@@ -753,12 +769,12 @@ describe("benchMeasurements", () => {
 });
 ```
 
-- [ ] **Step 3: Run it to verify it fails**
+- [ ] ~~**Step 3: Run it to verify it fails**~~ (process step, no record of the red run; test and code landed together in 5b26dc2)
 
 Run: `bun test harness/src/sbperf.test.ts`
 Expected: `error: Cannot find module './sbperf'`.
 
-- [ ] **Step 4: Implement**
+- [x] **Step 4: Implement**
 
 Create `harness/src/sbperf.ts`:
 
@@ -886,12 +902,12 @@ export function benchMeasurements(
 }
 ```
 
-- [ ] **Step 5: Run the tests**
+- [x] **Step 5: Run the tests**
 
 Run: `bun test harness/src/sbperf.test.ts`
 Expected: `11 pass, 0 fail, 24 expect() calls`.
 
-- [ ] **Step 6: Run the whole suite and typecheck**
+- [x] **Step 6: Run the whole suite and typecheck**
 
 Run: `bun run test && bun run typecheck`
 Expected: 62 pass / 0 fail (27 baseline + 4 from the downtime plan's Task 1 + 20 + 11), and
@@ -922,7 +938,7 @@ Nine probes, and the reason for each:
 a transaction block. Whether WITH HOLD works outside one is answered by the CONTROL row, not
 asserted here - that is what the control is for.
 
-- [ ] **Step 1: Write the probes**
+- [x] **Step 1: Write the probes**
 
 Create `experiments/pooler-semantics/lib/features.ts`:
 
@@ -1125,7 +1141,7 @@ export function featuresFor(client: Client, tag: string, advisoryKey: number): F
 }
 ```
 
-- [ ] **Step 2: Typecheck**
+- [x] **Step 2: Typecheck**
 
 Run: `bun run typecheck`
 Expected: exit 0.
@@ -1143,7 +1159,7 @@ do not read a green typecheck here as coverage.
 **Files:**
 - Create: `experiments/pooler-semantics/tests/s01-feature-matrix.ts`
 
-- [ ] **Step 1: Write the module**
+- [x] **Step 1: Write the module**
 
 Create `experiments/pooler-semantics/tests/s01-feature-matrix.ts`:
 
@@ -1362,7 +1378,7 @@ const mod: TestModule = {
 export default mod;
 ```
 
-- [ ] **Step 2: Typecheck and register**
+- [x] **Step 2: Typecheck and register**
 
 Run: `bun run typecheck && cd harness && bun run build && ./dist/pvlab --list | grep S01`
 Expected: exit 0, then
@@ -1372,7 +1388,7 @@ Expected: exit 0, then
 `gen-registry.ts` scans `experiments/*/tests` with no argument, so nothing needs wiring.
 Never hand-edit `src/tests.generated.ts`.
 
-- [ ] **Step 3: Prove it degrades instead of throwing, with no project in existence**
+- [x] **Step 3: Prove it degrades instead of throwing, with no project in existence**
 
 Run from `harness/`:
 ```bash
@@ -1409,7 +1425,7 @@ matrix explains the throughput numbers, not the other way round.
 Wall clock at the defaults: three targets times (10 s warmup + 3 x 60 s) is about ten and a
 half minutes, plus connect preflight.
 
-- [ ] **Step 1: Write the module**
+- [x] **Step 1: Write the module**
 
 Create `experiments/pooler-semantics/tests/s02-throughput.ts`:
 
@@ -1686,7 +1702,7 @@ Note `baselineTps` is assigned from S02a and read by every later row, so the dir
 MUST be first in `TARGETS`. If it skips, `vs_baseline` reads `n/a` on every row rather than
 silently comparing against whatever ran first.
 
-- [ ] **Step 2: Typecheck, build, and confirm the gate**
+- [x] **Step 2: Typecheck, build, and confirm the gate**
 
 Run: `bun run typecheck && cd harness && bun run build && ./dist/pvlab --list | grep S02`
 Expected: exit 0, then
@@ -1697,7 +1713,7 @@ If the `pgbench` capability is absent on this machine, S02 will report
 `skip: missing capability: pgbench` at run time - that is the gate working, and it is what
 happened on 2026-08-04 before the client tools were installed.
 
-- [ ] **Step 3: Prove the whole target loop degrades cleanly**
+- [x] **Step 3: Prove the whole target loop degrades cleanly**
 
 Run from `harness/`, with the client tools installed:
 ```bash
@@ -1717,7 +1733,7 @@ pvlab: 1 to run, 0 skipped (vantage=local, capabilities=db,openssl,pat,pgbench,p
 Every target preflighted and skipped without spending a benchmark's wall clock, which is the
 point of `reachable()`.
 
-- [ ] **Step 4: Prove the shell-out itself, without a database**
+- [x] **Step 4: Prove the shell-out itself, without a database**
 
 The riskiest line in the module is `$`${bin} ${args}`` - Bun interpolates the array as
 separate arguments, and a mistake there produces one giant argv entry that `sbperf` rejects
@@ -1769,7 +1785,7 @@ Delete `/tmp/stubbin` afterwards so a stub can never shadow the real binary.
 **Files:**
 - Create: `experiments/pooler-semantics/{providers.tf,variables.tf,supabase.tf,outputs.tf,experiment.tfvars}`
 
-- [ ] **Step 1: Copy the smallest existing experiment**
+- [ ] ~~**Step 1: Copy the smallest existing experiment**~~ (superseded: no scaffold of its own, the modules run on the medium-serverless project, see the experiment RUNLOG header)
 
 Run:
 ```bash
@@ -1783,7 +1799,7 @@ lock file is copied deliberately: it is committed in this repo, and copying it p
 experiment to the provider versions the donor was validated against instead of resolving
 fresh ones on `tofu init`.
 
-- [ ] **Step 2: Rewrite the header comment**
+- [ ] ~~**Step 2: Rewrite the header comment**~~ (superseded: no scaffold of its own, the modules run on the medium-serverless project, see the experiment RUNLOG header)
 
 Run: `sed -n '1,200p' experiments/pooler-semantics/supabase.tf`
 Expected: you can name every resource. The donor's header describes harvesting platform
@@ -1808,7 +1824,7 @@ resource "supabase_project" "probe" {
 }
 ```
 
-- [ ] **Step 3: Rename the project in BOTH places**
+- [ ] ~~**Step 3: Rename the project in BOTH places**~~ (superseded: no scaffold of its own, the modules run on the medium-serverless project, see the experiment RUNLOG header)
 
 Run: `grep -rn 'lab-platform-facts' experiments/pooler-semantics/`
 Expected: two hits, not one - `experiment.tfvars` AND the `project_name` default in
@@ -1828,7 +1844,7 @@ the `variables.tf` default is the copy that bites later, when someone applies wi
 Leave `region` and `instance_size` alone. Micro is right, and the region matters only
 because it determines the pooler hostname, which Task 7 reads rather than constructs.
 
-- [ ] **Step 4: Confirm the outputs, do not re-add them**
+- [ ] ~~**Step 4: Confirm the outputs, do not re-add them**~~ (superseded: no scaffold of its own, the modules run on the medium-serverless project, see the experiment RUNLOG header)
 
 Run: `cat experiments/pooler-semantics/outputs.tf`
 Expected: `project_ref` and `api_host` are ALREADY there, keyed off `supabase_project.probe.id`.
@@ -1838,7 +1854,7 @@ resolving. Nothing to add in this step.
 Do NOT hand-construct a pooler hostname in the tf. It is region-dependent and its shape is
 not something to guess - Task 7 reads it from the live project.
 
-- [ ] **Step 5: Validate the copy before spending anything**
+- [ ] ~~**Step 5: Validate the copy before spending anything**~~ (superseded: no scaffold of its own, the modules run on the medium-serverless project, see the experiment RUNLOG header)
 
 Run:
 ```bash
@@ -1861,7 +1877,7 @@ validate reported green anyway. Confirm the files exist, then trust the validate
 **Files:**
 - Create: `experiments/pooler-semantics/Makefile`
 
-- [ ] **Step 1: Copy the donor and read it**
+- [ ] ~~**Step 1: Copy the donor and read it**~~ (superseded: the targets and guards live in experiments/medium-serverless/Makefile)
 
 Run:
 ```bash
@@ -1875,7 +1891,7 @@ step carry over unchanged. The `DBPW` line is not in this donor - copy it from
 DBPW := $(shell grep -E '^db_password' $(ROOT)/secrets.tfvars 2>/dev/null | cut -d'"' -f2)
 ```
 
-- [ ] **Step 2: Prove to yourself why `--only` is MANDATORY here**
+- [ ] ~~**Step 2: Prove to yourself why `--only` is MANDATORY here**~~ (superseded: the targets and guards live in experiments/medium-serverless/Makefile)
 
 `--experiment` is a LABEL for the report title, NOT a filter. One registry carries every
 experiment's tests and `planRun` filters only on `where`, `capabilities`, `only` and
@@ -1917,7 +1933,7 @@ including all of C01-C04, P01-P04 and X01-X02. Never omit `--only`.
 Also confirmed: destructive mode is the `--destructive` flag (`flag("destructive")` in
 `run.ts`), not an environment variable.
 
-- [ ] **Step 3: Fix the inherited `REF` derivation before anything else**
+- [ ] ~~**Step 3: Fix the inherited `REF` derivation before anything else**~~ (superseded: the targets and guards live in experiments/medium-serverless/Makefile)
 
 The donor has:
 
@@ -1938,7 +1954,7 @@ separate change:
 REF := $(shell tofu output -raw project_ref 2>/dev/null | tr -d '\n' | grep -Eo '^[a-z]{20}$$' || true)
 ```
 
-- [ ] **Step 4: Write the endpoint variables and the targets**
+- [ ] ~~**Step 4: Write the endpoint variables and the targets**~~ (superseded: the targets and guards live in experiments/medium-serverless/Makefile)
 
 ```make
 # Connection endpoints, all discovered by `make pooler-config` and passed in
@@ -2022,7 +2038,7 @@ Keep the donor's `init`, `fmt`, `validate`, `apply` and `destroy` targets as the
 `DB_PASSWORD` is exported here and nowhere else in the donor - `buildCtx` reads it from the
 environment and without it the `db` capability never derives, so BOTH modules skip.
 
-- [ ] **Step 5: Verify each guard fires before verifying anything else**
+- [ ] ~~**Step 5: Verify each guard fires before verifying anything else**~~ (superseded: the targets and guards live in experiments/medium-serverless/Makefile)
 
 Run, in this order:
 ```bash
@@ -2073,7 +2089,7 @@ Also re-prove the `--only` guard for the S ids specifically. It was proven for
 
 **Files:** none - this task spends money and records answers.
 
-- [ ] **Step 1: Apply**
+- [ ] ~~**Step 1: Apply**~~ (superseded: ran on the medium-serverless project, b7c64c2)
 
 Run:
 ```bash
@@ -2086,7 +2102,7 @@ Expected: a project ref on stdout. If `secrets.tfvars` is absent, run `make secr
 at the repo root first. Never commit `tfplan` - it embeds tfstate including every variable
 value.
 
-- [ ] **Step 2: Wait for real readiness, then read the connection surface**
+- [x] **Step 2: Wait for real readiness, then read the connection surface**
 
 Run:
 ```bash
@@ -2122,7 +2138,7 @@ carrying to `platform-facts`. If the response does not distinguish the shared po
 the dedicated one, `supabase link` without `--skip-pooler` targets the shared pooler (T09),
 so linking a throwaway directory and reading the resulting config is the fallback path.
 
-- [ ] **Step 3: Run the non-destructive matrix**
+- [x] **Step 3: Run the non-destructive matrix**
 
 Run:
 ```bash
@@ -2138,7 +2154,7 @@ Read the S01a row FIRST. If the control did not connect (IPv6), or if it did con
 `fail`ed a feature, the pooled rows are not yet interpretable and the matrix is not
 publishable.
 
-- [ ] **Step 4: Initialise pgbench, then run the throughput group**
+- [x] **Step 4: Initialise pgbench, then run the throughput group**
 
 Run:
 ```bash
@@ -2159,7 +2175,7 @@ saturated or the spread exceeded 15 percent - re-run on a quiet machine rather t
 publishing it. And `vs_baseline` reads `n/a` on every row when S02a skipped, which is the
 honest output from an IPv4-only vantage, not a bug.
 
-- [ ] **Step 5: Optionally close the loop between the two groups**
+- [ ] **Step 5: Optionally close the loop between the two groups** (dropped 2026-11-30 by the owner, see Status: S02d is coded in tests/s02-throughput.ts, no run is recorded)
 
 Run: `make probe-destructive PVLAB_BENCH_PREPARED=1 ...`
 This adds `S02d`, the transaction pooler benchmarked with pgbench's PREPARED protocol. It is
@@ -2175,7 +2191,7 @@ statements are worth on that path. Costs one more target's wall clock.
 - Create: `experiments/pooler-semantics/RUNLOG.md`
 - Modify: `AGENTS.md`
 
-- [ ] **Step 1: Write RUNLOG.md as you go, not at the end**
+- [x] **Step 1: Write RUNLOG.md as you go, not at the end**
 
 Structure it like `experiments/cross-project-auth/RUNLOG.md`. Two things must travel with
 every number here:
@@ -2190,7 +2206,7 @@ every number here:
 Also record the five connection-surface values from Task 8 Step 2 and where each came from
 (API response or dashboard).
 
-- [ ] **Step 2: Add the key-facts section to AGENTS.md**
+- [ ] ~~**Step 2: Add the key-facts section to AGENTS.md**~~ (superseded: the facts landed in the medium-serverless key-facts block of AGENTS.md)
 
 Append `## experiments/pooler-semantics - key facts (validated <date>)` in the same voice as
 the others: mechanism first, number second, and an explicit note on anything that is NOT a
@@ -2203,7 +2219,7 @@ reproducible integer. The two entries that matter most to a future reader:
 - The per-mode matrix in one table, because it is the artifact the rest of the corpus will
   cite.
 
-- [ ] **Step 3: Destroy**
+- [ ] ~~**Step 3: Destroy**~~ (superseded: no project of its own; the medium-serverless project was destroyed 2026-09-30)
 
 Run:
 ```bash
