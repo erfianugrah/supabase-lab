@@ -24,7 +24,8 @@ particular workload.
 | `pgvector` | `pgvector/pgvector:0.8.7-pg17`, pinned by digest in `lib/rig.ts` | the pgvector project's image: PostgreSQL 17.12 plus pgvector 0.8.7. Every module runs on it. |
 | `supabase` | `supabase/postgres:17.12.0.006`, pinned by digest | the public Supabase image. HP00 reads its pgvector version; HP01 repeats the plan-shape arms on it. |
 
-Both run with `shared_buffers=512MB`, a 2 GB memory limit and `--shm-size 1g`
+Both run with `shared_buffers=512MB`, `max_connections=50` (plus
+`log_min_messages=fatal` on the supabase image), a 2 GB memory limit and `--shm-size 1g`
 on loopback ports 55471-55479. Containers are named `lab368-*` and the rig
 removes only those it created.
 

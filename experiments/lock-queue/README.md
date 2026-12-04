@@ -13,13 +13,17 @@ ACCESS EXCLUSIVE migration with no `lock_timeout` that queued every reader,
 used up the connection pool and took dependent services down; and a pooler
 that stayed unusable after the lock cleared until it was restarted.
 
-Method: every arm starts a fresh stack (nothing carried over, nothing
-restarted inside the arm), runs a steady open-loop read load, takes locks with
+Method: LQ02-LQ04 start a fresh stack per arm (nothing carried over, nothing
+restarted inside the arm), run a steady open-loop read load (`LQ_REST_RATE`
+default 20 and `LQ_POOL_RATE` default 10 requests a second; every RUNLOG figure
+assumes the defaults, and LQ02's pass band assumes 20), take locks with
 direct Postgres connections, and reads the result off per-request records and
 once-a-second server samples. A measured `fail` is recorded, not retried.
 Every arm runs LQ_REPS times (3). The host was busy with other work during the
 runs (load average in each result); latencies are read against the same run's
-baseline window, not across runs.
+baseline window, not across runs. LQ01 runs on one Postgres container alone
+(no pooler, no load), with fresh tables per repetition; its blockers release
+at 0.85 T so that each wait ends before its timeout.
 
 ## Modules
 
@@ -35,11 +39,13 @@ baseline window, not across runs.
 ```
 make probe                       # all four modules (about 45 minutes), writes evidence/<ts>/
 make probe ONLY=LQ01             # one module
-LQ_TIME_SCALE=0.3 LQ_REPS=1 make probe ONLY=LQ02   # a smoke run of shortened phases
+LQ_TIME_SCALE=0.3 LQ_REPS=1 make probe ONLY=LQ02   # a smoke run of shortened phases (LQ_TIME_SCALE default 1, LQ02-LQ04 only)
+LQ03_ARMS=<id,...> make probe ONLY=LQ03             # a subset of arms (also LQ02_ARMS, LQ04_ARMS; LQ01_VARIANTS for LQ01)
 make facts                       # measurements of the newest run as markdown
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 make unit                        # lib/*.test.ts: aggregation, config rendering, log parsing (no Docker)
-make clean                       # remove containers and the network left by a killed run
+make clean                       # remove containers and the network left by a killed run, .env and work/pgb configs
+make all                         # make probe, then publish-evidence on the newest run
 ```
 
 Needs Docker, `bun`, and the three images (pinned by digest in `lib/stack.ts`).
@@ -67,14 +73,17 @@ PgBouncer 1.25.2, PostgREST 14.18):
 
 - LQ01: `lock_timeout` T bounds each statement's wait for its lock. In a
   transaction of K ALTERs the first table's lock is held to the end, so its
-  readers were blocked about K x T (5.1 s for K = 3, T = 2 s, with no timeout
-  firing); `statement_timeout` behaves the same per statement and fails with
-  57014 where `lock_timeout` fails with 55P03.
+  readers were blocked up to about K x T (5.1 s for K = 3, T = 2 s, with the
+  waits staged at 0.85 T and no timeout firing); `statement_timeout` behaves the same per statement and fails with
+  57014 where `lock_timeout` fails with 55P03 (one `statement_timeout` cell
+  failed with 57014 once, read in RUNLOG as a late timer on a loaded host).
 - LQ02: a reader holding ACCESS SHARE blocked nobody; the ALTER waiting behind
   it blocked every later reader. Both PgBouncer pools of 10 filled within a
   second; PostgREST answered 504 `PGRST003` after its 10 s acquisition
   timeout; everything recovered within about a second of the commit.
-- LQ03: no wedge reproduced. Every arm recovered with no restart; the longest
+- LQ03: no wedge reproduced. Every arm recovered with no restart (one
+  repetition failed the end-of-run check on a single second of `cl_waiting` 1
+  during a host stall; RUNLOG reads it as the host, not state left behind); the longest
   lingering failure was PostgREST's 503 `PGRST002` for about 12.5 s after the
   lock, when PgBouncer's `query_timeout` had cut its connections with Postgres
   at `max_connections`.

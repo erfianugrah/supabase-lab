@@ -14,8 +14,9 @@ difference is in which markers come back and which targets the platform
 accepts or refuses.
 
 Self-provisioning, no OpenTofu state: the same shape as `restore-paths` and
-`compute-disk`, the experiments this one is built from (it imports their
-helpers: `restore-paths/lib/rp.ts`, `lib/restore-timeline.ts`). PAR01 creates a
+`compute-disk`, the experiments this one is built from (it imports the
+`restore-paths` helpers `restore-paths/lib/rp.ts` and
+`restore-paths/lib/restore-timeline.ts`). PAR01 creates a
 throwaway `par-*` project on the Pro org, applies `pitr_7`, writes markers,
 runs two or three `restore-pitr` calls and deletes the project in `finally`.
 PAR02 is read-only. Run from source with bun (`harness/pvlab.mk`).
@@ -64,7 +65,7 @@ fork point cannot reach WAL written on the old timeline after the fork.
 
 | id | where | destructive | what it does |
 |---|---|---|---|
-| PAR01 | local, needs `PVLAB_ORG_PRO` | yes | the restore ledger. `a`: project, `pitr_7`, window W0, `par_marker`. `b`: markers p1..p4 spaced `PVLAB_PAR_SPACING_S` (30) apart on the database clock; wait until the quoted window's upper bound passes p4; W1. `c`: restore #1 to T1 between p2 and p3 (retried only while the target is past the quoted window), the project status and a Data API read on one clock through the window (RP10d method), labels that survived, window W2, the timeline Postgres reports (`pg_control_checkpoint()` when readable) and the recovery log lines. `d`: markers q1, q2 after the restore; W3. `e` onward: one restore per arm in `PVLAB_PAR_ARMS` (default `gap,pre`; opt-in `post`): `gap` targets between p3 and p4, `pre` between p1 and p2, `post` between q1 and q2; a refusal is recorded verbatim with the range it quotes; an accepted restore is followed by the label read, the window and a new marker. `l`: the ledger, one line per restore, in order. `z`: teardown |
+| PAR01 | local, needs `PVLAB_ORG_PRO` | yes | the restore ledger. `a`: project, `pitr_7`, window W0, `par_marker`. `b`: markers p1..p4 spaced `PVLAB_PAR_SPACING_S` (30) apart on the database clock; wait until the quoted window's upper bound passes p4; W1. `c`: restore #1 to T1 between p2 and p3 (every restore is retried for up to 20 min while the target is past the quoted window or the call is throttled or answers 429), the project status and a Data API read on one clock through the window (RP10d method), labels that survived, window W2, the timeline Postgres reports (`pg_control_checkpoint()` when readable) and the recovery log lines. `d`: markers q1, q2 after the restore; W3. `e` onward: one restore per arm in `PVLAB_PAR_ARMS` (default `gap,pre`; opt-in `post`): `gap` targets between p3 and p4, `pre` between p1 and p2, `post` between q1 and q2; a refusal is recorded verbatim with the range it quotes; an accepted restore is followed by the label read, the window and a new marker. `l`: the ledger, one line per restore, in order. `z`: teardown |
 | PAR02 | local, needs `PVLAB_PEER_PAR_SUBJECT` | no | read endpoints only: `GET database/backups` and `GET /projects/{ref}` every `PVLAB_PAR_EVERY_S` (60) for `PVLAB_PAR_WATCH_MIN` (30): how often each end of the window moves, the upper bound's age, the window width, physical backups listed, the statuses seen. Start it on a project, restore that project by hand or with `PVLAB_PAR_KEEP=1` from PAR01, and the earliest end and the physical-backup count show whether the platform keeps pre-restore history |
 
 Arms run in order on whatever state the previous accepted restore left; the
@@ -91,11 +92,11 @@ platform's 7-day retention is not exercised).
 List prices from the docs mirror read 2026-12-03, not metered: Micro compute
 $0.01344 an hour, Small $0.0206, `pitr_7` $0.137 an hour (about $100 a month);
 compute and PITR bill every started hour. PAR01 on the default (Micro) size is
-about $0.15 an hour with `pitr_7`; `PVLAB_PAR_COMPUTE=small` is about $0.16.
+about $0.15 an hour with `pitr_7`; `PVLAB_PAR_COMPUTE=small` is about $0.16. `PVLAB_PAR_ARCHIVE_WAIT_MIN` (default 20) bounds each wait for the window to pass a marker; `PVLAB_PAR_ORG_ROLE` (default `pro`) picks the org.
 
 | target | module | project | add-on | typical wall time (estimate) | billed hours | about |
 |---|---|---|---|---|---|---|
-| `make ledger` | PAR01 | 1 Micro | `pitr_7` | 40 to 90 min: create about 2 min; each marker wait for the quoted window to pass it (the archiver's last archive time, up to a few minutes); each restore 30 to 80 s on a small database (RP02, RP10) plus the settle window (60 s after the last non-healthy sample, at most 15 min); three restores by default | 1 to 2 | $0.15 to $0.30 |
+| `make ledger` | PAR01 | 1 Micro | `pitr_7` | 45 to 90 min: create about 2 min; each marker wait for the quoted window to pass it (the archiver's last archive time, up to a few minutes); each restore 30 to 80 s on a small database (RP02, RP10) plus the settle window (60 s after the last non-healthy sample, at most 15 min); three restores by default | 1 to 2 | $0.15 to $0.30 |
 | `make watch` | PAR02 | none created | none | `PVLAB_PAR_WATCH_MIN` (30) | 0 | the cost of the project being watched |
 
 Needs the owner's approval before any run: creating a billable project and the

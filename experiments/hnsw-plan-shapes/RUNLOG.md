@@ -43,7 +43,8 @@ resolved 2026-12-03 with `docker pull` of the tag):
 | `pgvector` | `pgvector/pgvector:0.8.7-pg17` | PostgreSQL 17.12 (`17.12-1.pgdg12+1` Debian package, aarch64) | 0.8.7 | 4GB |
 | `supabase` | `supabase/postgres:17.12.0.006` | PostgreSQL 17.12 | 0.8.2 | 128MB |
 
-Both run with `shared_buffers=512MB` (a flag the rig adds); every other
+Both run with `shared_buffers=512MB` and `max_connections=50` (flags the rig
+adds; the supabase image also gets `log_min_messages=fatal`); every other
 setting is the image's own (HP00 lists them). The Supabase image preloads
 `pg_stat_statements, pgaudit, plpgsql, plpgsql_check, pg_cron, pg_net,
 pgsodium, auto_explain, pg_tle, plan_filter, supabase_vault` and the pgvector

@@ -41,20 +41,27 @@ Result ids carry the configuration: `LT02b-sb17-mc90-l64` is operation (b) on
 ## Run
 
 ```
-make probe                                   # LT01, LT02, LT03: about 40 minutes, writes evidence/<ts>/
+make probe                                   # LT01, LT02, LT03 (no single timed run; the RUNLOG runs shared a VM), writes evidence/<ts>/
 make probe ONLY=LT02 LT_CONFIGS=sb17-mc90-l64
 make probe ONLY=LT03 LT3_CONFIGS=sb17-mc90-p64
-make probe ONLY=LT02 LT_RESTORE_TOOLS=psql,pg_restore
+make probe ONLY=LT02 LT_RESTORE_TOOLS=psql,pg_restore   # default psql only; the published run A used both
 make facts                                   # measurements of the newest run as markdown
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 make test                                    # unit tests of lib/ (no Docker)
 make clean                                   # remove containers left by a killed run
+make all                                     # make probe, then publish-evidence on the newest run
 ```
 
-Needs Docker, the three images (about 1.3 GB each for the supabase ones) and
-about 1.5 GB of free space in the Docker VM during a run. `make probe` writes a
+Knobs: `LT_OPS` (LT02 operations, default `cal,a,b,c1,c2,d,e,s`),
+`LT_MAX_TABLES` (default 14000), `LT_REPS` (default 1), `LT3_TABLES` (default
+`min(9000, 130 x max_pred_locks_per_transaction)`), `LT3_REPS` (default 1),
+`LT_PORT_BASE` (default 55451) and `LT_TMPFS_MB` (data-directory tmpfs size in
+MB with `LT_DATA=tmpfs`, default 600; no recorded run used tmpfs).
+
+Needs Docker, the four images (three supabase/postgres images of about 1.3 GB
+each and `postgres:17-alpine`) and free space in the Docker VM for the dumps. `make probe` writes a
 random password to `.env` (gitignored). Containers are `lab362-<slot>` on
-127.0.0.1:55451 to 55456; `LT_SLOT=1` runs a second probe next to the first.
+127.0.0.1:`LT_PORT_BASE` + slot (55451 to 55456 by default); `LT_SLOT=1` runs a second probe next to the first.
 Each module removes its containers and volumes before returning. When the Docker
 VM's disk is full (it was for part of 2026-12-03 and every `initdb` failed),
 `LT_DATA=tmpfs` keeps the data directory in memory; the restart check in LT01
@@ -71,10 +78,11 @@ to run on a project that may be restarted:
    project at each compute size to be covered. `max_connections` identifies the
    size (90 / 160 / 240 / 380 / 480 for Small / Large / XL / 2XL / 4XL in other
    modules of this lab).
-2. With `LT04_APPLY=1`, W1 sends `{ max_locks_per_transaction: 128 }` with no
+2. With `LT04_APPLY=1`, W1 sends `{ max_locks_per_transaction: 128 }` (192 when the value is already 128) with no
    restart flag and polls until `SHOW` reads 128, recording the HTTP status, any
    restart and the time. W2 repeats with `restart_database: true` if W1 left the
-   value pending. W3 puts the original value back and reads the config again.
+   value pending. W3 puts the original value back with `restart_database: true`,
+   waits 30 s and reads the config again.
 3. Whether the CLI's `supabase postgres-config update --config
    max_locks_per_transaction=...` takes the same path as the endpoint is not
    checked by the module; run the CLI once by hand and compare the project's

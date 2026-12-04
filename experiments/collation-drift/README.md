@@ -34,7 +34,7 @@ The images, chosen because the library versions are measured, not assumed
 | `deb11-deb12` | postgres:17-bullseye | postgres:17-bookworm | glibc 2.31 to 2.36 (same sort order on the probes); ICU 67 to 72 (sort differs) |
 | `deb12-deb13` | postgres:17-bookworm | postgres:17-trixie | glibc 2.36 to 2.41 (same); ICU 72 to 76 (differs) |
 | `ubu1804-deb12` | Ubuntu 18.04 + PGDG 15.3 (built from `lib/bionic-pg15.Dockerfile`) | postgres:15-bookworm | glibc 2.27 to 2.36 (the 2.28 boundary: differs); ICU 60 to 72 (differs) |
-| `sb176-sb1711` | supabase/postgres 17.6.1.141 | supabase/postgres 17.11.0.004 | nothing (glibc 2.40, ICU 153.121 on both) |
+| `sb176-sb1711` | supabase/postgres 17.6.1.141 | supabase/postgres 17.11.0.004 | nothing (glibc 2.40 and ICU 75.1 on both; ICU collation version 153.121) |
 | `sb1711-sb1711b` | supabase/postgres 17.11.0.004 | supabase/postgres 17.11.0.018 | nothing |
 
 ## Modules
@@ -51,15 +51,21 @@ The images, chosen because the library versions are measured, not assumed
 ## Run
 
 ```
-make probe                              # every module, every arm (about 18 minutes on the vantage in RUNLOG), writes evidence/<ts>/
+make probe                              # every module (16-18 minutes per run on the vantage in RUNLOG), writes evidence/<ts>/
 make probe ONLY=CD01,CD02 CD_ARMS=deb11-deb12
 make facts                              # measurements of the newest run as markdown
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
-make clean                              # remove containers and the network a killed run left
+make clean                              # remove containers and the network a killed run left, and .env
 make clean-images                       # remove the built Ubuntu 18.04 image
 ```
 
-Needs Docker with 8 GB or more for the VM and about 6 GB of images (the seven
+CD01, CD02 and CD04 run every arm in `CD_ARMS` (comma list, default all five);
+CD03 runs `deb11-deb12`, `deb12-deb13` and `ubu1804-deb12`; CD05 uses its own two
+images and CD06 only `deb12-deb13`, so `CD_ARMS` does not affect them.
+`CD_ROWS` (default 1500) sets the rows per prefix group of the CD01-CD04
+fixture; every count in RUNLOG assumes 1500. `make all` runs `make probe`, then `make publish-evidence` on the newest run.
+
+Needs Docker with 8 GB for the VM (the size the RUNLOG runs used) and about 6 GB of images (the seven
 digests pinned in `lib/rig.ts`, the two `postgres:17-bookworm` platform
 manifests pinned in `tests/cd05-architecture.ts`, and the built Ubuntu 18.04
 image); a missing image is pulled or built on first use. The amd64 images run

@@ -1933,7 +1933,8 @@ AR05/AR06 artifacts in `out/2026-10-26/` (reference AR06 run
 - L10/L10E: third-party auth AS the IAP - `jwks_url` and `oidc_issuer_url`
   resolve, inline `custom_jwks` never does; RLS keyed on the issuer `iss` claim
   admits a token minted by a self-hosted ES256 issuer (JWKS served from an Edge
-  Function) and denies anon and GoTrue tokens.
+  Function) and denies anon (L10E); GoTrue tokens are denied against the
+  Cloudflare Access issuer (L10).
 - Cloudflare pieces are OpenTofu (provider v4, gated on `enable_cloudflare`);
   real CF ids live in gitignored `cloudflare.auto.tfvars`.
 
@@ -6746,10 +6747,10 @@ out/2026-11-23/.
 - The supabase images report the libc they load (Nix-store glibc 2.40, ICU 75.1; base OS Alpine/musl), so "reports bundled glibc, loads the system one" did not hold on the three arm64 images (CD04). Emulated amd64 vs arm64 of one tag: identical versions and sort (CD05).
 - A replica on a newer image than its primary warns alone and returns wrong index results when the order changed; REFRESH on the standby fails (25006); repairs on the old-image primary replicate and change nothing on the standby (CD06). Hosted fleet not measured.
 
-## experiments/lock-table - key facts (validated 2026-12-03, local Docker, supabase/postgres 17.6.1.178 / 17.11.0.004 / 15.14.1.178 and postgres:17-alpine; LT01-LT03 run, n = 3 identical; LT04 hosted scaffold not applied)
+## experiments/lock-table - key facts (validated 2026-12-03, local Docker, supabase/postgres 17.6.1.178 / 17.11.0.004 / 15.14.1.178 and postgres:17-alpine; LT01-LT03 run; `sb17-mc90-l64` and LT03 n = 3 identical, the other LT02 configurations one run each; LT04 hosted scaffold not applied)
 
 - 53200 "out of shared memory" carries the hint `max_locks_per_transaction` or `max_pred_locks_per_transaction` (PG 15 unquoted, PG 17 quoted). Both are postmaster-context, 64 by default on the images; as the `postgres` role ALTER SYSTEM gives 42501 and ALTER ROLE/SET give 55P02.
-- One transaction took 12,016 lock entries at `max_connections` 90 / 64 (docs formula 5,760; MaxBackends form 7,168, recalled), 44,992 at 256, 19,413 at `max_connections` 160; failure N = capacity / entries per table, within 3 tables.
+- One transaction took 12,016 lock entries at `max_connections` 90 / 64 (docs formula 5,760; MaxBackends form 7,168, recalled), 44,992 at 256, 19,413 at `max_connections` 160; failure N = capacity / entries per table, within 3 tables on the 17.x images and 8 on 15.14 (5.02 entries per table).
 - At the Small default (90, 64), plain identity-PK tables in ONE transaction: CREATE 2,401, ownership change 2,401, DROP SCHEMA CASCADE 1,497 (8.02 entries per table; 19.02 for a table with FK, UNIQUE, second index, CHECK, RLS policy, trigger), single-transaction restore 2,350-2,400, pg_dump 11,850-11,900. 17.11 images take 7 entries per CREATE TABLE against 5 on 17.6 and 15.14.
 - SERIALIZABLE: reading rows of one table never exhausts the predicate table (promotion to a relation lock after about max_pred_locks_per_transaction/2 tuple locks); one session point-reading one row per table hits 53200 at 3,615 tables for 64; concurrent sessions share the pool; committed serializable transactions keep SIREAD locks while another serializable transaction is open.
 
@@ -6763,7 +6764,7 @@ out/2026-11-23/.
 ## experiments/hnsw-plan-shapes - key facts (validated 2026-12-03, local Docker, pgvector 0.8.7 and supabase/postgres 17.12.0.006 with pgvector 0.8.2; 100,000 synthetic vector(384), m 16, ef_construction 64)
 
 - The index is lost when the distance is computed for every row before ORDER BY/LIMIT (MATERIALIZED CTE with the distance in its select list and ORDER BY outside, OFFSET 0 subquery, ORDER BY 1 - distance DESC): seq scan, 16.5-21.9x slower. A MATERIALIZED CTE with ORDER BY/LIMIT inside uses it, so the keyword is not the cause (HP01).
-- A tenant filter on a global HNSW index post-filters (4% tenant: 1.5-1.75 of 10 rows, recall 0.13-0.17); `hnsw.iterative_scan` returned 10 rows (recall 0.89-1, ~2x blocks); per-tenant partial indexes work except under generic plans; effective_cache_size 128MB on the supabase image changed one generic-plan shape (HP01).
+- A tenant filter on a global HNSW index post-filters (4% tenant: 1.5-1.75 of 10 rows, recall 0.13-0.17); `hnsw.iterative_scan` returned 10 rows (recall 0.89-1, ~2x blocks); per-tenant partial indexes work except under generic plans; effective_cache_size 128MB on the supabase image changed two shapes in the swap runs: the generic-plan `LIMIT $2` form (S11) and the t10 B-tree vs HNSW choice (HP01).
 - Literal embeddings are one pg_stat_statements entry with `$1` like bound parameters; only ARRAY[...] literals with integer-formatted elements split entries (HP02).
 - idx_scan: REINDEX, REINDEX CONCURRENTLY and VACUUM FULL keep it; DROP + CREATE, a single-table counter reset (which also sets pg_stat_database.stats_reset) and crash recovery zero it (HP03). A build that outgrows maintenance_work_mem logs "hnsw graph no longer fits into maintenance_work_mem after N tuples" and ran 4.1-4.2x slower (HP04).
 
@@ -6778,12 +6779,12 @@ out/2026-11-23/.
 
 - `create extension postgis schema public` as `postgres` leaves `public.spatial_ref_sys` owned by `supabase_admin` with anon, authenticated and service_role at `arwdDxtm` (granted by `supabase_admin` through its default privileges), RLS off; the Data API opt-in revoke for role `postgres` does not touch them (EA01). anon and authenticated wrote it over PostgREST and pg_graphql, 11 of 11 write requests (EA02).
 - As `postgres`: REVOKE succeeds with "no privileges could be revoked" and changes nothing; GRANTED BY, SET ROLE, ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin, RLS, policies, owner change, SET SCHEMA are refused. A blocking trigger closes both paths; DROP EXTENSION works (EA03).
-- Drop and re-create in `extensions`: anon gets no grant, but geometry columns of user tables and user rows in spatial_ref_sys are lost. The docs' relocation block run as `supabase_admin` keeps data and keeps anon `arwdDxtm`: pg_graphql writes work, REST does not expose the schema (EA04).
-- 9 extension-owned tables with RLS off are anon-writable across the image's extensions (7 in public: postgis, address_standardizer_data_us, pg_partman, wrappers; 2 in net) (EA05). The vendored splinter names the table while it is in public and nothing once it is in extensions, so security-lockdown S22d's "does not lint extension-owned objects" reads "outside public" (EA07).
+- Drop and re-create in `extensions`: anon gets no grant, but geometry columns of user tables and user rows in spatial_ref_sys are lost. The docs' relocation block as written fails on this image (`alter extension postgis update to "next"`: no update path from 3.3.7) and rolls back; without that step, run as `supabase_admin`, it keeps data and keeps anon `arwdDxtm`: pg_graphql writes work, REST does not expose the schema (EA04b).
+- 9 extension-owned tables with RLS off are anon-writable across the image's extensions (7 in public: postgis, address_standardizer_data_us, pg_partman, wrappers; 2 in net) (EA05). The vendored splinter names the table while it is in public and nothing once it is in extensions, so security-lockdown S22d's "does not lint extension-owned objects" likely reads "outside public" (EA07; a likely reading, not separated).
 
-## experiments/rpc-serialization-retry - key facts (validated 2026-12-03, local Docker, supabase/postgres 17.11.0.004 + postgrest/postgrest 12.2.12, 13.0.8, 14.18, 16.0, 16.6, pinned by digest; n = 3 per arm; a managed project and its gateway not run)
+## experiments/rpc-serialization-retry - key facts (validated 2026-12-03, local Docker, supabase/postgres 17.11.0.004 + postgrest/postgrest 12.2.12, 13.0.8, 14.18, 16.0, 16.6, pinned by digest; n = 3 per arm except the 120 s counter reads and the loop-ending arms, one run per version; a managed project and its gateway not run)
 
-- A function that raises SQLSTATE 40001 loops behind PostgREST 12.2.12, 13.0.8 and 14.18 and does not from 16.0 (RS01, RS04). The client got no answer in 5 s (9 of 9) and the attempt counter (a sequence, not rolled back) was still rising 120 s after the client left (593988 / 417810 / 867021 at 120 s on 12.2.12 / 13.0.8 / 14.18). 16.0 and 16.6 answer HTTP 500 code `40001` after one attempt. The binaries carry hasql-transaction 1.0.1.4 (unbounded retry of `40001` only) up to 14.18 and 1.2.1 (`transactionNoRetry`) from 16.0 (PostgREST pull request 4222, v16.0 release notes 2026-08-07). Whether the managed platform runs a build with the retry is not known; the lab last recorded 14.18 (2026-10-26).
+- A function that raises SQLSTATE 40001 loops behind PostgREST 12.2.12, 13.0.8 and 14.18 and does not from 16.0 (RS01, RS04). The client got no answer in 5 s (9 of 9) and the attempt counter (a sequence, not rolled back) was still rising 120 s after the client left (593988 / 417810 / 867021 at 120 s on 12.2.12 / 13.0.8 / 14.18). 16.0 and 16.6 answer HTTP 500 code `40001` after one attempt. The binaries carry hasql-transaction 1.0.1.4 (unbounded retry of `40001` only) up to 14.18 and 1.2.1 (`transactionNoRetry`) from 16.0 (PostgREST pull request 4222, v16.0 release notes 2026-08-07). Whether the managed platform runs a build with the retry is not known; the lab last recorded 14.18 (2026-11-10, logs-volume LV04).
 - What ends a loop: terminating the Postgres backend or stopping PostgREST; not the client leaving (also a raw TCP close), not the `anon` 3 s statement_timeout. With a pool of 2, two loops whose clients had left made an unrelated request answer `504 PGRST003` after 3 s (9 of 9). Raising any other SQLSTATE answers once (`P0001` 400, `PT402` 402, `23505` 409, a catch re-raised as `PT409` 409); `40P01` raised by a function is not retried by these versions.
 - Genuine serialization conflicts (SERIALIZABLE write skew, REPEATABLE READ concurrent update) are retried and both requests answer 200 on 12.2.12 to 14.18; from 16.0 the loser is HTTP 500 code `40001` (RS04).
 - Log cost (RS02, image as shipped): 957 bytes per failed attempt (ERROR, CONTEXT and STATEMENT records), 2.1 to 3.1 MB per second on the rig host; no STATEMENT record 216 bytes/attempt, `log_statement=all` 2866.5, `ALTER ROLE authenticator SET log_min_messages='fatal'` as `postgres` 0 (local). Per-hour figures are computed, not a measured volume fill.
@@ -6791,7 +6792,7 @@ out/2026-11-23/.
 
 ## experiments/replica-parity and pitr-after-restore - status (2026-12-03)
 
-Scaffolds only, not applied: they create billable projects, replicas and the PITR add-on and wait for the owner (cost and commands in each README). Prior results already answer parts: RR08 (postgres-config overrides of max_standby_streaming_delay and hot_standby_feedback reach the replica within 10 s), RR08l-n (feedback on), RR09/RR10 (replica ENOSPC after a large write), RP02/RP08/RP10c (second restore). No Management API route promotes a replica (work-supabase-lab#372).
+Scaffolds only, not applied: they create billable projects, replicas and the PITR add-on and wait for the owner (cost and commands in each README). Prior results already answer parts: RR08 (postgres-config overrides of max_standby_streaming_delay and hot_standby_feedback reach the replica within 10 s), RR08l-n (feedback on), RR09/RR10 (replica ENOSPC after a large write), RP02/RP08 (second restore), RP10c (a write after the first target is gone). No Management API route promotes a replica (work-supabase-lab#372).
 
 ## Loop battery results, 2026-08-17/18
 

@@ -103,7 +103,8 @@ export function runFigures(run: string, asList = false): string[] {
  * list even when it could be a grouping: nobody writes a number with
  * separators in code, and a bare parenthesised run is a tuple more often than
  * a figure. simplify: that leaves a retyped figure written as (1,000,000)
- * unchecked.
+ * unchecked. If a doc review finds a wrong figure written that way, treat a
+ * parenthesised run of 3-digit groups as a figure.
  */
 export function figuresOnLine(line: string): string[] {
   const text = NOT_FIGURES.reduce((t, re) => t.replace(re, " "), line);

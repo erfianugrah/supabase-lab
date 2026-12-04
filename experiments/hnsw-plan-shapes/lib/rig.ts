@@ -16,8 +16,9 @@
  *              Used to read the bundled pgvector version (HP00) and to repeat
  *              the plan-shape module (HP01) on what Supabase ships.
  *
- * Both run with shared_buffers=512MB so the two are comparable; nothing else
- * is overridden for the plan modules. The data directory lives in the
+ * Both run with shared_buffers=512MB so the two are comparable, and
+ * max_connections=50 (plus log_min_messages=fatal on the supabase image);
+ * nothing else is overridden for the plan modules. The data directory lives in the
  * container's own anonymous volume, removed with `docker rm -v`.
  *
  * Passwords: PVLAB_LOCAL_DB_PASSWORD, written to .env (gitignored) by
