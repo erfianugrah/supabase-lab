@@ -1,0 +1,145 @@
+{
+  "startedAt": "2026-12-04T05:53:34.632Z",
+  "finishedAt": "2026-12-04T06:27:58.115Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "replica-parity",
+  "labCommit": "88d71593",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "RPA02a",
+      "title": "create primary (small, ap-southeast-1)",
+      "status": "pass",
+      "detail": "create HTTP 201; ACTIVE_HEALTHY after 10s",
+      "measurements": {
+        "create_http": 201,
+        "healthy_after_s": 10,
+        "size_requested": "small",
+        "region": "ap-southeast-1"
+      },
+      "durationMs": 2063480
+    },
+    {
+      "id": "RPA02b",
+      "title": "add-ons [ci_small], pitr_7 requested, disk default, keys, pooler",
+      "status": "pass",
+      "detail": "pitr_7 200; disk unchanged; keys ok; pooler ok",
+      "measurements": {
+        "pitr_http": 200,
+        "disk_post_http": "n/a",
+        "disk_grown_s": "n/a"
+      },
+      "durationMs": 2063480
+    },
+    {
+      "id": "RPA02c",
+      "title": "read-replicas/setup ap-southeast-1 (same region as the primary)",
+      "status": "pass",
+      "detail": "setup 0s HTTP 204 ; first session connection after 182s",
+      "measurements": {
+        "setup_http": 204,
+        "setup_attempts": 1,
+        "served_after_s": 182
+      },
+      "evidence": "0s HTTP 204 ",
+      "durationMs": 2063480
+    },
+    {
+      "id": "RPA02d",
+      "title": "default disk: primary config/disk and filesystem, replica filesystem, config/disk for the replica's identifier, replica listed as a project",
+      "status": "info",
+      "detail": "primary config HTTP 200 size_gb=2 type=gp3; util HTTP 200 fs_size_gib=1.93 fs_avail_gib=1.68; replica via config/disk: config HTTP 400 size_gb=? type=?; util HTTP 400 fs_size_gib=? fs_avail_gib=?; filesystems from metrics: primary 1.93 GiB (mount /data, HTTP 200), replica 7.84 GiB (mount /data, HTTP 200); replica listed in GET /projects: false",
+      "measurements": {
+        "primary_disk_gb": 2,
+        "primary_fs_gib": 1.93,
+        "replica_fs_gib": 7.84,
+        "replica_over_primary_fs": 4.05,
+        "replica_free_gib": 7.65,
+        "replica_config_disk_http": 400,
+        "replica_config_disk_gb": -1,
+        "replica_util_http": 400,
+        "replica_metrics_http": 200,
+        "replica_listed_as_project": "no",
+        "docs_claim_replica_over_primary": 1.25
+      },
+      "evidence": "primary mounts: /:ext4:9.74GiB /data:ext4:1.93GiB\nreplica mounts: /:ext4:9.74GiB /data:ext4:7.84GiB",
+      "durationMs": 2063480
+    },
+    {
+      "id": "RPA02e",
+      "title": "POST config/disk to 24 GB with the replica attached; replica filesystem for 10 min",
+      "status": "info",
+      "detail": "POST 201, primary filesystem read grown 302s after; replica fs 7.84 -> 32.45 GiB; replica grew past 10% after 1 s",
+      "measurements": {
+        "disk_post_http": 201,
+        "primary_grown_s": 302,
+        "replica_fs_gib_before": 7.84,
+        "replica_fs_gib_after": 32.45,
+        "replica_followed_after_s": 1,
+        "primary_fs_gib_after": 23.59
+      },
+      "evidence": "+1s primary fs 23.59 GiB, replica fs 32.45 GiB (metrics HTTP 200)\n+61s primary fs 23.59 GiB, replica fs 32.45 GiB (metrics HTTP 200)\n+122s primary fs 23.59 GiB, replica fs 32.45 GiB (metrics HTTP 200)\n+182s primary fs 23.59 GiB, replica fs 32.45 GiB (metrics HTTP 200)\n+243s primary fs 23.59 GiB, replica fs 32.45 GiB (metrics HTTP 200)\n+303s primary fs 23.59 GiB, replica fs 32.45 GiB (metrics HTTP 200)\n+364s primary fs 23.59 GiB, replica fs 32.45 GiB (metrics HTTP 200)\n+424s primary fs 23.59 GiB, replica fs 32.45 GiB (metrics HTTP 200)\n+484s primary fs 23.59 GiB, replica fs 32.45 GiB (metrics HTTP 200)\n+545s primary fs 23.59 GiB, replica fs 32.45 GiB (metrics HTTP 200)",
+      "durationMs": 2063480
+    },
+    {
+      "id": "RPA02f",
+      "title": "read-replicas/setup ap-southeast-1",
+      "status": "pass",
+      "detail": "setup 0s HTTP 204 ; first session connection after 182s",
+      "measurements": {
+        "setup_http": 204,
+        "served_after_s": 182
+      },
+      "evidence": "0s HTTP 204 ",
+      "durationMs": 2063480
+    },
+    {
+      "id": "RPA02f2",
+      "title": "replica created after the grow: filesystem against the grown primary's",
+      "status": "info",
+      "detail": "remove 204, entry gone after 0s; primary 23.59 GiB, new replica 7.84 GiB (ratio 0.33); the replica kept through the grow read 32.45 GiB",
+      "measurements": {
+        "primary_fs_gib": 23.59,
+        "new_replica_fs_gib": 7.84,
+        "new_replica_over_primary_fs": 0.33,
+        "attached_replica_fs_gib": 32.45,
+        "replica_metrics_http": 200
+      },
+      "durationMs": 2063480
+    },
+    {
+      "id": "RPA02g",
+      "title": "load 4 GB of ~1 KB rows on the primary; both filesystems every 30 s; replica row count and ENOSPC lines",
+      "status": "info",
+      "detail": "4200000 rows, 4.09 GiB total relation size, 141 s; replica rows unreadable: timeout expired of 4200000 after up to 10 min; lowest free space primary 15.3 GiB, replica 0 GiB over 25 samples (0 replica metrics reads not HTTP 200); ENOSPC line in logs: true",
+      "measurements": {
+        "load_gb_requested": 4,
+        "rows": 4200000,
+        "relation_gib": 4.09,
+        "replica_rows": "unreadable: timeout expired",
+        "replica_min_free_gib": 0,
+        "primary_min_free_gib": 15.3,
+        "replica_metrics_not_200": 0,
+        "enospc_in_logs": "yes",
+        "pg_stat_replication_http": 201,
+        "replica_behind_bytes": "none"
+      },
+      "evidence": "pg_stat_replication: HTTP 201 []\n-- samples (s, primary free GiB, replica free GiB, replica metrics HTTP)\n0 23.34 7.61 200\n31 23.34 7.61 200\n62 19.62 4.07 200\n92 19.62 4.07 200\n123 16.26 0.52 200\n153 16.26 0.52 200\n185 15.3 0 200\n215 15.3 0 200\n246 15.3 0 200\n277 15.3 0 200\n308 15.3 0 200\n338 15.3 0 200\n370 15.3 0 200\n400 15.3 0 200\n432 15.3 0 200\n462 15.3 0 200\n493 15.3 0 200\n523 15.3 0 200\n555 15.3 0 200\n585 15.3 0 200\n616 15.3 0 200\n646 15.3 0 200\n679 15.3 0 200\n709 15.3 0 200\n741 27.12 40.28 200\n-- logs endpoint\nprimary-ref: HTTP 200 1 rows | could not extend file \"base/5/17651.3\": No space left on device\nreplica-id: HTTP 400 0 rows {\"message\":\"Invalid project ref: <replica-id>\"}",
+      "durationMs": 2063480
+    },
+    {
+      "id": "RPA02p",
+      "title": "teardown",
+      "status": "info",
+      "detail": "replica remove 204; project delete 200; module ran 34 min",
+      "durationMs": 2063480
+    }
+  ]
+}

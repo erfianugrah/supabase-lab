@@ -29,4 +29,4 @@ kept outside this repo). Cards: work-supabase-lab#361-#369.
 | X5 | #369 | lock-queue | lock_timeout across a multi-statement migration; queue-behind ACCESS EXCLUSIVE latency for PostgREST and PgBouncer clients; recovery after the lock clears |
 | X6 | #364 | rpc-serialization-retry | PostgREST versions vs an RPC raising SQLSTATE 40001: retries per request, log bytes per request, pg_multixact growth with FOR SHARE |
 | X7 | #367 | extension-acl | supabase/postgres image: postgis in public vs extensions, ALTER EXTENSION SET SCHEMA, anon write via PostgREST and pg_graphql, which REVOKE works as postgres |
-| X8 | #363, #366 | replica-parity, pitr-after-restore | hosted scaffolds only (not applied) |
+| X8 | #363, #366 | replica-parity, pitr-after-restore | hosted scaffolds; RPA01-RPA03 and PAR01 ran 2026-12-04 (see each RUNLOG), RPA04 and PAR02 not run; follow-ups #378, #379, #380 |
