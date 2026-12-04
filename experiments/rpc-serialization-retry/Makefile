@@ -9,7 +9,8 @@
 #   RS_VERSIONS  PostgREST versions to run, comma separated (default: all five
 #                pinned in lib/versions.ts); RS03 defaults to 14.18,16.6
 #   RS_TRIALS    trials per arm (default 3)
-#   RS_LONG      "all" runs RS01's 120 s observation on every retrying version
+#   RS_LONG      "all" runs RS01's e_wait arm on every retrying version (default: the
+#                platform version only); the 120 s e_gone reads run on all of them
 # One module, one version:  make probe ONLY=RS01 RS_VERSIONS=14.18
 ROOT := $(abspath ../..)
 include $(ROOT)/harness/pvlab.mk

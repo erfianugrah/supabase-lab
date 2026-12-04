@@ -28,9 +28,9 @@
  *   PAR01b  markers p1..p4 PVLAB_PAR_SPACING_S (30) apart; wait until the
  *           quoted window's upper bound passes p4 (the archiver's last archive
  *           time, RP06); window W1
- *   PAR01c  restore #1 to T1, between p2 and p3 (retried every 60 s only while
+ *   PAR01c  restore #1 to T1, between p2 and p3 (retried every 60 s, up to 20 min, while
  *           the target is after the quoted window): outcome, the status and a
- *           Data API read on one clock (`lib/restore-timeline.ts`, #232), the
+ *           Data API read on one clock (`restore-paths/lib/restore-timeline.ts`, #232), the
  *           labels that survived, window W2, the timeline Postgres reports
  *   PAR01d  markers q1, q2 written after restore #1, window W3
  *   PAR01e+ one restore per arm in PVLAB_PAR_ARMS (default `gap,pre`; opt-in

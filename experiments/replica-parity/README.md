@@ -25,7 +25,7 @@ creates a same-region replica, measures, and removes the replica and deletes
 the project in `finally`. Run from source with bun (`harness/pvlab.mk`).
 
 A note on ids: the four questions were first numbered RP01 to RP04, which are
-`restore-paths` ids (51 modules already use the `RP` prefix). The modules are
+`restore-paths` ids (that experiment's modules are RP01 to RP10). The modules are
 RPA01 to RPA04; the mapping is one to one.
 
 ## Prior art (searching-prior-art sweep, 2026-12-03)
@@ -147,6 +147,10 @@ make test                                                                     # 
 make sweep                                                                    # delete rpa-* projects left by a run that died
 ```
 
-Knobs are listed in the Makefile and in each module's header. Output lands in
+Knobs are listed in the Makefile and in each module's header; the common ones
+are `PVLAB_RPA_REGION` (default ap-southeast-1), `PVLAB_RPA_ORG_ROLE` (default
+pro), `PVLAB_RPA_KEEP=1` (skip teardown) and `PVLAB_RPA_REFS_FILE` (a path
+outside git; when set, each project a run creates is appended to it so that
+`make sweep` or a manual delete can find it after a run dies). Output lands in
 `evidence/<timestamp>/` (gitignored: reports carry project refs and hostnames);
 `make publish-evidence RUN=evidence/<ts>/run-<stamp>.json` writes the redacted copy.
