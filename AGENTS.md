@@ -688,7 +688,8 @@ from the next run on).
   `x-envoy-attempt-count: 1`, no `x-envoy-upstream-service-time`, no
   `proxy-status`, no `via`; 1 `edge_logs` row each, 0 PostgREST lines.
   Cloudflare passed it through (no 524). Every 504'd POST statement's row
-  (12 of 12) committed with its finish at the full requested time, up to
+  (13 of 13, incl. the round-1 anon-key POST; was 12 of 12 until 2026-12-04)
+  committed with its finish at the full requested time, up to
   55.2 s after the client's 504 (the GET /rpc twin writes no row; its
   backend ran to 150 s), and `postgres_logs` held a completion line for each and
   no cancel or lost-client line: a write behind a request that times out at
@@ -756,7 +757,7 @@ from the next run on).
   neither 404 takes a pool connection (source-read,
   https://github.com/PostgREST/postgrest/blob/v14.18/src/PostgREST/Error.hs).
   The image recipe fetched the upstream v14.18 artifact up to tag
-  v17.12.0.000-cli and Supabase's fork at 17.1 from v17.12.0.002-cli; the
+  v17.12.0.000-cli and Supabase's fork at 17.1 from v17.12.0.001-cli; the
   fork's v17.1 and v17.2 keep the per-request function fuzzy set
   (source-read 2026-12-04, RUNLOG DC22 note; DC22 not run on 17.x).
   A random name gets `hint: null`: the cost is paid with nothing returned.

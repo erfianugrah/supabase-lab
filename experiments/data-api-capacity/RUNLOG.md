@@ -65,11 +65,11 @@ An open upstream issue asks for a setting to turn this spell checking off
 the image recipe at tags v17.11.0.019-cli and v17.12.0.000-cli pins
 `postgrest_release: "14.18"` and fetches the upstream release artifact
 with a checksum (https://github.com/supabase/postgres/blob/v17.12.0.000-cli/ansible/vars.yml,
-lines 87-94), so these runs' PostgREST 14.18 is the upstream v14.18 build
+lines 87-95), so these runs' PostgREST 14.18 is the upstream v14.18 build
 by recipe; the checksum on a running project was not checked. From
-v17.12.0.002-cli the recipe pins "17.1" and fetches from Supabase's fork
-(https://github.com/supabase/postgres/blob/v17.12.0.002-cli/ansible/vars.yml,
-lines 87-94). The fork's v17.1 and v17.2 still build the function fuzzy
+v17.12.0.001-cli the recipe pins "17.1" and fetches from Supabase's fork
+(https://github.com/supabase/postgres/blob/v17.12.0.001-cli/ansible/vars.yml,
+lines 87-95). The fork's v17.1 and v17.2 still build the function fuzzy
 set on each PGRST202 (`fuzzySetOfProcs`,
 https://github.com/supabase/postgrest/blob/v17.1/src/library/PostgREST/Error.hs#L382,
 https://github.com/supabase/postgrest/blob/v17.2/src/library/PostgREST/Error.hs#L379).
@@ -226,7 +226,8 @@ mix 200s and 401s):
   s before the PATCH (Small anon 22230, secret 19920, publishable 22856
   ms; Large 16360, 16200, 14319 ms). Node CPU per refresh: Small 41.6 %
   (the refresh straddling the flood start), then 70.6 to 81.4 % while the
-  flood reached PostgREST, 1.3 to 7.3 % after; Large 41.4 %, then 56 to
+  flood reached PostgREST (11.4 % at +217 s in the 52x period and 16 % at
+  +329 s fall outside both ranges; added 2026-12-04), 1.3 to 7.3 % after; Large 41.4 %, then 56 to
   76.8 %, 1.0 to 1.5 % after. Pool snapshots: waiting 0 on Small
   throughout; 11 to 17 on Large in the first three refreshes, with
   available 4 of 50. The flood sent 1650 a bucket and was answered 910 to
@@ -264,7 +265,9 @@ PGRST202 404 costs PostgREST CPU that grows with the number of functions
 in the exposed schema (0 ms at 5, 21 ms at 505, 206 ms at 2005 on Small),
 and at 505 functions 110 such requests a second saturated Small and
 Large: every Data API request, any key, waited 14 to 23 s (period p50)
-while Postgres sat idle and the pool snapshots showed free connections.
+while Postgres sat idle (pool snapshots: Small waiting 0, its first three
+with pool max 0; Large waiting 11 to 17 with available 4 of 50; corrected
+2026-12-04, the earlier text said the snapshots showed free connections).
 A PGRST205 404 cost 0 ms up to 1001 relations (the memoised table index),
 and 440 req/s of them did nothing. H2 is falsified at these rates and
 sizes: 440 req/s of valid reads, of missing tables, or of missing
@@ -345,10 +348,10 @@ against.
 | run, size, rate | arm | stall | pre p50 | worst bucket (p50 of requests sent then; 2xx/s ended then) | 2xx/s after the stall, before recovery | recovery bucket after stall end | statuses (pre / stall / post) |
 |---|---|---|---|---|---|---|---|
 | 1, Small, 500 | control | none, 30 s | 29 ms | p50 35 ms; 500.6 | - | first bucket (5 s) | 200:30001 / 200:15001 / 200:89999 |
-| 1, Small, 500 | lock | 30.1 s | 27 ms | p50 22093 ms of the 60 sent 5 to 10 s into the lock; 0 | 718 to 868.8 over 9 buckets (no drain column in run 1; 815.2 median over the code's 7-bucket drain window, from `evidence`) | 44.9 s | 200:29889 500:45 / 200:1003 500:225 / 200:103527 |
+| 1, Small, 500 | lock | 30.1 s | 27 ms | p50 29227 ms of the about 703 sent in the first 5 s of the lock (22093 ms for the 60 sent 5 to 10 s in; corrected 2026-12-04, the module's `t >= 0` filter skipped the first lock bucket, labelled -0.001 s); 0 | 718 to 868.8 over 9 buckets (no drain column in run 1; 815.2 median over the code's 7-bucket drain window, from `evidence`) | 44.9 s | 200:29889 500:45 / 200:1003 500:225 / 200:103527 |
 | 1, Small, 500 | batch | 54.6 s (the UPDATE) | 28 ms | p50 43 ms; 529 | - | first bucket (0.4 s) | 200:29946 / 200:27318 / 200:77682 |
 | 2, 4XL, 1500 | control | none, 30 s | 23 ms | p50 37 ms; 1500.8 | - | first bucket (5 s) | 200:90003 / 200:45002 / 200:269995 |
-| 2, 4XL, 1500 | lock | 30.2 s | 24 ms | p50 21816 ms of the 140 sent 5 to 10 s into the lock; 0 | 3367.2 to 4018.6 over 4 buckets; 3996 the median of the code's 2-bucket drain window | 19.8 s | 200:89733 500:152 / 200:1055 500:486 / 200:313138 |
+| 2, 4XL, 1500 | lock | 30.2 s | 24 ms | p50 21816 ms of the 140 sent 5 to 10 s into the lock; 0 | 3367.2 to 4018.6 over 4 buckets; 3996 the larger of the code's 2 drain buckets (3367.2 and 3996; its `pct` returns the upper value) | 19.8 s | 200:89733 500:152 / 200:1055 500:486 / 200:313138 |
 
 - No queue collapse on either size (drain below the arrival rate): after
   the lock, Small served 718 to 868.8 2xx per second against 500 arriving,
@@ -614,7 +617,8 @@ Readings:
   told apart here (PostgREST sends nothing before the statement ends);
   the gateway configuration itself is not readable from a project.
 - **The statement keeps running after the 504 and commits.** Every 504'd
-  POST request's row (12 of 12) was committed with a finish time at its full
+  POST request's row (13 of 13: six service_role POSTs per round plus the
+  anon-key POST at 150 s in round 1; corrected 2026-12-04 from 12 of 12) was committed with a finish time at its full
   requested duration (125.2 to 180.5 s after send), up to 55.2 s after the
   client had its 504 (the 180 s requests); the 504'd GET /rpc, which writes
   no row, had its backend last seen at 150 s and gone by 153 s. The poller saw each backend until its sleep

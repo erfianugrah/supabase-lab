@@ -171,7 +171,8 @@ async function arm(ctx: Ctx, p: DcProject, kind: string): Promise<TestResult> {
   // While the backlog drains (stall end to recovery) the client is at its in-flight cap, so 2xx per second there is the server's drain rate.
   const drain = after.filter((b) => b.t >= stallLen + BUCKET_S && (!rec || b.t < rec.t));
   const drainOk = Math.round(pct(drain.map((b) => b.ok), 0.5));
-  const worst = bs.filter((b) => b.t >= 0).reduce<Bucket | null>((a, b) => (!a || b.p50 > a.p50 ? b : a), null);
+  // Bucket labels carry float error (the first lock bucket read -0.001 s), so a strict t >= 0 skipped it.
+  const worst = bs.filter((b) => b.t > -BUCKET_S / 2).reduce<Bucket | null>((a, b) => (!a || b.p50 > a.p50 ? b : a), null);
 
   const rowsPre = run.rows.filter((r) => r.start < stallAtS);
   const rowsStall = run.rows.filter((r) => r.start >= stallAtS && r.start < stallEndS);
