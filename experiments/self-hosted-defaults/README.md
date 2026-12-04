@@ -30,7 +30,7 @@ make stack     # clone supabase/supabase at the pinned commit into work/, copy d
 make up        # docker compose up -d --wait   (host ports 8000, 5432, 6543 must be free)
 make probe     # SD01..SD08, writes evidence/<timestamp>/ (gitignored)
 make clean     # down -v for every override, remove bind-mounted data, delete work/stack and its .env
-make unit      # offline tests for lib/rig.ts
+make unit      # offline tests for lib/ (rig, connections, amd64-layer)
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json   # redacted copy into out/<date>/
 ```
 

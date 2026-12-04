@@ -15,12 +15,15 @@ the Docker Desktop VM is shared with other work: every run records the VM load
 average and the server and client CPU mid-run (see RUNLOG.md).
 
 Method: pgbench custom scripts (`-l` per-transaction log, exact percentiles),
-5 s warm-up then 20 s measured, n runs per arm (default 3, `MX_RUNS`), arms
+5 s warm-up then 20 s measured (`MX_SECONDS`, default 20; a value under 5 falls
+back to 20), n runs per arm (default 3, `MX_RUNS`; `MX02_LEVELS` picks MX02's
+buffer levels from `default,x2,x4,x16,x128`, default all), arms
 alternating A, B, C, A, B, C so drift favours none; fresh tables before every
 run; each metric reported as "median (min-max)" over the runs. The multixact
 count is read twice (the live counter `mxid_age('1'::xid)` and
 `pg_control_checkpoint()` after a `CHECKPOINT` on each side) and the run is
-flagged when they disagree. Rows committed are checked against the log.
+flagged when they differ by more than 1. Rows committed against the log are
+recorded as a cell (`rows_diff`), not checked by the module.
 
 ## Modules
 
@@ -37,12 +40,12 @@ flagged when they disagree. Rows committed are checked against the log.
 ## Run
 
 ```
-make probe                       # MX00-MX06, about 100 minutes at n = 3
+make probe                       # MX00-MX06, about 60 minutes at n = 3
 make probe ONLY=MX02 MX_RUNS=5   # one module, 5 runs per arm
 make facts                       # measurements of the newest run as markdown
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 make unit                        # unit tests of the pure helpers (scripts, log parser, percentiles)
-make clean                       # remove lab365-* containers a killed run left
+make clean                       # remove lab365-* containers a killed run left, and .env
 ```
 
 Needs Docker, the pinned images (digests in `lib/rig.ts`; MX00 and MX04
@@ -57,7 +60,8 @@ PG17.11 a hot parent row costs one MultiXact per locking transaction (about
 one member per concurrent client), and that alone changed batch latency little.
 Updating the same row while foreign keys lock it, at 64 clients, gave member
 SLRU block reads (about 30% of accesses) and a batch p50 2.6 to 4 times the
-no-lock control; raising `multixact_member_buffers` / `multixact_offset_buffers`
+no-lock control in MX01, MX04 and MX06 (about 2.1 times in MX02's and MX03's
+base arms); raising `multixact_member_buffers` / `multixact_offset_buffers`
 to 16 times the default removed the reads and recovered about 15 to 20% of the
 latency; moving the update to another row or table, or spreading over 16 parent
 rows, removed the penalty. At 4,359 and 23,706 MultiXacts a minute (the

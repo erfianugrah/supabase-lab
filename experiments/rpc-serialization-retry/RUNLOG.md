@@ -349,7 +349,7 @@ n = 3 per arm and version.
   unbounded `fix` loop. No on 16.0 and 16.6: one attempt, HTTP 500, code `40001`.
   The release notes and pull request put the change in v16.0 and RS01 and RS04
   measured 16.0 as not retrying. Whether the managed platform runs a 14.x or 16.x
-  build now was not checked here; the lab last recorded 14.18 on 2026-10-26.
+  build now was not checked here; the lab last recorded 14.18 on 2026-11-10 (logs-volume LV04; corrected in the 2026-12-03 stocktake, this line first said 2026-10-26).
 - **Log volume.** 957 bytes per failed attempt of `rs_flaky` (800 for
   `rs_raise_40001`) at the image's logging, 2.1 to 3.1 MB per second of loop on
   this host; the lever measured is the log setting: no STATEMENT record 216 bytes

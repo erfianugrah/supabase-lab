@@ -35,7 +35,11 @@ the platform (the API gateway) is not in the rig.
 | RS03 | MultiXactIds and `pg_multixact` directory bytes per attempt for `FOR SHARE` and `FOR KEY SHARE` before the raise: alone, with a second locker, two loops, control |
 | RS04 | genuine `SERIALIZABLE` and `REPEATABLE READ` conflicts vs RAISE `40001`; RAISE with `40P01`, `40000`, `P0001`, `PT402`, `PGRST`, `23505`, `55P03`, `57014`; a `40001` caught in the function and re-raised as `PT409` |
 
-Each module yields one result per PostgREST version (`RS0N-v<version>`).
+RS01, RS02 and RS04 yield one result per PostgREST version (`RS0N-v<version>`);
+RS03 runs 14.18 and 16.6 by default; RS00 is one inventory result. Knobs:
+`RS_VERSIONS` (default all five versions), `RS_TRIALS` (default 3) and
+`RS_LONG=all` (runs RS01's separate e_wait arm on every retrying version
+instead of only the platform version).
 
 ## Run
 
@@ -46,7 +50,7 @@ make probe ONLY=RS01 RS_VERSIONS=14.18       # one module, one version
 make facts                                   # measurements of the newest run as markdown
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
 make unit                                    # lib/ unit tests (no Docker)
-make clean                                   # remove this experiment's containers and network only
+make clean                                   # remove this experiment's containers, network and .env
 ```
 
 Needs Docker, the Postgres image (1.3 GB), and the five PostgREST images
@@ -55,7 +59,7 @@ Needs Docker, the Postgres image (1.3 GB), and the five PostgREST images
 55492 (PostgREST), 1 GB memory each; the Postgres data directory is a tmpfs.
 One module at a time; do not run two probes at once.
 
-## Results (2026-12-03, local rig, n = 3 trials per arm; detail and artifacts in RUNLOG.md)
+## Results (2026-12-03, local rig; n = 3 trials per arm except the 120 s counter reads and the what-ends-a-loop arms, one run per version; detail and artifacts in RUNLOG.md)
 
 - A function-raised `40001` loops on PostgREST 12.2.12, 13.0.8 and 14.18: no
   answer, 7746 to 25844 attempts in the 5 s before the client gave up, and the
