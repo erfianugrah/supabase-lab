@@ -1,13 +1,21 @@
 # replica-parity
 
-Status: scaffold only. Nothing in this directory has been run against the
-platform; the modules typecheck and the pure helpers have unit tests
-(`make test`). No figure below is a measurement of this experiment.
+Status: RPA01, RPA02 and RPA03 ran on 2026-12-04, one run each (n = 1), on
+throwaway Small projects with a same-region replica; results and measurement
+caveats are in `RUNLOG.md`. RPA03 arm B ran and measured nothing: the module's
+check never matched the replica's settings within 6 minutes, and an unreachable
+replica and an unapplied setting are not separated. Arm T of RPA03, the `restart`
+arm of RPA01 and phase `late` of RPA02 did not run. RPA04 has not run (the
+OpenAPI document read 2026-12-03 lists no route that promotes a replica;
+work-supabase-lab#372). The pure helpers have unit tests
+(`make test`). The figures in the prior-art table and the "Measured elsewhere"
+list below belong to other experiments' records, not to this experiment's runs.
 
 Does a read replica run the same sized Postgres settings as its primary, how
 big is its volume next to the primary's, what does `hot_standby_feedback` do
 to replay when a replica query outlasts `max_standby_streaming_delay`, and what
-disk does a promoted replica end up with? Four reported claims, none measured:
+disk does a promoted replica end up with? Four reported claims; RPA01 to RPA03
+ran once on 2026-12-04 (`RUNLOG.md`) and RPA04 has not run:
 
 - a replica ran default planner and memory settings while its primary ran
   sized ones, and `postgres-config` overrides may not reach it;
@@ -64,7 +72,7 @@ Measured elsewhere and therefore not re-run as findings:
 | id | question | what is new against the record |
 |---|---|---|
 | RPA01 | `pg_settings` on both nodes (all rows: value, unit, source, sourcefile, context): which differ, the seven named parameters side by side, the hot-standby floor parameters, same value with a different source; then `PUT config/database/postgres` with `work_mem`, `effective_cache_size`, `maintenance_work_mem` read back on both nodes every 10 s with postmaster start before and after; `random_page_cost` (not a published key) recorded verbatim; opt-in `restart` arm (`max_worker_processes` +2, `restart_database` true) | the sizing parameters on a replica; the propagation of non-standby parameters; the restart behaviour the custom-config page describes |
-| RPA02 | replica filesystem against the primary's disk: at the default 8 GB, with the replica attached through a grow to 24 GB (does it follow), for a replica created after the grow, whether `config/disk` answers for the replica identifier, whether the replica is a listed project; a 4 GB load with both filesystems sampled every 30 s, replica row count, lowest free space, ENOSPC lines; opt-in `late` phase: a replica added after the load | the replica volume sizes RR10 left unread; whether a replica follows a resize; free space on the replica while it replays |
+| RPA02 | replica filesystem against the primary's disk: at the default disk (2 GB on the 2026-12-04 run's Small primary), with the replica attached through a grow to 24 GB (does it follow), for a replica created after the grow, whether `config/disk` answers for the replica identifier, whether the replica is a listed project; a 4 GB load with both filesystems sampled every 30 s, replica row count, lowest free space, ENOSPC lines; opt-in `late` phase: a replica added after the load | the replica volume sizes RR10 left unread; whether a replica follows a resize; free space on the replica while it replays |
 | RPA03 | arms A (control), B, L, Li, L10 (opt-in T): a repeatable-read replica transaction held 120 s, against UPDATE+VACUUM (A, B) or a 0.2 s ACCESS EXCLUSIVE lock (L, Li, L10) or DELETE + VACUUM (TRUNCATE) (T), feedback on or off, delay 30 s or 10 s, running or idle in transaction; per arm the replay stall, the transaction's fate and the second it ended, conflict deltas, `replay_lag`, replica xmin age, VACUUM not-yet-removable | a transaction LONGER than the delay holding a lock under feedback on; idle in transaction; a delay other than 30 s with feedback on; replay stall figures for RR08m's shape |
 | RPA04 | an observer with an operator step: baseline (database size, primary disk, replica filesystem), then the operator promotes the replica; afterwards the promoted node's `config/disk`, filesystem and database size, both ratios (1.25x the primary's disk, the docs' wording; 1.25x the database size, the reported claim) | everything; no promotion path is known to the lab |
 
@@ -121,9 +129,9 @@ few hours is cents. Rounding up to whole hours:
 
 | target | module | Small primary | Small replica | add-ons | typical wall time | billed hours | about |
 |---|---|---|---|---|---|---|---|
-| `make settings` | RPA01 | 1 | 1 | `pitr_7` | 30 to 45 min, 60+ with `restart` | 1 to 2 | $0.18 to $0.36 |
-| `make volume` | RPA02 | 1, disk grown to 24 GB | 2 in turn (3 with `late`) | `pitr_7` | 90 to 150 min, +60 with `late` | 2 to 4 | $0.36 to $0.75, plus replica compute for each extra started hour |
-| `make feedback` | RPA03 | 1 | 1 | `pitr_7` | 45 to 60 min (5 arms of about 2.7 min each, plus seed, replica and two setting changes) | 1 to 2 | $0.18 to $0.36 |
+| `make settings` | RPA01 | 1 | 1 | `pitr_7` | 30 to 45 min, 60+ with `restart` (2026-12-04 run, default arms: 3.4 min) | 1 to 2 | $0.18 to $0.36 |
+| `make volume` | RPA02 | 1, disk grown to 24 GB | 2 in turn (3 with `late`) | `pitr_7` | 90 to 150 min, +60 with `late` (2026-12-04 run, default phases: 34.4 min) | 2 to 4 | $0.36 to $0.75, plus replica compute for each extra started hour |
+| `make feedback` | RPA03 | 1 | 1 | `pitr_7` | 45 to 60 min (5 arms of about 2.7 min each, plus seed, replica and two setting changes; 2026-12-04 run: 20.7 min, arm B included) | 1 to 2 | $0.18 to $0.36 |
 | `make promote` | RPA04 | 1 | 1, then a promoted Small project | `pitr_7` | up to `PVLAB_RPA4_WAIT_MIN` (90) plus 30 min | 2 to 3 | $0.36 to $0.55 |
 
 All four together are a few dollars at list price. What needs the owner's
