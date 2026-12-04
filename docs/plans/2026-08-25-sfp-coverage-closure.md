@@ -14,6 +14,25 @@
 > every org class tried, and the S05 404s came from undocumented routes.
 > Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
+> **Status (2026-12-04): 40 of 57 boxes ticked, 16 struck, 1 open and
+> dropped.** Ticked: Tasks 1-6 on lexicanum a77dd3a (pins in
+> `tests/lib/pins.ts`; the prose was later restated, see the struck boxes),
+> Task 7 on erfibase 9619dde (the 51 and 65 counts in the READMEs and
+> `labs/supabase-org-topology/PLAN.md`), Tasks 8-12 and 14 on lab 1d2239d
+> (`experiments/sfp-platforms/RUNLOG.md`, `run-ab.sh`,
+> `tests/s14-secret-jwt-template.ts`, `tests/s07-read-replicas.ts`, the README
+> rows), Task 13 Steps 1 and 3 (RUNLOG "full A/B battery"), and Task 15
+> (`experiments/key-rotation/RUNLOG.md` "First live run (2026-08-25)" and
+> `out/2026-08-25/`). The pin and build run steps are ticked on the landing
+> commit, not on a re-run. Struck: Task 1 Step 6 (red run, no record); Task 2
+> Steps 1-2, Task 3 Step 2 and Task 5 Step 2 (done in a77dd3a, then superseded
+> by lexicanum 43bd319 and 232fa09); Task 11 Step 2 and Task 14 Step 3 (the
+> `.pi/probe-*.sh` edits were local-only and never committed); Task 16 and the
+> Task 17 reports U1-U6 (scrapped with work-supabase-lab#3; U5 is also
+> obsolete). Open: Task 13 Step 2, committing the A/B artifacts; dropped by
+> the owner 2026-11-30, and the RUNLOG and AGENTS.md citations of them were
+> corrected in 881fd1e.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or implement this plan task-by-task in-session. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Close every documentation error and measurement gap found in the 2026-08-25 SFP review across supabase-lab, erfibase, and lexicanum, so the corpus carries one consistent, fully-measured model of the `platform` plan.
@@ -74,7 +93,7 @@ Repo: `<lexicanum>`. Test command: `bun test tests/pins.test.ts`. Corpus style: 
 **Files:**
 - Modify: `<lexicanum>/tests/pins.test.ts`
 
-- [ ] **Step 1: Add the doc constant**
+- [x] **Step 1: Add the doc constant**
 
 After line 44 (`const MULTITENANT = ...`), add:
 
@@ -82,7 +101,7 @@ After line 44 (`const MULTITENANT = ...`), add:
 const PLATFORM_MGMT = "guides/supabase-platform-management-api";
 ```
 
-- [ ] **Step 2: Add a new pin entry for PLATFORM_MGMT**
+- [x] **Step 2: Add a new pin entry for PLATFORM_MGMT**
 
 Insert into the pins array (alongside the CONSOLIDATION entry at ~L312), matching the existing object shape:
 
@@ -98,7 +117,7 @@ Insert into the pins array (alongside the CONSOLIDATION entry at ~L312), matchin
 },
 ```
 
-- [ ] **Step 3: Extend the CONSOLIDATION entry**
+- [x] **Step 3: Extend the CONSOLIDATION entry**
 
 In the existing `{ doc: CONSOLIDATION, ... }` entry, add a `mustContain` key and extend `mustNotContain`:
 
@@ -111,15 +130,15 @@ mustNotContain: [
 ],
 ```
 
-- [ ] **Step 4: Extend the SHARED entry**
+- [x] **Step 4: Extend the SHARED entry**
 
 In `{ doc: SHARED, ... }` (~L329), append to `mustContain`: `"the exception (the `platform` plan"` and add to its `mustNotContain` array: `"project on a paid plan cannot be paused."` (with the trailing period - the qualified replacement keeps the phrase but continues the sentence).
 
-- [ ] **Step 5: Extend the MULTITENANT entry**
+- [x] **Step 5: Extend the MULTITENANT entry**
 
 Append `"six dates"` to its `mustContain` array and `"They span five dates"` to its `mustNotContain` array.
 
-- [ ] **Step 6: Run tests to verify the new pins fail**
+- [ ] ~~**Step 6: Run tests to verify the new pins fail**~~ (process step, no record of the red run; test and code landed together in lexicanum a77dd3a)
 
 Run: `cd <lexicanum> && bun test tests/pins.test.ts`
 Expected: FAIL - PLATFORM_MGMT mustContain missing; CONSOLIDATION/SHARED/MULTITENANT mustNotContain violations (the stale strings are still present).
@@ -129,7 +148,7 @@ Expected: FAIL - PLATFORM_MGMT mustContain missing; CONSOLIDATION/SHARED/MULTITE
 **Files:**
 - Modify: `<lexicanum>/src/content/docs/guides/supabase-platform-management-api.mdx:105-109` and the `[^sfp]` footnote (~L266)
 
-- [ ] **Step 1: Replace the stale paragraph (exact current text, lines 105-109)**
+- [ ] ~~**Step 1: Replace the stale paragraph (exact current text, lines 105-109)**~~ (done in lexicanum a77dd3a, then superseded: 43bd319 and 232fa09 restated the prose from the public guide)
 
 Old:
 
@@ -155,11 +174,11 @@ which is the cost premise the
 on.
 ```
 
-- [ ] **Step 2: Fix the footnote**
+- [ ] ~~**Step 2: Fix the footnote**~~ (done in lexicanum a77dd3a, then superseded: 43bd319 and 232fa09 restated the prose from the public guide)
 
 Locate it: `rg -n '\[\^sfp\]:' src/content/docs/guides/supabase-platform-management-api.mdx`. In the footnote text, replace the clause `scale-to-zero pricing is Nano-only and gated` with `scale-to-zero is the platform plan's Nano create default (measured 2026-08-24), not a gated catalogue variant`. Keep the existing URL untouched.
 
-- [ ] **Step 3: Run the pins**
+- [x] **Step 3: Run the pins**
 
 Run: `bun test tests/pins.test.ts`
 Expected: PLATFORM_MGMT entry now passes both string pins (linksTo already satisfied - the doc links the placement doc in the paragraph above).
@@ -169,7 +188,7 @@ Expected: PLATFORM_MGMT entry now passes both string pins (linksTo already satis
 **Files:**
 - Modify: `<lexicanum>/src/content/docs/guides/supabase-org-consolidation.mdx:302-305,347-352`
 
-- [ ] **Step 1: Fix the `secret_jwt_template` sentence (current lines 302-305)**
+- [x] **Step 1: Fix the `secret_jwt_template` sentence (current lines 302-305)**
 
 Old (tail of the paragraph):
 
@@ -189,7 +208,7 @@ opaque, so whether the claims reach the exchanged token is still unverified - an
 either way it is not a substitute for Management API scoping.
 ```
 
-- [ ] **Step 2: Fix the scale-to-zero paragraph (current lines 347-352)**
+- [ ] ~~**Step 2: Fix the scale-to-zero paragraph (current lines 347-352)**~~ (done in lexicanum a77dd3a, then superseded: 43bd319 and 232fa09 restated the prose from the public guide)
 
 Old:
 
@@ -215,7 +234,7 @@ consolidating is the cost of idle client projects, that is the programme to ask
 about before you optimize around it.
 ```
 
-- [ ] **Step 3: Run the pins**
+- [x] **Step 3: Run the pins**
 
 Run: `bun test tests/pins.test.ts`
 Expected: CONSOLIDATION entry green (stale strings gone, new strings present).
@@ -225,7 +244,7 @@ Expected: CONSOLIDATION entry green (stale strings gone, new strings present).
 **Files:**
 - Modify: `<lexicanum>/src/content/docs/guides/supabase-shared-tenancy.mdx:15-19` (and the Aside if it repeats the claim - `rg -n "cannot be paused" <file>` to find every instance)
 
-- [ ] **Step 1: Replace the lede sentence (current lines 15-19)**
+- [x] **Step 1: Replace the lede sentence (current lines 15-19)**
 
 Old:
 
@@ -250,11 +269,11 @@ behind the Supabase for Platforms programme, which is exactly what makes this
 architecture the self-service alternative.
 ```
 
-- [ ] **Step 2: Check the Aside**
+- [x] **Step 2: Check the Aside**
 
 Run: `rg -n "cannot be paused" src/content/docs/guides/supabase-shared-tenancy.mdx`. If the Aside repeats the unqualified claim, append ` (platform-plan orgs are the gated exception - see the evidence table)` to that sentence.
 
-- [ ] **Step 3: Run the pins**
+- [x] **Step 3: Run the pins**
 
 Run: `bun test tests/pins.test.ts`
 Expected: SHARED entry green. Note the mustNotContain pin is `"project on a paid plan cannot be paused."` WITH trailing period - the new text ends that phrase with a colon-less sentence followed by "The exception", so the exact pinned string (period-terminated) no longer occurs. Verify: `rg -c 'cannot be paused\.' src/content/docs/guides/supabase-shared-tenancy.mdx` returns nothing or only qualified instances.
@@ -264,7 +283,7 @@ Expected: SHARED entry green. Note the mustNotContain pin is `"project on a paid
 **Files:**
 - Modify: `<lexicanum>/src/content/docs/reference/supabase-multi-tenant-placement.mdx:586-595,567`
 
-- [ ] **Step 1: Update the closing provenance paragraph (current lines 586-595)**
+- [x] **Step 1: Update the closing provenance paragraph (current lines 586-595)**
 
 Change `They span five dates rather than one:` to `They span six dates rather than one:` and, after `from 2026-08-17/18 - the last four dates in `ap-southeast-1` on Micro compute` insert `, and the platform-plan (SfP) entitlement rows from 2026-08-24, measured on a `platform`-plan org via the self-provisioning sfp-platforms battery`. The full edited sentence reads:
 
@@ -283,7 +302,7 @@ checked separately on Postgres 17.10. Where a row says documented rather than
 measured, it was read from the platform docs on the date given and not executed._
 ```
 
-- [ ] **Step 2: Annotate the superseded docs-only row (current line 567)**
+- [ ] ~~**Step 2: Annotate the superseded docs-only row (current line 567)**~~ (done in lexicanum a77dd3a, then superseded: 43bd319 and 232fa09 restated the prose from the public guide)
 
 Append to the end of the row's second cell: ` - partially superseded by the two measured rows below (2026-08-24)`. The row becomes:
 
@@ -291,19 +310,19 @@ Append to the end of the row's second cell: ` - partially superseded by the two 
 | SfP is gated, Nano-only scale-to-zero | [supabase-for-platforms](https://supabase.com/docs/guides/integrations/supabase-for-platforms) - partially superseded by the two measured rows below (2026-08-24) |
 ```
 
-- [ ] **Step 3: Run the full pins suite**
+- [x] **Step 3: Run the full pins suite**
 
 Run: `bun test tests/pins.test.ts`
 Expected: ALL entries PASS (MULTITENANT's heavy pin set must survive these edits - if a `mustContain` breaks, the edit clipped a pinned string; restore it).
 
 ### Task 6: lexicanum commit
 
-- [ ] **Step 1: Full test + build gate**
+- [x] **Step 1: Full test + build gate**
 
 Run: `cd <lexicanum> && bun test tests --bail`
 Expected: PASS.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add tests/pins.test.ts src/content/docs/guides/supabase-platform-management-api.mdx src/content/docs/guides/supabase-org-consolidation.mdx src/content/docs/guides/supabase-shared-tenancy.mdx src/content/docs/reference/supabase-multi-tenant-placement.mdx
@@ -327,7 +346,7 @@ Repo: `<erfibase>`.
 - Modify: `<erfibase>/labs/supabase-hand-rolled-sfp/README.md:4`
 - Modify: `<erfibase>/labs/supabase-org-topology/PLAN.md` + `RESULTS.md` (headline counts)
 
-- [ ] **Step 1: Verify the authoritative counts**
+- [x] **Step 1: Verify the authoritative counts**
 
 ```bash
 python3 -c "import json;d=json.load(open('<erfibase>/labs/supabase-hand-rolled-sfp/claims.json'));print('hand-rolled:',len(d['claims']))"
@@ -336,17 +355,17 @@ python3 -c "import json;d=json.load(open('<erfibase>/labs/supabase-org-topology/
 
 Expected: `hand-rolled: 51`, `org-topology: 65`. If either differs, use the printed number everywhere below.
 
-- [ ] **Step 2: Fix the three hand-rolled counts**
+- [x] **Step 2: Fix the three hand-rolled counts**
 
 In `README.md:26`: `34 claims in \`claims.json\`` -> `51 claims in \`claims.json\` (G1-G51, no G48)`.
 In `notes/supabase-tenancy-and-trust.md:138`: `\`claims.json\` (34 claims)` -> `\`claims.json\` (51 claims)`.
 In `labs/supabase-hand-rolled-sfp/README.md:4`: `43 claims` -> `51 claims`.
 
-- [ ] **Step 3: Fix the org-topology headline**
+- [x] **Step 3: Fix the org-topology headline**
 
 Locate: `rg -n "60 claims|49 " labs/supabase-org-topology/PLAN.md labs/supabase-org-topology/RESULTS.md`. Update the headline counts to `65` claims / `51` empirically proven (re-derive the proven count: `python3 -c "import json;d=json.load(open('labs/supabase-org-topology/claims.json'));c=d['claims'] if isinstance(d,dict) else d;from collections import Counter;print(Counter(x['status'] if 'status' in x else x.get('label') for x in c))"` and use the actual numbers).
 
-- [ ] **Step 4: Verify no stale counts remain, and commit**
+- [x] **Step 4: Verify no stale counts remain, and commit**
 
 ```bash
 rg -n "34 claims|43 claims|60 claims" README.md notes/ labs/supabase-hand-rolled-sfp/ labs/supabase-org-topology/ && echo "STALE COUNTS REMAIN" || true
@@ -363,7 +382,7 @@ Repo: `<repo>`.
 **Files:**
 - Create: `<repo>/experiments/sfp-platforms/RUNLOG.md`
 
-- [ ] **Step 1: Write the runlog**
+- [x] **Step 1: Write the runlog**
 
 ```markdown
 # sfp-platforms RUNLOG
@@ -411,7 +430,7 @@ tier decoupled from the form-gates and the OAuth bridge).
 <!-- Append new runs below: date, org class, module ids, artifact path. -->
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add experiments/sfp-platforms/RUNLOG.md
@@ -423,7 +442,7 @@ git commit -m "docs(sfp-platforms): RUNLOG capturing the 2026-08-24 battery"
 **Files:**
 - Modify: `<repo>/README.md`
 
-- [ ] **Step 1: Add the experiment link**
+- [x] **Step 1: Add the experiment link**
 
 Find the experiments list (`rg -n "compute-disk|residency-facts" README.md`) and add, matching the surrounding list format:
 
@@ -433,7 +452,7 @@ Find the experiments list (`rg -n "compute-disk|residency-facts" README.md`) and
   enforced, migrations are not gated, the OAuth BYO bridge is 404.
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add README.md
@@ -445,7 +464,7 @@ git commit -m "docs(readme): link the sfp-platforms experiment"
 **Files:**
 - Create: `<repo>/experiments/sfp-platforms/run-ab.sh` (executable)
 
-- [ ] **Step 1: Write the runner**
+- [x] **Step 1: Write the runner**
 
 ```bash
 #!/usr/bin/env bash
@@ -485,7 +504,7 @@ jq -n --slurpfile p "$PA" --slurpfile c "$CA" -r '
 echo "artifacts: $PA / $CA"
 ```
 
-- [ ] **Step 2: Make executable, sanity-check, commit**
+- [x] **Step 2: Make executable, sanity-check, commit**
 
 ```bash
 chmod +x experiments/sfp-platforms/run-ab.sh
@@ -504,7 +523,7 @@ Do NOT start this phase until `SUPABASE_ACCESS_TOKEN` and the two org slugs are 
 - Modify: `<repo>/experiments/sfp-platforms/tests/s14-secret-jwt-template.ts:102-143`
 - Modify: `<repo>/.pi/probe-sfp-platforms.sh:63`
 
-- [ ] **Step 1: Replace the S14c stub with the data-plane exchange probe**
+- [x] **Step 1: Replace the S14c stub with the data-plane exchange probe**
 
 Replace lines 102-143 (from `const key_status = keyRes.status;` through the end of the S14c results.push) with:
 
@@ -601,7 +620,7 @@ Replace lines 102-143 (from `const key_status = keyRes.status;` through the end 
           }
 ```
 
-- [ ] **Step 2: Update the operator probe contract**
+- [ ] ~~**Step 2: Update the operator probe contract**~~ (local-only: the `.pi/probe-*.sh` edit was never committed, see Status)
 
 In `.pi/probe-sfp-platforms.sh` line 63, change:
 
@@ -615,12 +634,12 @@ to:
   S14) REQ=( [S14b]=key_create_status [S14c]=data_plane_status:skip-ok ) ;;
 ```
 
-- [ ] **Step 3: Typecheck**
+- [x] **Step 3: Typecheck**
 
 Run: `cd <repo>/harness && bun run build`
 Expected: clean build.
 
-- [ ] **Step 4: Run live against the platform org**
+- [x] **Step 4: Run live against the platform org**
 
 ```bash
 cd <repo>
@@ -629,7 +648,7 @@ PVLAB_ORG_SLUGS=<platform-org> .pi/probe-sfp-platforms.sh S14
 
 Expected: `PROBE PASS: S14`, with S14c carrying `data_plane_status`, `role_bound`, `tenant_claim_present`. Any outcome (1/1, 1/0, 0/0, or a refused exchange) is the finding - record it, do not retry it green.
 
-- [ ] **Step 5: Record + commit**
+- [x] **Step 5: Record + commit**
 
 Update the S14 row in `experiments/sfp-platforms/README.md` (the `secret_jwt_template` line) and append a dated entry to RUNLOG.md with the measured values and the artifact path. Copy the run artifact into `experiments/sfp-platforms/evidence/`.
 
@@ -640,13 +659,13 @@ git commit -m "feat(sfp-platforms): S14c exchanges the opaque key at the data pl
 
 ### Task 12: S08 grow confirmation (M2)
 
-- [ ] **Step 1: Run S08 live**
+- [x] **Step 1: Run S08 live**
 
 ```bash
 PVLAB_ORG_SLUGS=<platform-org> .pi/probe-sfp-platforms.sh S08
 ```
 
-- [ ] **Step 2: Record the final size**
+- [x] **Step 2: Record the final size**
 
 Read `size_gb_after` (or the module's grow poll result) from the run artifact:
 `jq '.results[] | select(.id=="S08c") | .measurements' <artifact>`. Add the final landed size to the S08 README row (e.g. `grow to 8GB confirmed landed (size_gb_after=8)`) and RUNLOG.md; copy the artifact into `evidence/`. Commit:
@@ -658,7 +677,7 @@ git commit -m "docs(sfp-platforms): S08 grow confirmed landed - size_gb_after re
 
 ### Task 13: full A/B run with committed artifacts (H3, H4)
 
-- [ ] **Step 1: Run both arms**
+- [x] **Step 1: Run both arms**
 
 ```bash
 cd <repo>/experiments/sfp-platforms
@@ -667,7 +686,7 @@ SUPABASE_ACCESS_TOKEN=$SUPABASE_ACCESS_TOKEN ./run-ab.sh <platform-org> <control
 
 Expected: two artifacts + a printed diff table. Wall clock is dominated by per-module project provisioning (~2-3 min each, sequential): budget 60-90 min per arm.
 
-- [ ] **Step 2: Commit the artifacts and the diff**
+- [ ] **Step 2: Commit the artifacts and the diff** (dropped 2026-11-30 by the owner, see Status: the A/B artifacts were never committed; the RUNLOG and AGENTS.md citations were corrected in 881fd1e)
 
 Save the diff table as `evidence/<ts>/AB-DIFF.md` with a one-line header (date, org classes). Commit:
 
@@ -676,7 +695,7 @@ git add experiments/sfp-platforms/evidence/
 git commit -m "feat(sfp-platforms): committed A/B run artifacts (platform vs Pro control)"
 ```
 
-- [ ] **Step 3: Reconcile the README**
+- [x] **Step 3: Reconcile the README**
 
 Any README "Measured" row the fresh run contradicts gets corrected in the same commit style as the original corrections (state what the earlier reading measured instead).
 
@@ -686,11 +705,11 @@ Any README "Measured" row the fresh run contradicts gets corrected in the same c
 - Modify: `<repo>/experiments/sfp-platforms/tests/s07-read-replicas.ts`
 - Modify: `<repo>/.pi/probe-sfp-platforms.sh:56`
 
-- [ ] **Step 1: The documented prerequisites (verified 2026-08-25)**
+- [x] **Step 1: The documented prerequisites (verified 2026-08-25)**
 
 Per `https://supabase.com/docs/guides/platform/read-replicas/getting-started`, projects must be: (1) on AWS, (2) on at least a Small compute add-on ("Read Replicas are started on the same compute instance as the Primary"), (3) on Postgres 15+, (4) using physical backups (auto-enabled with PITR; switchable during dashboard setup otherwise). So the likely gate on a nano-default platform project is the compute floor and/or logical backups - the entitlement flag is upstream of these infra prerequisites. The ladder below tests compute first (S07d), then PITR-as-physical-backups-switch (S07e). The finding is WHICH prerequisite the `400` maps to, and whether the API error names it.
 
-- [ ] **Step 2: Extend S07 with the hypothesis ladder**
+- [x] **Step 2: Extend S07 with the hypothesis ladder**
 
 After the existing S07b/S07c rows (keep them - they are the nano-default baseline), add, inside the same try block while the project still exists:
 
@@ -754,7 +773,7 @@ After the existing S07b/S07c rows (keep them - they are the nano-default baselin
 
 Mirror the module's existing ensure/skip backfill for `S07d`/`S07e` in the catch/ensure block, and IMPORTANT: if a replica is accepted at any rung, remove it (`POST /read-replicas/remove` with the replica identifier from the setup/list response) before the finally-delete, so the throwaway project can be deleted.
 
-- [ ] **Step 3: Update the probe contract**
+- [ ] ~~**Step 3: Update the probe contract**~~ (local-only: the `.pi/probe-*.sh` edit was never committed, see Status)
 
 `.pi/probe-sfp-platforms.sh` line 56:
 
@@ -762,7 +781,7 @@ Mirror the module's existing ensure/skip backfill for `S07d`/`S07e` in the catch
   S07) REQ=( [S07b]=setup_status [S07c]=remove_status:skip-ok [S07d]=setup_small_status:skip-ok [S07e]=setup_pitr_status:skip-ok ) ;;
 ```
 
-- [ ] **Step 4: Build, run live, record, commit**
+- [x] **Step 4: Build, run live, record, commit**
 
 ```bash
 cd harness && bun run build && cd ..
@@ -780,7 +799,7 @@ git commit -m "feat(sfp-platforms): S07 gate hunt - compute-floor and PITR hypot
 
 Two throwaway projects via OpenTofu, ~1 hour wall clock (the rotation windows are 20 and 15 minutes). Needs `secrets.tfvars` present (`make secrets-decrypt` at repo root - do not print it).
 
-- [ ] **Step 1: Provision**
+- [x] **Step 1: Provision**
 
 ```bash
 cd <repo>/experiments/key-rotation
@@ -789,7 +808,7 @@ make init && make apply
 
 Expected: `hub_ref` and `spoke_ref` outputs.
 
-- [ ] **Step 2: Run R01-R03**
+- [x] **Step 2: Run R01-R03**
 
 ```bash
 make probe
@@ -797,7 +816,7 @@ make probe
 
 Expected: evidence dir `evidence/<ts>/` with a run artifact + REPORT.md. All three modules are destructive and slow by design - do not interrupt the rotation windows.
 
-- [ ] **Step 3: ALWAYS destroy**
+- [x] **Step 3: ALWAYS destroy**
 
 ```bash
 make destroy
@@ -805,7 +824,7 @@ make destroy
 
 Verify no orphaned projects: list projects on the org and confirm the two refs are gone (this experiment exists because a SIGKILL once leaked two billable projects).
 
-- [ ] **Step 4: Record + close the parked item**
+- [x] **Step 4: Record + close the parked item**
 
 Append the run to `experiments/key-rotation/RUNLOG.md`; commit evidence. Then in `<erfibase>/labs/supabase-hand-rolled-sfp/CLOSURE-PLAN.md`, mark the "key-rotation port has never run live" parked item closed with the date and artifact path; commit in erfibase.
 
@@ -813,9 +832,9 @@ Append the run to `experiments/key-rotation/RUNLOG.md`; commit evidence. Then in
 
 Not token-solvable: both need account-level enablement (restore-points entitlement; OAuth bridge/app registration for the BYO flow). When granted:
 
-- [ ] **Step 1:** Re-run `PVLAB_ORG_SLUGS=<platform-org> .pi/probe-sfp-platforms.sh S03` - S03b/S03c should flip from 400/skip to measured undo semantics (`table_after_undo`).
-- [ ] **Step 2:** Re-run `.pi/probe-sfp-platforms.sh S01` (S01c/S01d same flip) and `.pi/probe-sfp-platforms.sh S05` for the claim flow.
-- [ ] **Step 3:** Update README rows, RUNLOG, and the lexicanum placement-doc evidence rows that record the 400/404 (add "re-measured <date>" rather than deleting the earlier reading).
+- [ ] ~~**Step 1:** Re-run `PVLAB_ORG_SLUGS=<platform-org> .pi/probe-sfp-platforms.sh S03` - S03b/S03c should flip from 400/skip to measured undo semantics (`table_after_undo`).~~ (scrapped with work-supabase-lab#3)
+- [ ] ~~**Step 2:** Re-run `.pi/probe-sfp-platforms.sh S01` (S01c/S01d same flip) and `.pi/probe-sfp-platforms.sh S05` for the claim flow.~~ (scrapped with work-supabase-lab#3)
+- [ ] ~~**Step 3:** Update README rows, RUNLOG, and the lexicanum placement-doc evidence rows that record the 400/404 (add "re-measured <date>" rather than deleting the earlier reading).~~ (scrapped with work-supabase-lab#3)
 
 ## Phase 5 - track-only (T17)
 
@@ -823,12 +842,12 @@ Not token-solvable: both need account-level enablement (restore-points entitleme
 
 Not fixable in these repos - file each upstream. One note per item, each citing the measured evidence:
 
-- [ ] U1: Nano vs Pico naming - integration doc vs 2025-12-05 launch blog. Evidence: the two published pages themselves.
-- [ ] U2: "paid projects cannot be paused" needs scoping to automatic pausing + dashboard; platform orgs pause on demand via `POST /v1/projects/{ref}/pause`. Evidence: S06 (enforced, measured 2026-08-24).
-- [ ] U3: clone doc self-contradiction on extensions + clone pg_cron jobs firing within ~6 min. Evidence: hand-rolled G29/G46.
-- [ ] U4: signing-keys doc "revocation is automatic" is false for third-party consumers inside the cache window. Evidence: G30/G31/G36 (and T15's live rerun when done).
-- [ ] U5: migrations endpoint "contact us" framing overstates gating (200 + rollback on Pro). Evidence: S01b/S04.
-- [ ] U6: Supabase's own region-migration/backup docs silent on the pgsodium root key (dump/restore silently loses Vault decryptability). Evidence: org-topology D6. (Lexicanum's own guide already carries the warning + the `/pgsodium` retrieval endpoint - verified 2026-08-25; only the upstream report remains.)
+- [ ] ~~U1: Nano vs Pico naming - integration doc vs 2025-12-05 launch blog. Evidence: the two published pages themselves.~~ (scrapped with work-supabase-lab#3)
+- [ ] ~~U2: "paid projects cannot be paused" needs scoping to automatic pausing + dashboard; platform orgs pause on demand via `POST /v1/projects/{ref}/pause`. Evidence: S06 (enforced, measured 2026-08-24).~~ (scrapped with work-supabase-lab#3)
+- [ ] ~~U3: clone doc self-contradiction on extensions + clone pg_cron jobs firing within \~6 min. Evidence: hand-rolled G29/G46.~~ (scrapped with work-supabase-lab#3)
+- [ ] ~~U4: signing-keys doc "revocation is automatic" is false for third-party consumers inside the cache window. Evidence: G30/G31/G36 (and T15's live rerun when done).~~ (scrapped with work-supabase-lab#3)
+- [ ] ~~U5: migrations endpoint "contact us" framing overstates gating (200 + rollback on Pro). Evidence: S01b/S04.~~ (obsolete: the 2026-11-13 read of the guide shows no such framing; scrapped with work-supabase-lab#3)
+- [ ] ~~U6: Supabase's own region-migration/backup docs silent on the pgsodium root key (dump/restore silently loses Vault decryptability). Evidence: org-topology D6. (Lexicanum's own guide already carries the warning + the `/pgsodium` retrieval endpoint - verified 2026-08-25; only the upstream report remains.)~~ (scrapped with work-supabase-lab#3)
 
 ---
 

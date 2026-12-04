@@ -12,6 +12,21 @@
 > rebuild; the e2e bridging spec covers the claim.
 > Review: docs/research/2026-11-30-lab-plan-relevance.md.
 
+> **Status (2026-12-04): 16 of 20 boxes ticked, 3 struck, 1 open and
+> dropped.** Supersedes "never ticked" above. Ticked on 232a894:
+> `demo/db/07-search.sql` (`search_documents`, `cross_document_entities`,
+> grants), `demo/src/lib/api.ts`, the `Explorer.tsx` panels, the 07 line in
+> `scripts/seed.sh`, the `demo/README.md` API rows and RUNLOG "Search tier"
+> (index 3192 kB, 112.6 ms median). The type-check and build, the live deploy
+> and the live check come from the loop outcome in
+> `docs/plans/2026-08-10-search-tier-loop.md` (ccdfcfd). Task 4 Step 2 (the
+> seed re-run) has no discrete record: `07-search.sql` is idempotent by
+> construction, and `seed.sh` re-ran on populated projects in the RUNLOG "Cold
+> rebuild" and loop-incident entries. Struck as superseded: Task 1 Step 1 and
+> Task 2 Step 1 (the loop's red sensors) and Task 3 Step 5 (the e2e suite,
+> 6d99957). Open: Task 2 Step 4, the `demo.provenance` spot-check; dropped by
+> the owner 2026-11-30 (see above).
+
 > **For agentic workers:** Steps use checkbox (`- [ ]`) syntax for tracking.
 > Built by hand (Anthropic API is usage-limited until 2026-09-01, so no loop).
 > `experiments/pdf-corpus-graph/GUIDE.md` is binding: a probe asserts that it
@@ -64,11 +79,11 @@ scales. On-the-fly tsvector against a real corpus is the classic
 
 **Files:** Create `demo/db/07-search.sql`
 
-- [ ] **Step 1: failing check.** Assert `demo.search_documents` does not exist:
+- [ ] ~~**Step 1: failing check.** Assert `demo.search_documents` does not exist:
       `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-      where n.nspname='demo' and proname='search_documents'` -> expect 0.
+      where n.nspname='demo' and proname='search_documents'` -> expect 0.~~ (superseded: the loop's search-documents-live sensor was the red check, docs/plans/2026-08-10-search-tier-loop.md)
 
-- [ ] **Step 2: write the SQL.**
+- [x] **Step 2: write the SQL.**
 
 ```sql
 -- Generated, not on-the-fly: the index is the pattern that scales.
@@ -103,21 +118,21 @@ is there - headline generation over the full text of a 14 MB document is the
 slow part, and the bound keeps the RPC responsive. That truncation is a
 simplification with a known ceiling; record it in a comment.
 
-- [ ] **Step 3: apply and verify by hand.**
+- [x] **Step 3: apply and verify by hand.**
       `demo.search_documents('access control', 5)` returns rows with non-empty
       headlines; `demo.search_documents('xyzzy nothing matches this', 5)` returns
       zero rows (not an error).
-- [ ] **Step 4: measure.** EXPLAIN ANALYZE the query; confirm the GIN index is
+- [x] **Step 4: measure.** EXPLAIN ANALYZE the query; confirm the GIN index is
       used (`Bitmap Index Scan on documents_search_gin`), record median exec ms.
-- [ ] **Step 5: verify RLS still holds.** `anon` direct read of
+- [x] **Step 5: verify RLS still holds.** `anon` direct read of
       `corpus.documents` must still 42501; the generated column must not change
       that.
 
 ## Task 2: `cross_document_entities` - the discovery surface
 
-- [ ] **Step 1: failing check.** Same shape as Task 1 Step 1; expect 0.
+- [ ] ~~**Step 1: failing check.** Same shape as Task 1 Step 1; expect 0.~~ (superseded: the loop's cross-document-live sensor was the red check, docs/plans/2026-08-10-search-tier-loop.md)
 
-- [ ] **Step 2: write the SQL** (same file, `07-search.sql`):
+- [x] **Step 2: write the SQL** (same file, `07-search.sql`):
 
 ```sql
 -- The "who or what connects more than one document" query. This is the surface
@@ -141,50 +156,50 @@ $$;
 grant execute on function demo.cross_document_entities(int) to anon, authenticated;
 ```
 
-- [ ] **Step 3: verify by hand.** Expect exactly 20 rows on this corpus, each
+- [x] **Step 3: verify by hand.** Expect exactly 20 rows on this corpus, each
       with a `docs` array of length >= 2. If the count is wildly different,
       stop - either the data changed or the query is wrong; do not tune until
       the number looks nice.
 - [ ] **Step 4: spot-check one row** against its provenance:
       `demo.provenance(<id>, 10)` must return snippets from >= 2 distinct
       documents. This proves the panel's claim is true rather than trusting the
-      counter.
+      counter. (dropped 2026-11-30 by the owner, see Status: no provenance spot-check was recorded)
 
 ## Task 3: UI - discovery panel + document search
 
 **Files:** Modify `demo/src/lib/api.ts`, `demo/src/components/Explorer.tsx`
 
-- [ ] **Step 1: client schemas.** zod schemas matching the RPC returns; add
+- [x] **Step 1: client schemas.** zod schemas matching the RPC returns; add
       `api.searchDocuments(q, lim)` and `api.crossDocumentEntities(lim)`. Parse,
       never cast - same rule as the existing client.
-- [ ] **Step 2: cross-document panel.** New `<Section>` placed ABOVE entity
+- [x] **Step 2: cross-document panel.** New `<Section>` placed ABOVE entity
       search, since it is the first thing a new user should see. Dense table:
       kind badge, label, docs count, mentions, the document slugs. Each row has
       OPEN (selects the entity, same as search results). Include the Hint
       tooltips, same house pattern.
-- [ ] **Step 3: document search.** A second input (placeholder: "search document
+- [x] **Step 3: document search.** A second input (placeholder: "search document
       text") that calls `searchDocuments` and renders slug / genre / rank /
       headline. The headline contains `<b>` markers from ts_headline - render
       them with a sanitizer boundary or escape-then-replace on the `<b>` tags
       only; do NOT `dangerouslySetInnerHTML` raw.
-- [ ] **Step 4: typecheck + build.** `bun run check && bun run build` must be
+- [x] **Step 4: typecheck + build.** `bun run check && bun run build` must be
       clean.
-- [ ] **Step 5: visual verification.** Headless screenshot at 1500px and 760px;
+- [ ] ~~**Step 5: visual verification.** Headless screenshot at 1500px and 760px;
       read the screenshots. Confirm the cross-document panel shows 20 rows and
-      the tiered search still ranks exact-first. Do not trust a green build.
+      the tiered search still ranks exact-first. Do not trust a green build.~~ (superseded: the Playwright e2e suite in demo/e2e, 6d99957, and the 1280px overflow check, edbda6b)
 
 ## Task 4: make the rebuild cover it, then measure and document
 
-- [ ] **Step 1:** Add `demo/db/07-search.sql` to `scripts/seed.sh` after
+- [x] **Step 1:** Add `demo/db/07-search.sql` to `scripts/seed.sh` after
       `04-api.sql`, with the same fail-fast discipline.
-- [ ] **Step 2:** Re-run `scripts/seed.sh` on the live project to confirm
+- [x] **Step 2:** Re-run `scripts/seed.sh` on the live project to confirm
       idempotence (it must be a no-op-safe re-run: `create or replace`,
       `if not exists`).
-- [ ] **Step 3:** Deploy the UI (`wrangler deploy`), confirm the live page shows
+- [x] **Step 3:** Deploy the UI (`wrangler deploy`), confirm the live page shows
       the new panel.
-- [ ] **Step 4:** Update `demo/README.md` API table with the two new endpoints.
-- [ ] **Step 5:** Update `RUNLOG.md` with the measured `search_documents` cost.
-- [ ] **Step 6:** Commit.
+- [x] **Step 4:** Update `demo/README.md` API table with the two new endpoints.
+- [x] **Step 5:** Update `RUNLOG.md` with the measured `search_documents` cost.
+- [x] **Step 6:** Commit.
 
 ## Out of scope (recorded so nobody assumes it is done)
 
