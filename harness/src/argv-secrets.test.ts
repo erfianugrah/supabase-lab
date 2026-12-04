@@ -32,8 +32,8 @@
  * review record.
  */
 import { describe, expect, test } from "bun:test";
-import { $ } from "bun";
 import { resolve } from "node:path";
+import { gitLsFiles } from "./git-ls";
 
 const ROOT = resolve(import.meta.dir, "../..");
 
@@ -138,8 +138,8 @@ export function scanSource(file: string, src: string): Offence[] {
   return out;
 }
 
-async function sources(): Promise<string[]> {
-  const ls = await $`git -C ${ROOT} ls-files -- ${"harness/*.ts"} ${"experiments/*.ts"} ${"experiments/*.mjs"}`.quiet().text();
+function sources(): string[] {
+  const ls = gitLsFiles(ROOT, ["--", "harness/*.ts", "experiments/*.ts", "experiments/*.mjs"]);
   return ls
     .split("\n")
     .filter((f) => f && !f.includes("node_modules/") && !/\.test\.ts$/.test(f));
@@ -201,8 +201,8 @@ describe("scanner", () => {
   });
 });
 
-describe("no TS harness or test module puts a DB password on a command line", async () => {
-  const files = await sources();
+describe("no TS harness or test module puts a DB password on a command line", () => {
+  const files = sources();
   test("there are sources to scan", () => {
     expect(files.length).toBeGreaterThan(100);
   });

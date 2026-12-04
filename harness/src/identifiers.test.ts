@@ -16,9 +16,9 @@
  * deliberately; a growing list is the signal to stop and look.
  */
 import { describe, expect, test } from "bun:test";
-import { $ } from "bun";
 import { resolve } from "node:path";
 import { REF_SHAPE } from "../scripts/publish-evidence";
+import { gitLsFiles } from "./git-ls";
 
 const ROOT = resolve(import.meta.dir, "../..");
 
@@ -71,14 +71,14 @@ const EMAIL_ALLOW = /@example\.(com|org|net)$|@supabase\.com$|@lab\.(test|invali
 const SCAN = ["*.md", "experiments/*/out/**", "*.ts", "*.tf", "*.tfvars", "*.jsonc", "*.sh", "Makefile", "*/Makefile", "*.yaml", "*.yml", "*.toml"];
 const SKIP = /node_modules\/|\.lock$|\.lock\.hcl$|\/dist\//;
 
-async function trackedProse(): Promise<string[]> {
-  const tracked = await $`git -C ${ROOT} ls-files -- ${SCAN}`.quiet().text();
-  const untracked = await $`git -C ${ROOT} ls-files --others --exclude-standard -- ${SCAN}`.quiet().text();
+function trackedProse(): string[] {
+  const tracked = gitLsFiles(ROOT, ["--", ...SCAN]);
+  const untracked = gitLsFiles(ROOT, ["--others", "--exclude-standard", "--", ...SCAN]);
   return [...new Set(`${tracked}\n${untracked}`.split("\n").map((l) => l.trim()))].filter((l) => l && !SKIP.test(l));
 }
 
-describe("tracked prose, source and config carry no project ref, hostname, email or credential id", async () => {
-  const files = await trackedProse();
+describe("tracked prose, source and config carry no project ref, hostname, email or credential id", () => {
+  const files = trackedProse();
   test("there is prose to scan", () => {
     expect(files.length).toBeGreaterThan(10);
   });
