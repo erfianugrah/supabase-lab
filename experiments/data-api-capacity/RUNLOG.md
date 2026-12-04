@@ -61,6 +61,20 @@ https://github.com/PostgREST/postgrest/blob/v14.18/src/PostgREST/Error.hs).
 An open upstream issue asks for a setting to turn this spell checking off
 (https://github.com/PostgREST/postgrest/issues/4499).
 
+[2026-12-04, source-read, not measured] Which binary the hosted 14.18 is:
+the image recipe at tags v17.11.0.019-cli and v17.12.0.000-cli pins
+`postgrest_release: "14.18"` and fetches the upstream release artifact
+with a checksum (https://github.com/supabase/postgres/blob/v17.12.0.000-cli/ansible/vars.yml,
+lines 87-94), so these runs' PostgREST 14.18 is the upstream v14.18 build
+by recipe; the checksum on a running project was not checked. From
+v17.12.0.002-cli the recipe pins "17.1" and fetches from Supabase's fork
+(https://github.com/supabase/postgres/blob/v17.12.0.002-cli/ansible/vars.yml,
+lines 87-94). The fork's v17.1 and v17.2 still build the function fuzzy
+set on each PGRST202 (`fuzzySetOfProcs`,
+https://github.com/supabase/postgrest/blob/v17.1/src/library/PostgREST/Error.hs#L382,
+https://github.com/supabase/postgrest/blob/v17.2/src/library/PostgREST/Error.hs#L379).
+DC22 was not run on 17.x.
+
 Method: three probes at 2 req/s each (`oha -q 2`, keep-alive, GET
 `dc_items?id=eq.4242`, an indexed point read), one per key: legacy anon
 (apikey and Bearer), `sb_secret_` (apikey), `sb_publishable_` (apikey).
