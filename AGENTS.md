@@ -254,6 +254,10 @@ L11/L12 because this step was skipped.
 - Never commit tofu plan files (`tfplan*`): they are zip archives that
   embed tfstate including all variable values (i.e. every secret).
   `.gitignore` covers them; verify with `git status` before committing.
+- Gitignored local state under `experiments/` (`terraform.tfstate` and its
+  backup, `tfplan*`, `evidence/`, `secrets.tfvars`, `.env` files) is kept on
+  purpose: it is how an experiment resumes from where it stopped. Do not
+  delete it as cleanup, and do not commit it.
 
 ## experiments/privatelink-aws - key facts (validated at runtime; see RUNLOG.md)
 
