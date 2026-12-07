@@ -99,6 +99,7 @@ const mod: TestModule = {
     measurements.specific_count = codes.length;
     measurements.smart_group_count = groupCodes.length;
     measurements.has_zurich = codes.includes("eu-central-2") ? "yes" : "no";
+    measurements.has_seoul = codes.includes("ap-northeast-2") ? "yes" : "no";
     measurements.smart_groups = groupCodes.sort().join(",") || "none";
     measurements.has_london = codes.includes("eu-west-2") ? "yes" : "no";
     measurements.has_me_region = codes.some((c) => c.startsWith("me-")) ? "yes" : "no";

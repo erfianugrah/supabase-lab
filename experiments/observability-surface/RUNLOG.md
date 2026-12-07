@@ -905,3 +905,36 @@ in place of `claude -p`; an agent that reads the planted text (a probe that
 needs it, such as a fault whose only evidence is in log messages, was not
 run); whether a WebFetch tool that returns the page verbatim changes the Auth
 outcome.
+
+## OB09 - personal data in platform logs (2026-12-07, run1)
+
+Run `evidence/run1/OB09/run-2026-12-07T09-21-42-605Z.json` (gitignored; geolocation, address and header values are recorded as lengths there, never as values). One self-provisioned `ob-surface-` project, Pro org, ap-southeast-1, Postgres 17.12, default settings read back: `log_statement=ddl`, `log_min_duration_statement=-1`, `log_min_error_statement=error`, `log_error_verbosity=default`, `log_parameter_max_length_on_error=0`, `log_connections=off`. Deleted at the end (DELETE 200). Two earlier dev iterations on a throwaway project (module bugs fixed, no figures taken from them) were also deleted. Vantage: one macOS machine in Singapore; `*.supabase.co` routed through a Cloudflare WARP split tunnel (the project saw a 104.30.x.x address, not the machine's own address: `cf-connecting-ip`, `x-forwarded-for` and `sb-forwarded-for` all equal and none equal the direct egress). A second vantage is an Edge Function fetching the project's REST URL (AWS egress, `asOrganization` not Cloudflare).
+
+Prior art: hook-gated-signup HG01g (2026-11-12) read 10 `cf`-containing keys on an Auth signup row, no `asn`; cipherstash-eql ZK06 (2026-10-19) saw `request.search` kept for a 478-byte URL. Cited, not re-measured: S18 (auth_logs actor_username carries the email), audit-integrity (defaults log_statement=ddl, log_min_duration_statement=-1), observability-surface OB (pooler statement literal), hnsw-plan-shapes (bound parameters with log_min_duration_statement=0).
+
+Search method: one query per poll, 10 s interval, started before the first marker was sent: every row whose `event_message` or any `log_attributes` value contains the run tag; markers are matched client-side over the whole row, then cross-checked server-side per source. Positive controls, all found: Q3 read in `edge_logs` (first returned 13.3 s after send), a `comment on table ... is 'ddlctl-<tag>'` statement in `postgres_logs` (25.7 s), the cs duplicate's DETAIL in `postgres_logs` (22.4 s); resolution about 10 s. All 14 expected rows seen; search continued 189 s after the last control (3 times the slowest control lag).
+
+### Q1 edge_logs request.cf and headers (REST GET)
+
+`request.cf.*` keys on the marked row (6): `asOrganization`, `botManagement.ja4`, `city`, `clientTrustScore`, `colo`, `country`. Union over all 15 edge rows of the run: the same 6. Checklist, present (1) or absent (0): city 1, country 1, asOrganization 1, colo 1, clientTrustScore 1, botManagement.ja4 1; latitude 0, longitude 0, postalCode 0, region 0, regionCode 0, continent 0, timezone 0, metroCode 0, isEUCountry 0, asn 0, tlsVersion 0, tlsCipher 0, httpProtocol 0. The Edge Function vantage returned the same 6 keys (its `asOrganization` is not Cloudflare), so the absent set is not an artifact of the WARP path. Request header keys logged (4): `accept`, `cf_connecting_ip`, `cf_ray`, `user_agent` (no `authorization`, `apikey`, `x_forwarded_for`, `sb_forwarded_for`, cookie or referer key). Response header keys (9): `cf_cache_status`, `cf_ray`, `content_length`, `content_range`, `content_type`, `sb_envoy_config_version`, `sb_gateway_version`, `x_envoy_attempt_count`, `x_envoy_upstream_service_time`. Row has 45 keys. JWT block `request.sb.jwt.{apikey,authorization}.payload.*`: `algorithm`, `expires_at`, `is_oauth_token`, `issued_at`, `issuer`, `role`, `signature_prefix` for an anon key. City, country and the client address are present as values (lengths 9, 2, 10 on this vantage; not recorded). From this machine they describe the Cloudflare WARP egress, not the machine (`as_org_is_cloudflare` 1, logged address differs from the direct address). The project's own PostgREST sees the same address in `cf-connecting-ip` and `x-forwarded-for` and `sb-forwarded-for`.
+
+### Q2 unique violation through PostgREST (key `marker-<tag>-u<arm>@example.com` inserted twice: 201 then 409)
+
+| arm | client 409 `details` | postgres_logs error row (user authenticator) | `parsed.detail` | key value in any source |
+|---|---|---|---|---|
+| a: RLS on, anon key | null | found, 22.6 s | empty (0 chars) | none |
+| b: RLS off, anon key | `Key (email)=(...) already exists.` | found, 22.5 s | 62 chars, key value present | postgres_logs, 1 row |
+| c: RLS on, service_role key | same text | found, 22.4 s | 62 chars, key value present | postgres_logs, 1 row |
+| cs control: Management API SQL route, `postgres` | (400, same text in message) | found, 22.4 s, app `mgmt-api` | key value present; `parsed.query` carries the literal | postgres_logs, 1 row |
+
+In all three PostgREST arms `parsed.query` is the parameterised `WITH pgrst_source AS (INSERT ... SELECT ... $1 AS json_data ...` text: no key value there. `edge_logs` for the six POSTs (2 per arm, 201 and 409): rows exist, the key value is in none of them (the body is not logged). Mechanism for the arm split is inference: Postgres omits the key from the DETAIL when row-level security applies to the role; arms b (no RLS) and c (BYPASSRLS role) are the controls that show the DETAIL is logged when it exists. The client body's `details: null` in arm a shows the same omission on the response side.
+
+### Q3 query string in edge_logs (REST GET, marker in filter)
+
+`request.search`, `request.url` and `event_message` carry the marker in all four variants, and `request.search` equals the sent query string byte for byte: simple (52 chars), multi-parameter with a percent-encoded `@` (84; logged still percent-encoded), `in.(...)` list with the marker at the tail at 2015 chars and 7755 chars. No truncation seen up to 7755 chars (no larger size tried). First returned 13.2 to 13.3 s after send.
+
+### X (not asked)
+
+Authenticated user: the email (`marker-<tag>-au@example.com`, from an admin-created user then password sign-in) is in `auth_logs` (2 rows) and `auth_audit_logs` (2 rows) and in no `edge_logs` row; the edge row for a REST read with that user's token carries `request.sb.jwt.authorization.payload.subject` (the `sub` user id, present in the row), `session_id` (present), `amr_methods`, `key_id`, and no email, phone or metadata claim keys (the token itself has `email`, `phone`, `app_metadata`, `user_metadata`, `is_anonymous`). Client address: the address the project saw from this machine is in `edge_logs` (16 rows), `auth_logs` (2) and `function_edge_logs` (1), not in `postgres_logs`, pooler, storage or realtime sources; the machine's own direct address appears in no source (the project never saw it). The Edge Function vantage address is in `edge_logs` only.
+
+Not measured: a client network that is not behind a Cloudflare relay and not an AWS function, IPv6 clients, log drains, the Dashboard Logs Explorer's own schema, other regions, `postgrest_logs` rows (searched, none matched, but no PostgREST error log level was changed), non-default `log_*` settings (cited above).

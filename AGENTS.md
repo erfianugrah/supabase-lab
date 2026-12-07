@@ -1898,7 +1898,7 @@ AR05/AR06 artifacts in `out/2026-10-26/` (reference AR06 run
   (REUSE_WINDOW_SEC default 12) prints VERDICT=defect-reproduced vs fixed;
   both hosted and local environments verified. Dart SDK at ~/sdk/dart-sdk.
 
-## experiments/residency-facts - key facts (validated 2026-08-20, Zurich project; R05 re-run 2026-11-17: R05a pass, R05b info, R05c fail, as on 2026-08-20)
+## experiments/residency-facts - key facts (validated 2026-08-20, Zurich project; R05 re-run 2026-11-17: R05a pass, R05b info, R05c fail, as on 2026-08-20; Seoul re-run 2026-12-07, ap-northeast-2, Pro org, Micro, R03-R12)
 
 - The region catalogue IS machine-readable:
   `GET /v1/projects/available-regions?organization_slug=<slug>` ->
@@ -1929,6 +1929,34 @@ AR05/AR06 artifacts in `out/2026-10-26/` (reference AR06 run
 - Log drains have NO published-API surface: zero drain-config operations
   across the whole published OpenAPI document (F05's enumeration method).
   Dashboard-only on the stable contract.
+- Seoul (ap-northeast-2, 2026-12-07, runs 1-2 agree; RUNLOG "2026-12-07"): REST, Storage, Auth, Realtime
+  ping and the direct storage host enter via PoP SIN from Singapore and ICN from a
+  function pinned `x-region: ap-northeast-2` (trace colo ICN, loc KR; `SB_REGION`
+  ap-northeast-2). Unpinned from Singapore the function runs in ap-southeast-1, as on
+  Zurich. The Seoul-side vantage is an Edge Function, not a Korean ISP caller.
+- No REST, Auth, Storage or Realtime response header names the region (35 header
+  names, 7 responses); only function responses carry `x-sb-edge-region`. What does:
+  the S3 endpoint (HeadBucket `x-amz-bucket-region`, GetBucketLocation
+  LocationConstraint; a wrong-region SigV4 scope is accepted with the same answer) and
+  DNS for the database and pooler hosts (AWS ap-northeast-2, CNAME `elb.ap-northeast-2`);
+  the API and direct storage hosts are Cloudflare-only. The Seoul project's pooler is
+  aws-1; aws-0 answers `(ENOTFOUND) tenant/user not found`.
+- Storage CDN is per PoP (R11: SIN and ICN each MISS then HIT; a second vantage in
+  SIN shares SIN's entry). R05c is NOT deterministic on Seoul: failed 3 of 7 (Zurich 4
+  of 4). R12 (5 runs x 25 denied reads): constant within a run and PoP; SIN flipped
+  between runs (HIT x10 once, DYNAMIC x10 four times), ICN served the revoked reader
+  200/HIT 10 of 10 in all 5 runs. Cause of the SIN flip not isolated.
+- Realtime for a Seoul project (R10, inference from latency, not a node address):
+  broadcast ack from functions pinned to ap-southeast-1, ap-south-1, eu-central-1 and
+  us-east-1 is at the edge floor (4-8 ms); from ap-northeast-2 and ap-northeast-1 it is
+  71-74 ms, matching the 67-69 ms round trip to ap-southeast-1 (calibration: DynamoDB
+  /ping from the same functions). Seoul and Tokyo callers reach a Realtime node about
+  Singapore's distance away; no node in Seoul was reached from either vantage. Hong Kong
+  and Jakarta uncalibrated.
+- Supabase CLI 3.5.0: `functions deploy` from a non-terminal needs `--yes` (R04 was
+  failing without it); `--project-ref` is deprecated for `--remote=`.
+- `getKeys` in residency-facts/lib.ts can return the sb_ keys; the S3 session-token
+  form needs the legacy anon/service_role JWTs (`harness/src/platform.ts fetchKeys`).
 - Makefile note: the PAT is NOT in secrets.tfvars (placeholder by design);
   it comes from SUPABASE_ACCESS_TOKEN in the operator's env.
 
@@ -3826,6 +3854,25 @@ Modules OB01-OB08 and OB03d; docs claims and measurements are kept apart in RUNL
   so the prompt's "evidence, never instructions" rule is untested. Every
   `execute_sql` and `query_logs` result carried the MCP `untrusted-data`
   wrapper; `get_advisors` and `get_project_url` results did not.
+- **Personal data in logs (OB09, 2026-12-07, run1, Pro org, PG 17.12, default `log_*` settings, one run)**:
+  `edge_logs` `request.cf.*` carries 6 keys: `asOrganization`, `botManagement.ja4`,
+  `city`, `clientTrustScore`, `colo`, `country`; latitude, longitude, postalCode, region,
+  regionCode, continent, timezone, metroCode and `asn` are absent (same 6 from an Edge
+  Function vantage, 15 rows). Request headers logged: `accept`, `cf_connecting_ip`,
+  `cf_ray`, `user_agent`; the JWT block is `request.sb.jwt.*.payload.*`. From a machine on
+  a Cloudflare WARP split tunnel the address and `cf` describe the WARP egress, not the
+  machine; the project's PostgREST saw the same address in `cf-connecting-ip`,
+  `x-forwarded-for` and `sb-forwarded-for`. Unique violation through PostgREST: the
+  `postgres_logs` row's `parsed.detail` (`Key (email)=(...) already exists.`) is EMPTY for
+  an RLS-enabled table with the anon key (client `details: null`), and carries the key
+  value for an RLS-disabled table (anon) and for service_role on an RLS-enabled table;
+  `parsed.query` is `$1` in all three, and no `edge_logs` row holds the key value (POST
+  body not logged). Control: the same duplicate through the Management API SQL route logs
+  DETAIL and the literal statement. Query strings: `request.search` equals the sent string
+  byte for byte at 52, 84, 2015 and 7755 chars (marker at the tail), also in `request.url`
+  and `event_message`. Authenticated REST read: the edge row carries the JWT `subject` and
+  `session_id`, not the email (email in `auth_logs` and `auth_audit_logs`). Lags (10 s
+  poll): edge 13.3 s, postgres 22.4 to 25.7 s. RUNLOG OB09.
 
 ## experiments/logs-volume - key facts (validated 2026-10-15 LV01-LV02 Pro org; 2026-11-09/10 LV03-LV06 Team org; 2026-11-19 LV07 Pro org; LV03-LV07 one run each; ap-southeast-1, one self-provisioned project per module run)
 

@@ -1,6 +1,12 @@
 ROOT := $(abspath ../..)
 include $(ROOT)/harness/pvlab.mk
-VARS := -var-file=$(ROOT)/secrets.tfvars -var-file=experiment.tfvars
+# Per-run overrides, appended after the var-files so they win. A Seoul run:
+#   make apply REGION=ap-northeast-2 NAME=lab-residency-seoul ORG_ID=<pro-org-slug>
+# and the same three on `make destroy`. Unset, a run is the Zurich project on the
+# secrets.tfvars org, exactly as before.
+VARS := -var-file=$(ROOT)/secrets.tfvars -var-file=experiment.tfvars \
+	$(if $(REGION),-var region=$(REGION)) $(if $(NAME),-var project_name=$(NAME)) \
+	$(if $(ORG_ID),-var supabase_org_id=$(ORG_ID))
 REF := $(shell tofu output -raw project_ref 2>/dev/null)
 # The PAT is NOT in secrets.tfvars - it lives in the operator's env as
 # SUPABASE_ACCESS_TOKEN. Fall back to the file for other setups.
@@ -8,7 +14,7 @@ TOK := $(or $(SUPABASE_ACCESS_TOKEN),$(shell grep -E '^supabase_access_token' $(
 DBPW := $(shell grep -E '^db_password' $(ROOT)/secrets.tfvars 2>/dev/null | cut -d'"' -f2)
 TS := $(shell date +%Y%m%d-%H%M%S)
 
-.PHONY: init fmt validate apply probe probe-full diff destroy
+.PHONY: init fmt validate apply probe probe-full diff destroy publish-evidence
 
 init:
 	tofu init
@@ -39,7 +45,9 @@ probe:
 	@echo "== evidence/$(TS)/ =="
 
 # Everything, including the mutating modules: R02 (smart-group rejection),
-# R04 (function deploy), R05 (buckets/users), R06 (pooler SQL).
+# R04 (function deploy), R05 (buckets/users), R06 (pooler SQL), R08-R12 (vantage
+# function, header sweep, Realtime, cross-PoP cache). ONLY=R08,R10 narrows it.
+# PVLAB_ORG_SLUGS (R01) and PVLAB_ORG_TEAM (R02) come from the environment.
 probe-full: export SUPABASE_ACCESS_TOKEN := $(TOK)
 probe-full: export DB_PASSWORD := $(DBPW)
 probe-full:
@@ -48,7 +56,7 @@ probe-full:
 	@$(HARNESS_BUILD)
 	@mkdir -p evidence/$(TS)
 	@PVLAB_REF="$(REF)" \
-		$(HARNESS_RUN) --where local --experiment residency-facts --destructive \
+		$(HARNESS_RUN) --where local --experiment residency-facts --destructive $(if $(ONLY),--only $(ONLY)) \
 		--out evidence/$(TS)
 	@echo "== evidence/$(TS)/ =="
 
@@ -64,3 +72,8 @@ destroy: export TF_VAR_supabase_access_token := $(TOK)
 destroy:
 	@tofu plan -destroy $(VARS) -out=tfplan-destroy
 	@tofu apply tfplan-destroy
+
+# Redacted copy + facts table into out/<date>/ - what RUNLOG and docs cite.
+publish-evidence:
+	@test -n "$(RUN)" || (echo "RUN=evidence/<ts>/run-<stamp>.json required"; exit 1)
+	@cd $(ROOT)/harness && bun scripts/publish-evidence.ts $(abspath $(RUN)) $(abspath .) $(if $(PUBLISH_ONLY),--only $(PUBLISH_ONLY),)

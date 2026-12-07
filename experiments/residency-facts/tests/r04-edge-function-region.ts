@@ -13,33 +13,11 @@
  * Zurich). If the vantage ever runs FROM Zurich those two coincide and the
  * second assert is meaningless - the test says so instead of failing.
  */
-import { $ } from "bun";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
 import type { Ctx, TestModule, TestResult } from "../../../harness/src/types";
 import { mgmt } from "../../../harness/src/mgmt";
-import { getKeys, h, projectRegion } from "../lib";
+import { deployFunction, getKeys, h, projectRegion } from "../lib";
 
 const SLUG = "residency-echo";
-const FUNCTION_SRC = join(process.cwd(), "functions", SLUG, "index.ts");
-
-async function deploy(ctx: Ctx): Promise<{ ok: boolean; detail: string }> {
-  const which = await $`which supabase`.quiet().nothrow();
-  if (which.exitCode !== 0) {
-    return { ok: false, detail: "supabase CLI not on PATH - cannot deploy an Edge Function from a test" };
-  }
-  const workdir = join(tmpdir(), `pvlab-r04-${crypto.randomUUID()}`);
-  const destDir = join(workdir, "supabase", "functions", SLUG);
-  await $`mkdir -p ${destDir}`.quiet().nothrow();
-  await Bun.write(join(destDir, "index.ts"), await Bun.file(FUNCTION_SRC).text());
-  const p =
-    await $`supabase functions deploy ${SLUG} --project-ref ${ctx.ref} --use-api --no-verify-jwt --workdir ${workdir}`
-      .env({ ...process.env, SUPABASE_ACCESS_TOKEN: ctx.pat ?? "" })
-      .quiet()
-      .nothrow();
-  await $`rm -rf ${workdir}`.quiet().nothrow();
-  return { ok: p.exitCode === 0, detail: (p.stdout.toString() + p.stderr.toString()).trim().slice(0, 300) };
-}
 
 async function invokeRegion(ctx: Ctx, anon: string, pin?: string): Promise<{ status: number; region: string }> {
   const headers: Record<string, string> = { apikey: anon, Authorization: `Bearer ${anon}` };
@@ -73,7 +51,7 @@ const mod: TestModule = {
       : [];
     let deployNote = "reused - function already deployed";
     if (!slugs.includes(SLUG)) {
-      const d = await deploy(ctx);
+      const d = await deployFunction(ctx, SLUG);
       if (!d.ok) {
         return {
           id: "R04a",

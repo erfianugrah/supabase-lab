@@ -104,8 +104,123 @@ orchestrator. Evidence `out/2026-11-17/run-2026-11-17T07-42-55-352Z.json`.
 One run, one region; it reproduces all three 2026-08-20 rows, so the docs
 sentence is still contradicted as of this date.
 
+### 2026-12-07 - Seoul (ap-northeast-2) run
+
+Why: every row above came from a Zurich project; Seoul is a region where
+Edge placement, Realtime and the CDN may answer differently. Prior-art ledger
+(AGENTS.md key facts, RUNLOGs, docs): data-api-capacity DC08 already saw
+`x-region: ap-northeast-2` give `SB_REGION` ap-northeast-2 and ICN colos on
+responses (2026-10-23); edge-burst EB01 and replica-routing saw `x-sb-edge-region`
+and colo SIN; docs (`guides/functions/regional-invocation`) list ap-northeast-2
+as a pinnable region; `guides/realtime/architecture` says Realtime is a
+globally distributed cluster with a Singapore node named in its examples and
+lists no regions. Nothing measured Realtime placement, S3 headers or per-PoP
+caching.
+
+Setup: one Micro in ap-northeast-2 (Postgres 17.12.0.002) on the Pro org, `make
+apply REGION=ap-northeast-2 NAME=lab-residency-seoul ORG_ID=<pro-org-slug>`
+(Makefile overrides added this run), destroyed with `make destroy` and the same
+three. Vantage: the macOS orchestrator, `cdn-cgi/trace` colo=SIN loc=SG. No
+Singapore runner: secrets.tfvars has no AWS access-key fields and both AWS key
+pairs were rejected on 2026-10-10 and 2026-10-23. A Seoul-side vantage came from
+the new `functions/residency-vantage` Edge Function pinned with `x-region`: an
+HTTP client in the Seoul Edge region, not a Korean end user. Supabase CLI 3.5.0
+needs `--yes` for a hosted deploy from a non-terminal (R04 had failed on that
+before this run); deploys target only this run's probe project.
+
+Run ids (artifacts under `evidence/<ts>/`, gitignored; published copies in
+`out/2026-12-07/`): full suite 1 `run-2026-12-07T09-24-45-319Z` (R05, R06 failed
+in setup: psql took pooler shard aws-0, this project is on aws-1, aws-0 answers
+`(ENOTFOUND) tenant/user not found`; lib.ts now moves to the next shard on that
+answer); R05+R06 `run-2026-12-07T09-27-06-356Z`; full suite 2
+`run-2026-12-07T09-27-49-351Z` (all modules ran; R05c passed); R01 with
+`has_seoul` `run-2026-12-07T09-30-41-732Z`; seven further R05 runs and five R12
+runs below.
+
+**1. Edge routing (R03, R08; runs 1 and 2).** REST, Storage, Auth, Realtime ping
+and the direct storage host (`<ref>.storage.supabase.co`) all answered
+`server: cloudflare`, PoP SIN from this machine (n = 3 per surface), same as
+Zurich (R03: SIN). From the Seoul-pinned function every surface answered via PoP
+ICN (n = 3 each, both runs); that function's `cdn-cgi/trace` read colo ICN loc
+KR. So traffic starting in the Seoul region enters at ICN, traffic from
+Singapore at SIN; the project region does not move either. Not measured: a
+caller on a Korean ISP.
+
+**2. Edge Functions (R04, R08; runs 1 and 2).** Unpinned from Singapore:
+`x-sb-edge-region: ap-southeast-1` and runtime `SB_REGION`/`DENO_REGION`
+ap-southeast-1 (Zurich: ap-southeast-1). `x-region: ap-northeast-2`:
+`x-sb-edge-region` ap-northeast-2, `SB_REGION` and `DENO_REGION` ap-northeast-2,
+egress trace ICN/KR (Zurich pinned: eu-central-2). Both claims hold, with a
+second source (trace) beside the header.
+
+**3. Storage CDN (R05 x 8 Seoul runs; R11; R12).** R05a pass in every run
+(per-token keying). R05b: user2's first read of the object user1 had fetched was
+200/HIT in every run, as in Zurich. `Cache-Control` on the private object:
+`private, no-cache`. **R05c differed from Zurich**: Zurich failed 4 of 4 (denied
+user2 200/HIT after the policy was tightened); Seoul failed 3 of 7 (denied user3
+never differed: 400/DYNAMIC). R12 (5 runs, 25 reads of the denied user per
+run) shows the outcome is constant within a run and PoP and varies between runs
+at SIN: all 25 reads 200/HIT in run `09-33-24-019Z`; SIN 400/DYNAMIC x10 in
+`09-34-06-381Z`, `09-34-42-042Z`, `09-35-18-878Z`, `09-35-54-185Z`. At ICN (the
+Seoul-pinned function, token passed as a header) the denied user got 200/HIT on
+10 of 10 reads in all 5 runs, and a 4 s spacing did not change SIN's answer
+within a run. So a cached private object survives revocation at ICN every
+time measured and at SIN sometimes; what flips SIN between runs is unknown
+(not isolated). R11, public object with a fresh name: SIN MISS then HIT; first
+read from the ICN-pinned function MISS then HIT at ICN (separate per-PoP
+caches); the unpinned function (ran in ap-southeast-1, enters at SIN) HIT on
+its first read, sharing SIN's entry with this machine. A copy therefore sits
+at ICN once a reader in Korea fetches it and at SIN once anyone in Singapore
+does.
+
+**4. Headers naming where Storage and Auth are served from (R09; runs 1 and
+2).** No REST, Auth, Storage, Realtime or object response header names a
+region: 35 distinct header names across 7 responses; the only region value is
+`x-sb-edge-region` on function responses. Platform headers: `sb-gateway-version`,
+`sb-gateway-mode` (direct, on Storage and Realtime), `sb-envoy-config-version`,
+`sb-project-ref`, `sb-request-id`, `x-envoy-*`, `x-smart-cdn` on public objects.
+What does name the region: (a) the S3-compatible endpoint, SigV4 signed by hand
+(session-token form, legacy keys): HeadBucket returns `x-amz-bucket-region:
+ap-northeast-2`, GetBucketLocation returns `LocationConstraint
+ap-northeast-2`, and a credential scope of us-east-1 is accepted (200) with the
+same header, so the region is the project's, not the signer's; (b) DNS: the
+database host and both pooler hosts resolve into AWS ap-northeast-2 (ip-ranges.json;
+pooler CNAMEs end `elb.ap-northeast-2.amazonaws.com`); the public API host and
+the direct storage host resolve only to Cloudflare ranges, so for them DNS
+says nothing about the origin. This project's pooler is on aws-1.
+
+**5. Realtime (R10; runs 1 and 2 agree within 3 ms).** The websocket upgrade
+(101) goes through PoP SIN from this machine; no header names a region; the
+join reply is `{"status":"ok","response":{"postgres_changes":[]}}` with no
+system message. Broadcast ack (`ack: true`, public channel, median of 20) against
+the same vantage's edge-only reference (cdn-cgi/trace) and Auth health:
+this machine ack 13 ms / edge 8 / auth 138; function unpinned (ap-southeast-1)
+5 / 6 / 126; function pinned ap-northeast-2 **71 / 5 / 29**. Pinned to other
+regions the ack sat at the edge floor (4-8 ms) in ap-southeast-1, ap-south-1,
+eu-central-1 and us-east-1 but at 73-74 ms in ap-northeast-1 and ap-northeast-2.
+Calibration from those same functions (DynamoDB /ping round trips): from
+ap-northeast-2 to ap-southeast-1 67 ms, to ap-northeast-1 35, to ap-south-1 126;
+from ap-northeast-1 to ap-southeast-1 69. INFERENCE from latency, not an
+observed node address: callers in Seoul and Tokyo reach a Realtime node about
+Singapore's distance away, and callers in Singapore, Mumbai, Frankfurt and
+us-east-1 reach one next to them; for this Seoul project no Realtime node in
+Seoul was reached from either Seoul or Singapore. Hong Kong and Jakarta were not
+calibrated. A Realtime client from Korea therefore terminates its websocket
+outside Korea, on this evidence. The docs name Singapore as an example node and
+publish no region list.
+
+Not changed by region (as on Zurich): R01 (17 specific regions, `has_seoul`
+yes), R02 (smart group in `region` -> 400), R06 (lazy partitions: 5 created after
+one subscribe), R07 (no log-drain operation in the published API).
+
 ## Not measured, and why
 
+- Realtime node location beyond the latency inference above (no node address
+  or region header exists to read).
+- What makes the SIN denied read flip between runs (CDN node, timing, entry
+  state); only that ICN never flipped in 5 runs.
+- A Korean-ISP caller: ICN entry is shown for an Edge Function in the Seoul
+  region only.
 - The 3-day partition retention (needs a 4-day-old project).
 - Presence fan-out geography (needs multi-vantage websocket clients).
 - Log drain e2e delivery (dashboard-gated configuration; no API surface per R07).
