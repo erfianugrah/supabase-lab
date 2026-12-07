@@ -216,7 +216,9 @@ Teardown: `tofu destroy` 2026-10-23, the Management API answers 404 for the ref.
 
 ## What this does NOT answer
 
-- The Dashboard click's own recovery time (DA06, manual, not run).
+- The Dashboard click's own recovery time at DA02's standard (DA06, manual, not
+  run). The only click timing on record is hand-timed and n=1: http-tier-lockdown
+  run 2 (2026-08-07), see "2026-12-07 prior-art sweep" below.
 - A multi-minute window. Nothing measured here produced one: every enable,
   after holds up to 900 s and with 3002 tables, served within 3 s. If a caller
   sees minutes, the candidates left are outside this run's shape - a schema far
@@ -226,3 +228,84 @@ Teardown: `tofu destroy` 2026-10-23, the Management API answers 404 for the ref.
 
 Teardown: `make destroy` (project deleted 2026-09-24; the Management API
 answers 404 for the ref).
+
+## 2026-12-07 - prior-art sweep and Studio code read (no new run, no project created)
+
+Question: how long does the Dashboard Data API toggle take to go off and back on,
+end to end? The sweep found a prior click timing, so no lab run was started. This
+section records the ledger, a code read of the toggle at a newer commit, and one
+auth probe that closes the "can a PAT replay the Dashboard route" question.
+
+### Ledger
+
+| Store | Hits | What it settles |
+|---|---|---|
+| this lab, data-api-reenable DA02 / DA05 (2026-09-24) | RUNLOG above | Management API path, `PATCH /v1/projects/{ref}/postgrest`: off visible at 1191-2784 ms after the PATCH (3 cycles), on served at 887-2870 ms (holds of 30/300/900 s, n=1 each) and 1004-1347 ms for the plain arm of DA05 (n=3) |
+| this lab, http-tier-lockdown run 1 (2026-08-02) | RUNLOG lines 20-50 | origin of the "1-2 s" restore figure: `/v1` PATCH back to `public,graphql_public`; same run read the off effect as landing in 6-8 s, which DA02's 1.2-2.8 s does not match (different samplers; the gap is not explained) |
+| this lab, http-tier-lockdown run 2 (2026-08-07, eu-central-2 Micro) | RUNLOG lines 78-131 | the only Dashboard click timing: off already visible at the first sample ~2 s after the click, on repopulated within ~8 s. n=1 per direction, approximate ("~"), no sampler interval and no artifact recorded; the entry itself says earlier attempts that sampled from the watcher's start were artifacts |
+| this lab, DA06 | `tests/da06-dashboard-drill.ts` | manual drill (operator flips the toggle while the module samples); never run |
+| lexicanum `reference/supabase-data-surface-lockdown` | rows on the lossy round trip and the `public`-alone enable | no timing for the click or for either direction found by rg for click / 1-2 s / 8 s |
+| session history (memledger messages, ledger) | 0 new | only repeats of the RUNLOGs above |
+
+Inconsistency in the lab's own record: the facts block in AGENTS.md said the
+click-to-serve time is unmeasured, while the data-api-reenable header and
+http-tier-lockdown run 2 carry ~2 s / ~8 s. Both are true at different standards:
+a hand-timed single click exists, a DA02-style measurement (polled, repeated,
+artifact on disk) does not.
+
+### What the Dashboard toggle calls
+
+Read at supabase/supabase `9140cc71a49e5d90fd83ce740655bb5c661ec2ff` (master,
+committed 2026-12-04T23:22:09Z), files under `apps/studio`:
+
+- `components/interfaces/Settings/API/DataApiEnableSwitch.tsx` - disable calls
+  `doUpdate(false)`, which sends `db_schema: ""`. Enable first runs
+  `queryUnsafeEntitiesInApi` (`DataApiEnableSwitch.utils.ts`) against the target
+  schemas, `getDefaultSchemas(config.db_schema)`, which is `['public']` when the
+  API is off. That is a SQL read through `executeSql`, whose endpoint is
+  `POST /platform/pg-meta/{ref}/query` (`data/query-sources/query-source-registry.ts`).
+  If it finds unsafe entities (tables without RLS, foreign tables, materialized
+  views, views without SECURITY INVOKER) a confirm modal blocks the write until
+  the user clicks; otherwise `doUpdate(true)` runs at once.
+- `data/config/project-postgrest-config-update-mutation.ts` - the write is
+  `PATCH /platform/projects/{ref}/config/postgrest` with `db_schema`, `max_rows`,
+  `db_extra_search_path`, and `db_pool` only when it is truthy. Enable sends
+  `db_schema: "public"` for a project that was off. This is the platform API, not
+  the public `/v1` route; the body fields are the same ones `/v1/projects/{ref}/postgrest`
+  takes.
+- No other step in the toggle path: no schema create, no NOTIFY, no restart call.
+  After the PATCH returns, the mutation awaits `invalidateQueries` on the
+  postgrest config, lint and project config keys, and only then fires the
+  "Data API enabled" / "Data API disabled" toast. The UI's "enabled" state is
+  `!!config.db_schema.trim()` from `GET /platform/projects/{ref}/config/postgrest`
+  (`hooks/misc/useIsDataApiEnabled.ts`), so it follows the config write, not
+  PostgREST serving.
+- Commits touching these files since DA03 read the switch (2026-09-24) are
+  permissions, grant-wrapper, SQL-error and a type rename (2026-10-21 `fffb1e23c`,
+  2026-10-26 `254e24b17`, 2026-11-03 `df742bdb3`, 2026-11-09 `c0e92057a`); their
+  diffs were read for the switch and utils files (and the rename by title for
+  the mutation file) and none changes the payload.
+  What the platform does after the PATCH (restart of PostgREST) is server side
+  and was not read; DA02's log extract is the evidence for it.
+
+### Can a PAT replay the Dashboard route?
+
+No. Probe 2026-12-07, with a bogus project ref so nothing is touched, lab PAT:
+
+    GET https://api.supabase.com/platform/projects/<ref>/config/postgrest -> 401 {"message":"Unsupported access token"}
+    GET https://api.supabase.com/v1/projects/<ref>/postgrest              -> 404 {"message":"Not Found"}
+
+The `/platform` route rejects the token type before it looks at the project; `/v1`
+accepts it and reports the missing project. A replay of the Dashboard's own call
+needs a Dashboard session token, so the closest PAT-reachable path is the `/v1`
+PATCH that DA02 and DA05 already measured. A fresh `/v1` off/on series would
+re-measure DA02/DA05, not the Dashboard.
+
+### What is still open
+
+A Dashboard click series at DA02's standard: an operator flips the toggle off and
+on five or more times while the DA06 sampler runs. DA06 as written reports only
+the first enable per run, so it needs a per-cycle summary before a series is
+usable. The UI's confirm modal (and the pre-enable SQL read) add operator time on
+enable that no API-side measurement includes; time the click from the config
+write, as http-tier-lockdown run 2 recorded.

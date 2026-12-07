@@ -387,7 +387,11 @@ client can poll. See RUNLOG.md; artifacts in `out/2026-09-24/` and
 - The Dashboard toggle calls `/platform/projects/{ref}/config/postgrest` (not
   PAT-reachable) and on enable writes `public` alone; replayed through the API
   (DA03) the extra schema and `/graphql/v1` answered `406 PGRST106` about 71 s
-  later and stay that way. Its click-to-serve time is unmeasured (DA06 manual drill, not run).
+  later and stay that way. Its click-to-serve time has one hand-timed reading
+  (http-tier-lockdown run 2, 2026-08-07, n=1: off visible ~2 s after the click, on
+  within ~8 s) and no DA02-style measurement (DA06 manual drill, not run). A PAT
+  gets `401 "Unsupported access token"` on the `/platform` route (probe
+  2026-12-07), so a click series needs a Dashboard session.
 - Harness gotchas: `PATCH /postgrest` 400s on `db_pool: null` (a fresh project
   reads null back - omit it); `postgrest_logs` is a `source` value on the unified
   `logs` table (`where source = 'postgrest_logs'`, measured 2026-10-10 on a
