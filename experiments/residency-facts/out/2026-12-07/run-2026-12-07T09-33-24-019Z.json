@@ -1,0 +1,36 @@
+{
+  "startedAt": "2026-12-07T09:33:24.019Z",
+  "finishedAt": "2026-12-07T09:33:57.272Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "projectRegion": "ap-northeast-2",
+  "ref": "<ref>",
+  "experiment": "residency-facts",
+  "labCommit": "ad83bb74",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "R12a",
+      "title": "Denied reads of a cached private object, repeated, at two PoPs",
+      "status": "fail",
+      "detail": "denied user2 read 25 times after the policy was tightened: 25 answered 200. SIN back-to-back: 200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT; ICN back-to-back: 200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT (colo ICN); SIN 4 s apart: 200/HIT,200/HIT,200/HIT,200/HIT,200/HIT",
+      "measurements": {
+        "project_region": "ap-northeast-2",
+        "warm_sin_user1": "200/MISS,200/HIT",
+        "warm_sin_user2": "200/HIT",
+        "warm_icn_user1": "200/MISS,200/HIT (colo ICN, ran in ap-northeast-2)",
+        "warm_icn_user2": "200/HIT (colo ICN)",
+        "denied_user2_sin_back_to_back": "200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT",
+        "denied_user2_icn_back_to_back": "200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT,200/HIT (colo ICN)",
+        "denied_user2_sin_4s_apart": "200/HIT,200/HIT,200/HIT,200/HIT,200/HIT",
+        "allowed_user1_sin_after": "200/HIT"
+      },
+      "durationMs": 33253
+    }
+  ]
+}
