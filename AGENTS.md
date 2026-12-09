@@ -2665,6 +2665,20 @@ Edge Function on the project and registered with `POST
   first control choice
   for this comparison (`GET /functions`) was itself unaudited and proved
   nothing; the battery's own PUT/PATCH/POST/DELETE served as the control.
+- **Run 8, 2026-12-09 (A14-A16, Team org, n = 2 / 1 / 2 passes)**:
+  `SET pgaudit.log = 'none'` by `postgres` leaves no AUDIT line (a control
+  SET in the same request was logged at 32 s; the SET-none and a DELETE after
+  it were absent across 186 s, twice). A non-privileged role is refused
+  (`42501 permission denied to set parameter`), and that ERROR row carries the
+  statement in `parsed.query`, not in `event_message` - search both. A REVOKE
+  on `net.*` from PUBLIC as `postgres` answers 201 and removes nothing (PUBLIC
+  execute stays, grantor `supabase_admin`); a plain role still called out.
+  The org audit log records database password resets, network-restriction
+  applies, auth-config PATCHes and v2 log-drain create/update/delete with
+  actor (token type, token hash, IP, user id, email) and route template;
+  `metadata` holds query parameters only, so no before/after values (nonces
+  set as values appeared nowhere). The v2 log-drain POST now works on the
+  Team org (it was 403 on 2026-10-10, OB04c).
 - The Dashboard UI labels the switch in the POSITIVE form ("Write audit logs to
   the database"), where the vendor docs describe the negative ("Disable
   writing auth audit logs to project database"). Anyone following the doc text

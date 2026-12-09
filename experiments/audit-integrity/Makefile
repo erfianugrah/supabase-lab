@@ -47,7 +47,7 @@ apply:
 # .pi/probe-audit-integrity.sh, which is gitignored - an org slug is an account
 # identifier and the identifiers test scans tracked source for exactly that.
 probe: export SUPABASE_ACCESS_TOKEN := $(TOK)
-probe: export PVLAB_DB_PASSWORD := $(PW)
+probe: export DB_PASSWORD := $(PW)
 probe:
 	@test -n "$(REF)" || (echo "no project_ref output - run 'make apply' first"; exit 1)
 	@test -n "$$SUPABASE_ACCESS_TOKEN" || (echo "no PAT - export SUPABASE_ACCESS_TOKEN or run 'make secrets-decrypt' at the root"; exit 1)

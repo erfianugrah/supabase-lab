@@ -348,6 +348,99 @@ Team-plan organization and it is recorded here rather than in an artifact.
   conclusion above rests on the battery's own mutations as the control instead:
   same PAT, same project, same minutes, recorded, while the SQL was not.
 
+## Run 8 - 2026-12-09 - Team-plan project, A14-A16
+
+Three platform questions this experiment had not measured:
+
+- A14: is `SET pgaudit.log = 'none'` run in-session by a privileged role
+  recorded anywhere, and what does a non-privileged role's attempt leave?
+  Today's answer is a source read: pgaudit's ProcessUtility hook runs the
+  statement first and checks `auditLogBitmap != 0` afterwards (pgaudit.c,
+  REL_17_STABLE, read 2026-12-09).
+- A15: can `postgres` REVOKE outbound HTTP (`net.*`) from a plain role?
+- A16: does the organization audit log record a database password reset,
+  network-restriction changes, an auth-config value change and log drain
+  create/update/delete, and does an entry carry the new value?
+
+Prior-art ledger (searched 2026-12-09):
+
+- supabase-lab AGENTS.md and RUNLOGs: A04 (pgaudit session/object mode, no
+  SET-none arm), A07b (0 of 115 `/v1` paths touch the audit log), A13 and the
+  hand read above (config PATCH audited with actor, no payload; SQL absent),
+  governed-starter-kit RUNLOG 2026-10-07 (one REVOKE on `net` as `postgres`,
+  no-op with a warning), security-lockdown S08/S23 (pg_net egress open, not
+  gated by network restrictions), observability-surface OB04c (v2 log-drain
+  POST 403 on 2026-10-10; platform-facts F08a GET 200 on 2026-11-12). Nothing
+  on SET-none, password reset, network restrictions or drains in the org
+  audit log.
+- lexicanum: supabase-audit-trail-integrity (A-series as published),
+  supabase-data-surface-lockdown (the pg_net REVOKE no-op, one attempt).
+- Vendor docs: Platform Audit Logs guide lists actor, action name, "metadata
+  such as route and response status" and target; no before/after values.
+  pg_net guide: `net` grants USAGE to PUBLIC; `pg_net.ttl` needs a grant via
+  Support.
+- Session history and the board: no earlier run of these arms.
+
+Measured (one fresh Micro on the Team-plan org, ap-southeast-1, Postgres
+17 image; artifacts `evidence/20261209-134531-pro`, `-135123-pro`,
+`-135354-pro`, gitignored):
+
+- **A14a, two runs, same result**: with `alter role postgres set pgaudit.log
+  to 'all'` and a fresh session reporting `pgaudit.log=all`, one Management
+  API request ran a control `SET application_name = '<nonce>'`, then
+  `SET pgaudit.log = 'none' /* <nonce> */`, then a DELETE carrying a third
+  nonce. The control appeared as `AUDIT: SESSION,1,1,MISC,SET,...` 32 s later
+  in both runs; the SET-none and the DELETE after it were absent across the
+  186 s search window in both runs, and the session read back
+  `pgaudit.log=none`. pgaudit 17.1. So a privileged role switches pgaudit off
+  for its session without pgaudit logging the switch, as the source read
+  predicts, and default `log_statement=ddl` does not log a SET either.
+- **A14b, two runs**: as a fresh NOLOGIN role (`SET ROLE`), the same SET is
+  refused: `42501 permission denied to set parameter "pgaudit.log"`. The
+  refusal IS in postgres_logs as an ERROR row whose `parsed.query` carries the
+  statement and the platform's `-- source:` / `-- user: scoped_pat:<id>` tag.
+  The first pass scored it "absent" because the marker search covered only
+  `event_message` (the error text); a direct query found the row, and the
+  module now also searches `parsed.query` (second pass: found).
+- **A15, one run (second measurement of the 2026-10-07 attempt)**: pg_net
+  0.20.4; `net.http_get` and schema `net` are owned by `supabase_admin`; the
+  schema grants USAGE to PUBLIC, anon, authenticated, service_role; the
+  function ACL is NULL (default PUBLIC execute). A fresh NOLOGIN role could
+  call `net.http_get` (response 200 from example.com). As `postgres`, `REVOKE
+  EXECUTE ON ALL FUNCTIONS IN SCHEMA net FROM PUBLIC` and `REVOKE USAGE ON
+  SCHEMA net FROM PUBLIC` both answered HTTP 201, yet the function ACL became
+  the explicit `{=X/supabase_admin,supabase_admin=X/supabase_admin}` (PUBLIC
+  execute kept, grantor supabase_admin), the schema ACL did not change, and
+  the plain role still got a 200 afterwards. A REVOKE by a non-grantor
+  removes nothing; dropping the extension is the off switch.
+- **A16a-d**: the module first skipped the password arm because the Makefile
+  exported `PVLAB_DB_PASSWORD` while the harness reads `DB_PASSWORD` (fixed:
+  the probe target now exports `DB_PASSWORD`; nothing else read the old
+  name). Second pass, 05:51:25-05:53:31 UTC: two `PATCH database/password`
+  (temporary value, then back), two network-restriction applies (adding a
+  TEST-NET-2 /32, then back), two `site_url` PATCHes (nonce URL, then back),
+  and a v2 webhook log drain create (201), update (200) and delete (204) - 9
+  of 9 2xx, no drain left. The v2 log-drain POST that answered 403 on
+  2026-10-10 (OB04c) now creates a drain on the Team-plan org.
+- **A16e** (operator read, 2026-12-09): a JSON export of the Dashboard's org audit
+  log page (42 rows, 21 unique `request_id`s; the
+  page rendered each row twice), 05:45:08-05:53:55 UTC. Every A16 action in
+  BOTH passes has an entry: `PATCH Updates the database password` (2, second
+  pass only), `POST Updates project's network restrictions` (4), `PATCH
+  Updates a project's auth config` (4), `POST Create a log drain for a
+  project`, `PUT Update a project log drain`, `DELETE Delete a project log
+  drain` (2 each, v2 routes). Each entry carries `action.{name, method,
+  route, status, metadata}` and `actor.{token_type, token_hash, ip, user_id,
+  email, oauth_app_*, app_*}`; `route` is the template
+  (`/v2/projects/:ref/analytics/log-drains/:id`), and `metadata` held only
+  query parameters (`{"reveal":"true"}` on the api-keys GET, `{}` on every
+  write). None of the nonces set as values (the /32, the `site_url`, the
+  drain URL and description, the temporary password) appears anywhere in the
+  export: entries record that a setting changed and who changed it, not the
+  before or after value. The ~12 `POST database/query` calls A14 and A15 made
+  in the same window produced no entry, the A13 finding again. Project destroyed
+  2026-12-09 after the read (`make down`, 1 destroyed).
+
 ## Still to measure
 
 - An actual restore-and-diff to recover deleted audit rows (A10 flags it; costs
