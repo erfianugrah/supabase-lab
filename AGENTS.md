@@ -6901,3 +6901,28 @@ Four parallel runs, each its own throwaway project, all deleted in teardown. RUN
 Moved from the dotfiles `self-correcting-loop` skill (2026-12-03, dotfiles#780): the skill keeps the generic rule, the evidence lives here.
 
 Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pair up) one-shotted probe-green in iteration 1; M01, M02, L01 (4+ result rows, two systems, ~400 lines) thrashed (mid-write regressions, malformed peg-gemma4 output, markdown bold leaked into a filename, confessional comments, a fabricated "project host unreachable" excuse). Two of six drafts smuggled secrets into serialized results (rotated tokens in raw 200 bodies); the frontier judge caught both. Check a new module's id against `pvlab --list` before writing the manifest (P01 and I04 hit id collisions, so the expect-fail `registered` sensor passed at baseline and refused the run); two sessions found pre-existing typecheck breakage in sibling experiments that blocked baseline. bg_task tmux sessions do not inherit the caller's env (wrap in `bash -lc`).
+
+## experiments/org-transfer - key facts (validated 2026-12-10, one run per arm; Team and Pro lab orgs, v2 `POST /v2/projects/{ref}/transfers`; OT03 on a Vercel Hobby team with a Free Marketplace org; details RUNLOG.md)
+
+- A paid-to-paid transfer of a Small project carrying pitr_7, a same-region
+  replica, two git-less preview branches and 4000 provisioned IOPS (OT01 run
+  3): HTTP 200 in about 2.5 s each way, no failed sample on primary REST,
+  primary pooler writes, replica pooler reads or branch auth health, and no
+  restart; only the org changed in a fingerprint of keys, pooler entries,
+  add-ons, disk, replica and branch identities.
+- `GET /v1/projects/{branch-ref}` answers 404 for a preview branch; read
+  branches on `/v1/branches/{ref}` (no org field) and the parent's list.
+- A GitHub connection makes the v2 preview invalid
+  (`ERR_ACTIVE_GITHUB_CONNECTION_ON_SOURCE_PROJECT`); disabling the
+  integration keeps the PR's preview branch, it moves with the project, and
+  after reconnecting in the target org the next push runs on that branch
+  (OT02). A Developer cannot add a GitHub connection.
+- Out of a Vercel-managed org (OT03): the transfer removed the project's
+  Vercel OIDC trust (Custom OIDC third-party auth entry) and left the Vercel
+  project's env vars untouched; deleting the Vercel resource, which removing
+  the Marketplace integration requires, wiped every Supabase env var from
+  the Vercel project in every environment; Link Existing did not reach the
+  target org while the Marketplace integration was installed and, after its
+  removal, synced Production only, with secrets as Vercel `Secret` vars.
+  The docs' order (transfer, reconnect, then uninstall) did not work as
+  written.
