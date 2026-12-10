@@ -6928,3 +6928,19 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   two attempts landed on the Vercel-managed org, and in the second the
   Supabase org picker was most likely left on its default (asked of control
   plane instead of re-run).
+- Lab credentials and Vercel setup (2026-12-10, OT03): the lab PAT
+  (`SUPABASE_MGMT_PAT`) lists only the four ErfiCorp orgs and answered 403
+  ("does not have the necessary privileges") on a Vercel-managed org and on
+  an org the same person created in the dashboard, while that person's
+  dashboard session saw all of them; most likely the PAT is scoped to the
+  four orgs (not checked). Projects in any other org are read in the
+  dashboard or with a separate token. Vercel CLI 65.11:
+  `vercel integration accept-terms supabase` refuses a non-interactive shell
+  (run it in a real terminal); `vercel integration remove` refuses until
+  `vercel integration resource delete <name> --disconnect-all` ran;
+  `vercel project delete <name> --confirm-name <name>` (agents cannot use
+  `--yes`); `vercel api '<path>'` calls the REST API with the CLI login. The
+  "Install Vercel integration" button on a Supabase org opens the
+  Marketplace listing, whose dialog defaults to "Create New Supabase
+  Account"; a reconnect needs "Link Existing Supabase Account", then the
+  right org in Supabase's org picker (it defaulted to another org).
