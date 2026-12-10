@@ -6921,8 +6921,10 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   Vercel OIDC trust (Custom OIDC third-party auth entry) and left the Vercel
   project's env vars untouched; deleting the Vercel resource, which removing
   the Marketplace integration requires, wiped every Supabase env var from
-  the Vercel project in every environment; Link Existing did not reach the
-  target org while the Marketplace integration was installed and, after its
-  removal, synced Production only, with secrets as Vercel `Secret` vars.
-  The docs' order (transfer, reconnect, then uninstall) did not work as
-  written.
+  the Vercel project in every environment; after that removal, Link
+  Existing connected the target org and synced Production only, with secrets
+  as Vercel `Secret` vars. Whether Link Existing can reach the target org
+  while the Marketplace integration is still installed is NOT established:
+  two attempts landed on the Vercel-managed org, and in the second the
+  Supabase org picker was most likely left on its default (asked of control
+  plane instead of re-run).

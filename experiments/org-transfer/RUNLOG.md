@@ -138,9 +138,16 @@ Findings (one run, Free source, Free target):
   does) removed every Supabase env var from the connected Vercel project in
   every environment within 10 s, although the project had already left the
   Vercel-managed org; the transferred project itself was not touched.
-- While the Marketplace integration was installed, Link Existing did not
-  connect the target org (two attempts). After removing it, Link Existing
-  connected and synced Production only.
+- After removing the Marketplace integration, Link Existing connected the
+  target org and synced Production only.
+- Not established: whether Link Existing reaches the target org while the
+  Marketplace integration is still installed. Both attempts landed on the
+  Vercel-managed org; in the first the dialog's default ("Create New
+  Supabase Account") was most likely taken, and in the second the Supabase
+  org picker defaulted to the Vercel-managed org and the operator did not
+  record switching it. Correction 2026-12-10 08:00 UTC: an earlier version
+  of this file stated it as a finding. Asked of control plane instead of
+  re-run.
 
 Docs read 2026-12-10 (docs.erfi.io mirror, supabase
 `guides/platform/project-transfer/vercel-marketplace.md`): step 1 says the
@@ -148,7 +155,7 @@ transfer "removes the linked storage resource from your Vercel project, and
 the project stops accepting tokens that Vercel issued for your team"; step 2
 says reconnect to restore environment variables; step 3 says uninstall after
 every project moved. Measured differently here: the env vars stayed until the
-uninstall, and the reconnect worked only after it.
+uninstall; the reconnect was only seen working after the uninstall (see "Not established" above).
 
 Also observed, not explained: the Management API PAT used for the lab got
 403 on the Vercel-managed org and on the project after it moved to the
