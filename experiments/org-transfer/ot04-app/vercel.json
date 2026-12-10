@@ -1,0 +1,5 @@
+{
+  "buildCommand": "node scripts/build-env.js",
+  "outputDirectory": "public",
+  "functions": { "api/check.js": { "regions": ["pdx1"] } }
+}

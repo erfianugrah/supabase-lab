@@ -1,0 +1,13 @@
+Vercel CLI 65.11.0
+> Environment Variables found for demo-app in demo-team [212ms]
+
+ name                                    value           environments                        created
+ SUPABASE_URL                            Encrypted       Production, Preview, Development    6m ago
+ SUPABASE_ANON_KEY                       Encrypted       Production, Preview, Development    6m ago
+ SUPABASE_SERVICE_ROLE_KEY               Sensitive       Production                          6m ago
+ NEXT_PUBLIC_SUPABASE_URL                Encrypted       Production, Preview, Development    6m ago
+ POSTGRES_URL                            Sensitive       Production, Preview                 2h ago
+ POSTGRES_HOST                           Encrypted       Development                         2h ago
+ DATABASE_FLAG                           Encrypted       All Environments                    1d ago
+ FEATURE_BANNER                          Encrypted       Production, Preview                 3d ago
+ ANALYTICS_ID                            Encrypted       Production                          3d ago

@@ -1,0 +1,4 @@
+public/
+.vercel/
+.env*
+.vercel
