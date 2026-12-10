@@ -18,6 +18,44 @@ each branch's status, Postgres version and digests of its db host and JWT
 secret instead, plus whether the parent's current org lists the branch ref.
 Teardown: both branches DELETE 200, replica remove 204, project 200.
 
+## OT01 run 2 - 06:59 UTC - Team-first, both moves measured, two probe defects
+
+`evidence/20261210-065907/`. Created in the Team org, moved Team -> Pro ->
+Team. Transfers HTTP 200 in 2438 ms and 1872 ms; org read back 2530 ms and
+1930 ms after the call. Primary REST 0/608 and 0/606 failed, pooler writes
+0/305 and 0/304, replica reads 0/305 and 0/304. Fingerprint: only `org`
+changed. Two defects, not transfer effects: (1) the branch probe hit
+`/rest/v1/` with the anon key and got 401 on every sample, before the
+transfer too; (2) IOPS 3600 was refused on the default disk: `400 Invalid
+IOPS value for gp3 volume 3600. Minimum is 3000. Max is 500 IOPS per GB or
+80,000`. Fixed: branch probe on `/auth/v1/health`; disk grown to 10 GB with
+IOPS 4000 in one call.
+
+## OT01 run 3 - 07:20 UTC - 13/13 pass
+
+`evidence/20261210-072044/`. Team-first. Replica first session connection
+271 s after setup; branches healthy at 11 s; disk POST 201, IOPS read back
+4000. Preview Team -> Pro valid, warning
+`WARN_TARGET_ORGANIZATION_NOT_ON_USAGE_BILLING`; Pro -> Team valid, no
+warnings.
+
+| move | transfer call | org read back | primary REST | pooler write (primary) | pooler read (replica) | branch auth health |
+|---|---|---|---|---|---|---|
+| Team -> Pro | HTTP 200, 2569 ms | 2638 ms | 0/608 failed | 0/305 | 0/305 | 0/305 |
+| Pro -> Team | HTTP 200, 2415 ms | 2496 ms | 0/608 failed | 0/305 | 0/305 | 0/305 |
+
+Probes ran from 30 s before each call to 120 s after. Fingerprint before vs
+after each move: only `org` changed. Unchanged: status, region, Postgres
+version, add-ons (pitr_7, compute), disk (gp3, 10 GB, 4000 IOPS), digests of
+the four API keys and of every pooler entry (primary and replica), primary
+and replica `pg_postmaster_start_time()` (no restart), streaming replica
+count, branch list, each branch's status, Postgres version, db host and JWT
+secret digests. Branch refs are not listed by
+`GET /v1/organizations/{slug}/projects` before or after.
+
+Not covered: Enterprise as target, a cross-region replica, a 4XL-sized
+database, compute above Small, a Free target.
+
 ## OT02 - GitHub arm, 06:58-07:03 UTC
 
 Operator stages, one Micro project created in the Team org, one private
@@ -62,3 +100,59 @@ branches.
 Artifacts: `evidence/20261210-065841/`, `20261210-065849/`,
 `20261210-070040/`, `20261210-070204/` plus the dashboard-stage snapshots
 (not published yet).
+
+## OT03 - Vercel Marketplace arm, 07:05-07:33 UTC (operator, dashboard + vercel CLI 65.11.0)
+
+Throwaway Vercel Hobby team, one empty Vercel project. Supabase Marketplace
+terms accepted interactively (`vercel integration accept-terms supabase`
+refuses a non-interactive shell), then `vercel integration add supabase
+--billing-plan free --meta region=sin1`: a Vercel-managed org (slug
+`vercel_icfg_...`, Free) with one Nano project, connected to the Vercel
+project in all environments. Free source plan, chosen for cost; the
+paid-to-paid leg with a Vercel-managed source is not mirrored. Env vars were
+read with `vercel env pull` per environment and compared as sha256 digests,
+never printed.
+
+Steps and readings (UTC):
+
+| step | Vercel project env vars (Supabase/Postgres) | other readings |
+|---|---|---|
+| Marketplace resource created | 18 in each of Production, Preview, Development | project Third-Party Auth: one Custom OIDC entry, enabled, no issuer URL shown (the Vercel OIDC trust) |
+| dashboard transfer to a new Supabase-managed Free org, confirmed about 07:21 | 07:22:07: 18 in each environment, all 18 digests unchanged | preview dialog warning only: "Transferring a Vercel-managed project will remove the linked Vercel storage from your Vercel project. To reconnect the project after the transfer, install the Supabase integration on Vercel"; Vercel resource status `Uninstalled`, still listed; Third-Party Auth empty after |
+| "Install Vercel integration" from the target org, twice, Marketplace still installed | unchanged | Vercel's dialog offers "Create New Supabase Account" (default) or "Link Existing Supabase Account". Link Existing ended on Supabase's org picker defaulting to the Vercel-managed org; both attempts attached to the Vercel-managed org ("No Supabase projects found") and the target org kept showing "Install Vercel integration"; Vercel listed only the Marketplace installation |
+| `vercel integration resource delete <resource> --disconnect-all` 07:28:15 | 07:28:23: 0 in every environment | the transferred project still answered `/auth/v1/health` 200 |
+| `vercel integration remove supabase` | 0 | no Marketplace installation left |
+| Link Existing, target org picked, project connected, about 07:30 | 18 in Production only; 0 in Preview and Development | connect screen showed no environment choice ("13 environment variables will be synced"); 7 written as Vercel `Secret` type (database password and the three Postgres URLs, JWT secret, service role key, secret key) which `vercel env pull` cannot read; the pre-transfer service_role JWT and secret key still answered REST 200 and the pre-transfer direct Postgres URL still connected (no credential rotation) |
+
+A watcher counting Production's Supabase/Postgres vars with `vercel env ls`
+every ~12 s read 18 from 07:21:55 to 07:28:08 (over six minutes after the
+transfer), 0 from 07:28:21 (resource delete), 18 from 07:29:57 (reconnect)
+and 0 from 07:33:19 (Vercel project deleted in teardown). Its storage
+column grepped the wrong text and is discarded.
+
+Findings (one run, Free source, Free target):
+- The transfer did not touch the Vercel project's env vars: same names, same
+  values, all environments. The Vercel OIDC trust (Custom OIDC third-party
+  auth) was removed from the project.
+- Deleting the Vercel resource (what uninstalling the Marketplace integration
+  does) removed every Supabase env var from the connected Vercel project in
+  every environment within 10 s, although the project had already left the
+  Vercel-managed org; the transferred project itself was not touched.
+- While the Marketplace integration was installed, Link Existing did not
+  connect the target org (two attempts). After removing it, Link Existing
+  connected and synced Production only.
+
+Docs read 2026-12-10 (docs.erfi.io mirror, supabase
+`guides/platform/project-transfer/vercel-marketplace.md`): step 1 says the
+transfer "removes the linked storage resource from your Vercel project, and
+the project stops accepting tokens that Vercel issued for your team"; step 2
+says reconnect to restore environment variables; step 3 says uninstall after
+every project moved. Measured differently here: the env vars stayed until the
+uninstall, and the reconnect worked only after it.
+
+Also observed, not explained: the Management API PAT used for the lab got
+403 on the Vercel-managed org and on the project after it moved to the
+operator-created org, while the same person's dashboard session saw all
+orgs; most likely the PAT is scoped to the four lab orgs (not checked).
+Teardown: Vercel project deleted (CLI); Supabase project, target org and the
+External integration removed by the operator in the dashboards.

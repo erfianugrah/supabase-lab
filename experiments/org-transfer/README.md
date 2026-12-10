@@ -36,10 +36,17 @@ claim does not. OT01 uses the v2 route.
   and a push. `make gh-setup`, then `OT02_STAGE=<label> make gh-state`,
   `make gh-pr`, `make gh-transfer`, `make gh-push`. Results: RUNLOG.md.
 
+- OT03 (operator, no module): a Vercel Marketplace project transferred out to
+  a Supabase-managed org, the Marketplace integration removed, and the
+  project reconnected with Link Existing; Vercel env vars read with the
+  `vercel` CLI at each step. Needs a Vercel account and an interactive
+  terminal for `vercel integration accept-terms`. Results: RUNLOG.md.
+
 Not covered yet:
-- A Vercel Marketplace source org, and the External Vercel integration's
-  env-var sync across a transfer. Needs a Vercel account.
 - Billing split between the two orgs.
+- Enterprise as the target; a paid Vercel-managed source.
+- Whether running Vercel deployments keep their env values after the
+  Marketplace uninstall removes them from the project.
 
 ## Run
 

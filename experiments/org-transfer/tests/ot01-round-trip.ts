@@ -240,7 +240,7 @@ async function move(ctx: Ctx, pair: Pair, branches: Branch[], target: string, id
   runs.push(loop(500, pgProbe(pair.primary, pair.dbPass, "insert into public.ot_tick(src) values ('probe')"), stop, samples.pooler_primary_write));
   if (pair.replica) runs.push(loop(500, pgProbe(pair.replica, pair.dbPass, "select max(id) from public.ot_tick"), stop, samples.pooler_replica_read));
   const b0 = branches.find((b) => b.keys);
-  if (b0?.keys) runs.push(loop(500, () => rest(`https://${b0.ref}.supabase.co/rest/v1/`, b0.keys!.anon), stop, samples.rest_branch));
+  if (b0?.keys) runs.push(loop(500, () => rest(`https://${b0.ref}.supabase.co/auth/v1/health`, b0.keys!.anon), stop, samples.rest_branch));
   await sleep(BASELINE_MS);
 
   // transfer
@@ -392,17 +392,17 @@ const mod: TestModule = {
       // ---- e: provisioned IOPS above the gp3 baseline (3000)
       const disk = await mgmt(ctx, "GET", `/projects/${pair.ref}/config/disk`);
       const attrs = ((disk.json ?? {}) as { attributes?: Record<string, unknown> }).attributes ?? {};
-      const raise = await mgmt(ctx, "POST", `/projects/${pair.ref}/config/disk`, { attributes: { ...attrs, iops: 3600 } });
+      const raise = await mgmt(ctx, "POST", `/projects/${pair.ref}/config/disk`, { attributes: { ...attrs, size_gb: 10, iops: 4000 } });
       let iopsNow: unknown = attrs.iops;
-      for (let i = 0; i < 40 && iopsNow !== 3600; i++) {
+      for (let i = 0; i < 40 && iopsNow !== 4000; i++) {
         await sleep(15_000);
         const g = await mgmt(ctx, "GET", `/projects/${pair.ref}/config/disk`);
         iopsNow = (((g.json ?? {}) as { attributes?: Record<string, unknown> }).attributes ?? {}).iops;
       }
       push({
         id: "OT01e",
-        title: "OT01e: disk IOPS raised to 3600 before the moves",
-        status: iopsNow === 3600 ? "pass" : "info",
+        title: "OT01e: disk IOPS raised to 4000 (disk grown to 10 GB; gp3 allows 500 IOPS per GB, run 2 refused 3600 on the default disk) before the moves",
+        status: iopsNow === 4000 ? "pass" : "info",
         detail: `POST HTTP ${raise.status}; iops read back ${iopsNow} (was ${attrs.iops}); ${raise.status >= 300 ? redact(raise.text.slice(0, 200)) : ""}`,
       });
 
