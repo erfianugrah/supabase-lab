@@ -28,7 +28,8 @@ egress. Self-provisioning, no OpenTofu state. Results: RUNLOG.md.
 - `headers`: the `request.headers` PostgREST hands to SQL (`vnp_hdrs()`).
 - `rest warm` / `rest cold`: 200 sequential `GET /rest/v1/vnp_probe` on one
   keep-alive connection, and 200 on a new TCP+TLS connection each, with DNS,
-  TCP, TLS and time to first byte separated by socket events.
+  TCP, TLS and time to first byte separated by socket events. `rest close`
+  (also in run-all.sh) is cold without the `connection: keep-alive` request header.
 - `pool 6543` / `pool 5432`, `fresh` / `warm`: shared pooler, transaction and
   session mode; fresh = a new connection per iteration (connect = TCP, TLS and
   SCRAM until ready; then `select 1`, then a table read); warm = one
@@ -51,9 +52,10 @@ published lists.
 
 `make project` (Micro, `us-west-2`, Team org), `make seed`, a Vercel Hobby
 project with seven sensitive production env vars (set from stdin), `make
-deploy`, `make run RUN=<label>`, `make summarize`, `make teardown`. The database
-password and the function's guard token live in 0600 files outside the repo
-(`VNP_DIR`); the guard token is a `x-vnp-token` header the function requires.
+deploy`, `make run BASE=<alias> RUN=<label>`, `make summarize`, `make teardown`. The
+database password and the function's guard token live in files outside the repo,
+`$VNP_DIR/db_pass` and `$VNP_DIR/vnp_token`, kept at mode 0600 by the operator (the
+Makefile only reads them); the guard token is a `x-vnp-token` header the function requires.
 
 ## Not covered
 

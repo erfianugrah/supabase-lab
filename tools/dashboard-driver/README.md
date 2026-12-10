@@ -20,9 +20,10 @@ $S click vercel.com --testid save --nth 1       # also --placeholder P, --button
 ```
 
 Rules the code enforces: the URL substring must match exactly one tab (no silent fallback to tab 0);
-selector strategies are exclusive (testid, role + name, text); URLs are printed without query strings;
-`--capture-writes` lists non-GET responses to supabase/vercel hosts (status only; `--capture-body`
-adds a redacted body).
+selector strategies are exclusive (testid, role + name, text, placeholder, button-containing); URLs
+are printed without query strings; `--capture-writes` lists non-GET responses whose URL contains
+`supabase` or `vercel` (method, URL and status; `--capture-body` adds the first 600 characters of the
+body, redacted).
 
 ## vault-fill (owner override)
 
