@@ -1,0 +1,9 @@
+{
+  "name": "vercel-env",
+  "private": true,
+  "type": "module",
+  "description": "Vercel env var counts, digest snapshots, watcher and teardown read-back for dashboard-driven lab arms",
+  "scripts": {
+    "test": "node --test"
+  }
+}

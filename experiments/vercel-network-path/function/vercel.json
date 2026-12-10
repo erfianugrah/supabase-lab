@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/pdx.js": { "regions": ["pdx1"], "maxDuration": 300 },
+    "api/iad.js": { "regions": ["iad1"], "maxDuration": 300 }
+  }
+}

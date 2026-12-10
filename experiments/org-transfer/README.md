@@ -42,11 +42,28 @@ claim does not. OT01 uses the v2 route.
   `vercel` CLI at each step. Needs a Vercel account and an interactive
   terminal for `vercel integration accept-terms`. Results: RUNLOG.md.
 
+- OT04 (operator plus agent, no module): the same move with Link Existing
+  tried while the Marketplace installation is still installed, the dashboard
+  uninstall watched every ~8 to 10 s, and deploy, rollback and promote in the
+  env-var gap on a small app (`ot04-app/`). Free Vercel-managed source, Vercel
+  Hobby team, Team target, one run. Plan: OT04-plan.md. Results:
+  RUNLOG-OT04.md (Findings at the top).
+
 Not covered yet:
 - Billing split between the two orgs.
-- Enterprise as the target; a paid Vercel-managed source.
-- Whether running Vercel deployments keep their env values after the
-  Marketplace uninstall removes them from the project.
+- Enterprise as the target (OT04 used Team).
+- A paid Vercel-managed source, and downgrading the source org after its
+  projects moved (OT04 R6, not run: the source was Free).
+- A Vercel Pro or Enterprise team (OT03 and OT04 used Hobby); GitHub-built
+  deployments (OT04 deployed with the CLI); more than one project.
+- The cause of the Resync 500 while the Marketplace vars exist (OT04: the
+  error body was not read).
+
+Settled since the first sweep: running Vercel deployments keep the env values
+they were built with after the Marketplace uninstall removes them from the
+project (OT04 R5, Free source); Link Existing reaches the target org with the
+Marketplace integration still installed when the target is picked in the org
+picker (OT04 R2, Free source, Team target).
 
 ## Run
 

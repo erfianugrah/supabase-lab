@@ -1,0 +1,12 @@
+{
+  "name": "dashboard-driver",
+  "private": true,
+  "type": "module",
+  "description": "CLI that attaches to a logged-in Chrome over CDP to drive vendor dashboards (Vercel, Supabase) for lab arms with no API path",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

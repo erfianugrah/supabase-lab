@@ -265,6 +265,30 @@ in Pro for a Team-to-Enterprise move). Where the lab lacks the plan
   purpose: it is how an experiment resumes from where it stopped. Do not
   delete it as cleanup, and do not commit it.
 
+## Dashboard-driven arms (Vercel, Supabase dashboard)
+
+Use `tools/dashboard-driver` only when no API, CLI or import path covers the step (a Marketplace
+terms page, an org picker, a "Delete ..." dialog); `tools/vercel-env` measures env vars and checks
+teardown, `experiments/org-transfer/ot04-app` is the probe app. The owner logs in once in the
+driven Chrome (driving-browsers skill); `vault-fill --owner-approved` is only for a session where
+the owner asked for it.
+
+- Phases for the 30-minute subagent cap: each phase writes `state.json` (run id, phase, resources
+  created with ids, last read-back, what blocked) into the local evidence dir before it ends; the
+  next phase reads it first and re-reads live state instead of trusting it. Teardown is its own
+  phase that ends with read-backs: `tools/vercel-env/teardown-check.sh --prefix <arm> --ref <ref>`.
+- Evidence (screenshots, digest snapshots, watcher logs, `state.json`) stays local-only under
+  `~/.local/state/agent-work/<arm>-browser/` with a `.local-only` marker; only generalised results
+  go into the RUNLOG (no org slugs, installation ids, project refs, account names).
+- Read a screenshot after every mutating click (`driver.mjs shot`, then view it); a text match is
+  not the evidence. Check the org picker default before confirming an attach, run the driver at a
+  viewport of at least 1280 px wide (at 844 px the Settings tab and "Delete Supabase" are hidden),
+  and expect terms re-acceptance after an installation delete.
+- Purchase stop rule: stop at the payment form or checkout hand-off, never type card details, and
+  continue a paid-plan arm only after the owner adds the payment method or says go. The CLI returns a
+  checkout URL for paid plans instead of completing the install; open it in the driven browser.
+- Deletes: `vercel project rm <name> --confirm-name <name>` (`--yes` is refused).
+
 ## experiments/privatelink-aws - key facts (validated at runtime; see RUNLOG.md)
 
 Platform/API:
@@ -6902,7 +6926,7 @@ Moved from the dotfiles `self-correcting-loop` skill (2026-12-03, dotfiles#780):
 
 Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pair up) one-shotted probe-green in iteration 1; M01, M02, L01 (4+ result rows, two systems, ~400 lines) thrashed (mid-write regressions, malformed peg-gemma4 output, markdown bold leaked into a filename, confessional comments, a fabricated "project host unreachable" excuse). Two of six drafts smuggled secrets into serialized results (rotated tokens in raw 200 bodies); the frontier judge caught both. Check a new module's id against `pvlab --list` before writing the manifest (P01 and I04 hit id collisions, so the expect-fail `registered` sensor passed at baseline and refused the run); two sessions found pre-existing typecheck breakage in sibling experiments that blocked baseline. bg_task tmux sessions do not inherit the caller's env (wrap in `bash -lc`).
 
-## experiments/org-transfer - key facts (validated 2026-12-10, one run per arm; Team and Pro lab orgs, v2 `POST /v2/projects/{ref}/transfers`; OT03 on a Vercel Hobby team with a Free Marketplace org; details RUNLOG.md)
+## experiments/org-transfer - key facts (validated 2026-12-10, one run per arm; Team and Pro lab orgs, v2 `POST /v2/projects/{ref}/transfers`; OT03 and OT04 on a Vercel Hobby team with a Free Marketplace org; details RUNLOG.md and RUNLOG-OT04.md)
 
 - A paid-to-paid transfer of a Small project carrying pitr_7, a same-region
   replica, two git-less preview branches and 4000 provisioned IOPS (OT01 run
@@ -6924,10 +6948,10 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   the Vercel project in every environment; after that removal, Link
   Existing connected the target org and synced Production only, with secrets
   as Vercel `Secret` vars. Whether Link Existing can reach the target org
-  while the Marketplace integration is still installed is NOT established:
-  two attempts landed on the Vercel-managed org, and in the second the
-  Supabase org picker was most likely left on its default (asked of control
-  plane instead of re-run).
+  while the Marketplace integration is still installed was "not
+  established" in OT03 (two attempts landed on the Vercel-managed org, the
+  org picker most likely left on its default); OT04 below answers it for a
+  Free source and a Team target.
 - Lab credentials and Vercel setup (2026-12-10, OT03): the lab PAT
   (`SUPABASE_MGMT_PAT`) lists only the four ErfiCorp orgs and answered 403
   ("does not have the necessary privileges") on a Vercel-managed org and on
@@ -6944,3 +6968,67 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   Marketplace listing, whose dialog defaults to "Create New Supabase
   Account"; a reconnect needs "Link Existing Supabase Account", then the
   right org in Supabase's org picker (it defaulted to another org).
+- Vercel Marketplace move, OT04 (2026-12-10; n=1 per row; Free Vercel-managed
+  source, Vercel Hobby team, lab Team org as target; CLI deploys; plan
+  OT04-plan.md, details RUNLOG-OT04.md; nothing measured on a paid source):
+  - The transfer left all 18 Supabase/Postgres env vars on the Vercel project
+    unchanged in Production, Preview and Development for at least 6.7 min; the
+    resource showed `Uninstalled` but stayed listed.
+  - Link Existing attaches the target org while the Marketplace installation is
+    still installed, but only when the target is picked in the org picker
+    (the picker defaults to the Vercel-managed org). It creates a second Vercel
+    configuration beside the Marketplace installation. This supersedes OT03's
+    "not established" item.
+  - Resync on the new connection returned 500 while the Marketplace vars
+    existed (nothing written) and 201 after the Marketplace uninstall, writing
+    18 vars to Production only: 7 `sensitive` (shown as Secret), 11
+    `encrypted`; the connect screen had said 13 would sync. The 500's cause
+    was not read (a name collision is consistent with it, not proven).
+  - Dashboard uninstall: Vercel > Integrations > Supabase > Manage > Settings
+    tab (hidden at an 844 px viewport) > "Delete Supabase"; confirm by typing
+    the integration slug and the team slug plus a checkbox. The dialog says the
+    database will be deleted; the transferred project stayed `ACTIVE_HEALTHY`
+    in the target org. All 18 vars were gone from all three environments
+    between two watcher samples about 10 s apart; a deployment built earlier
+    kept its vars and kept serving (auth_health 200) with the project env
+    empty.
+  - In the gap, a new `vercel deploy --prod` and a `vercel promote` of a
+    preview both built with no Supabase vars (promote rebuilds, it did not
+    reuse the preview). `vercel rollback` to the earlier deployment worked in
+    3 s and left `autoAssignCustomDomains` false; later production deploys
+    (including one built with the resynced vars) were then not assigned the
+    production domain. Re-enabling it was not tried.
+  - Run 2 (paid source) did not run: `vercel integration add supabase
+    --billing-plan team` returns a checkout URL instead of installing; the
+    checkout listed Team at $599/month plus Micro compute $10/month minus $10
+    compute credits (Micro is the smallest size on Team) and then required a
+    payment method on the Vercel team, which the Hobby lab team lacks.
+    Marketplace terms had to be accepted again after the earlier installation
+    was deleted. Paid-source transfer and the downgrade stay untested.
+  - Removing the Link Existing installation (Settings > "Remove Supabase")
+    deleted the 18 vars its Resync had written, within one watcher interval.
+  - Not covered: a paid Vercel-managed source and the downgrade of the
+    source org (R6, not run), an Enterprise target (Team stands in), a Vercel
+    Pro or Enterprise team, GitHub-built deployments, more than one project.
+
+## experiments/dr-reverify - key facts (2026-12-10, Team org, Micro, us-west-2; n=1 per row)
+
+- `instances.high_availability` entitlement reads `hasAccess` false on Free, Pro and Team (config value 1000 projects). `POST /v1/projects` with `high_availability:true` on Team in us-west-2 returned 400 "Invalid region: us-west-2" and created nothing. Supabase Multigres is a private alpha (docs + blog 2026-10-29): East US only, no SLA, no PITR, no Realtime. Upstream multigres has one release, v0.1.0 (2026-05-30).
+- Restore to a new project: docs say the data stays in the source region; the start route is Dashboard-only (401 `Unsupported access token` for a PAT) and takes no region. v2 has read-only `database/clone/cloneable-backups` and `database/clone/status`.
+- PITR in place, Micro, 294 MB: restore call 201 in 2.2 s; pooler and Data API down 18 s (20.2 s to 38.3 s); `ACTIVE_HEALTHY` at 73.6 s; checksum matched, the post-target marker gone. `pitr_7` listed at $100/month.
+- Cross-region logical copy us-west-2 -> us-east-1 from a Singapore client: dump 33-43 s, restore 333 s (RTT-bound, about 0.85 MB/s).
+- `backups/restore` and `restore-point` still 400 "unavailable" on Team; `backup.schedule` 402 Enterprise-only. The available-regions API carries a `status: capacity|other` field, null for every region on 2026-12-10; no capacity entitlement or add-on exists.
+
+## realtime-ceilings (2026-12-10; experiment kept local, not in this repo) - key facts (2026-12-10, Team org, 2XL, us-west-2, Singapore client)
+
+- Realtime limits are per-org entitlements (`GET /v1/organizations/{slug}/entitlements`, keys `realtime.*`). Pro and Team: 10000 connections / 2500 events/s / 2500 joins/s / 100 channels per client / 1,000,000 bytes/s / 1000 presence/s / 3000 KB payload. The docs limits page now reads 10,000 / 2,500 for Pro (it read 500 / 500 in October).
+- `PATCH /v1/projects/{ref}/config/realtime`: below-plan values apply; above-plan values return 204 and read back clamped to the plan; payload above 3000 KB returns 402. The API cannot raise a limit on Team.
+- Client-sent Broadcast at 1000+ msg/s on 2 sockets: channels closed with "Too many broadcasts queued on this socket" (a per-socket guard, not the tenant cap).
+- Joins: 5,000 private joins sent in about 50 ms gave about 2,400 joined and `JoinsRateLimitReached` for the rest (run 1). Paced (run 2): 3,000 sockets, 18,000 joins at 2,000/s all ready; at 3,000/s 1,043 and at 4,000/s 2,031 unanswered after 25 s, no `JoinsRateLimitReached` text. RT05's "5000 of 5000" came from a slower burst.
+
+## experiments/vercel-network-path - key facts (2026-12-10, Team org, Micro, us-west-2; Vercel Hobby, functions in pdx1 and iad1)
+
+- Vercel `pdx1` is AWS us-west-2 (Vercel regions doc). Vercel functions have no IPv6, so the IPv6-only direct host is unreachable; only the IPv4 shared pooler and the Data API are.
+- Supabase sees the function's own egress IP: `cf_connecting_ip` in `edge_logs` (Data API, Cloudflare-fronted host) and `peer_ip` (rows with `local=false`) in `supavisor_logs`. Postgres `inet_client_addr()` shows only the Supavisor node. Function egress IPs are AWS ip-ranges EC2 addresses in the function's region (11 distinct per region) and change between deployments. Pooler host A records are us-west-2 EC2.
+- Latency, function-side, n=200, verified TLS (Supabase Root 2021 CA pinned; the pooler sends the full chain): new pooler connection p50 about 19 ms from pdx1 and about 376 ms from iad1 (5432 and 6543 alike); warm pooler read 2.4 ms pdx1 vs 66 ms iad1; warm Data API read 26 ms pdx1 vs 95 ms iad1. Unverified TLS gave the same numbers.
+- Docs only: Vercel PrivateLink supports interface endpoints only, Supabase PrivateLink is a VPC Lattice resource endpoint, so they do not attach; Supabase egress docs say nothing about PrivateLink. Management API logs: `logs.all` is removed, use `from logs where source='edge_logs'`.
