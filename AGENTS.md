@@ -18,6 +18,12 @@ when the platform changed since. 2026-11-23: edge-private-flow H4 re-measured
 S22a (spoofed `cf-connecting-ip` -> 403) and its research re-found iap-lockdown
 L11/L12 because this step was skipped.
 
+When the question comes from a real setup, run the arm on the plans that setup
+uses, source side first: a project for a customer on Team is created in the
+Team org, not the Pro org (owner, 2026-12-10, after org-transfer OT02 started
+in Pro for a Team-to-Enterprise move). Where the lab lacks the plan
+(Enterprise, a second Team org), say which leg is mirrored and which is not.
+
 ## Layout
 
 - One experiment = one directory under `experiments/<name>/` = one OpenTofu
