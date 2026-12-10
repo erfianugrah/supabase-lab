@@ -154,3 +154,99 @@ Vercel project deleted (`vercel project delete`, "Deleted lab-vnp-20261210"). 11
 - 11:44:08 Vercel project `lab-vnp-20261210b` deleted (`vercel project rm ... --confirm-name`; the CLI refuses `--yes` alone for a delete); read back: `vercel project ls` lists no `lab-vnp` project.
 - 11:44:13 Supabase project `DELETE` HTTP 200; 11:44:18 `GET /v1/projects/{ref}` 404; project list holds 0 projects named `lab-vnp*`.
 - about 11:44:20-11:44:31 the four 0600 files in the local-only agent-work dir (`db_pass`, `vnp_token`, `db_pass2`, `vnp_token2`) removed one at a time with plain `rm`, each rc 0; the directory now holds only its `.local-only` marker. The `.env.local` that `vercel link` wrote in `function/` (an OIDC token for the deleted project, gitignored) removed the same way.
+
+## IPv4 add-on arm (2026-12-10, 13:55-14:00 UTC)
+
+Question: re-verify "Vercel functions are IPv4 only, so they connect through the
+shared pooler, or directly with the IPv4 add-on." Run 2/4 above measured that a
+`pdx1` function has no IPv6 and cannot reach the direct host; the add-on half
+was untested. Third project (`lab-v4-` prefix, Team org, Micro, `us-west-2`),
+third Vercel Hobby project (same prefix), the same probe pinned to `pdx1`, TLS
+verified against the pinned Supabase Root 2021 CA on every connection. Local
+clock agrees with the API `Date` header (13:57:04 both). Raw files are in the
+local-only agent-work dir (carry the ref and addresses), not in this repo.
+
+Code change: `function/lib/probe.js` gains `op=dbhost` (`opPool` now takes a
+host and user; `dbhost` points it at the `db.<ref>` host with user `postgres`,
+port 5432 = direct, 6543 = dedicated pooler).
+
+### Docs read first (docs.erfi.io mirror, 2026-12-10)
+
+- `platform/ipv4-address.md`: the add-on gives "a dedicated IPv4 address for your
+  Postgres database connection"; needed for "the direct connection string in an
+  IPv6-incompatible network" and "the dedicated pooler in an IPv6-incompatible
+  network"; "IPv4 add-on (Pro Plan and above)"; direct (5432) and dedicated pooler
+  (6543, `db.<ref>` host) are "IPv6 unless IPv4 Add-On is enabled"; the shared
+  pooler (6543 and 5432) "Always uses an IPv4 address"; Vercel is on the docs' list
+  of IPv4-only platforms; each replica gets its own address and charge; the address
+  can change on pause/unpause or on toggling the add-on; toggling can cause "less
+  than a minute" of direct-connection downtime (DNS).
+- `platform/manage-your-usage/ipv4.md`: "$0.0055 per hour ($4 per month)", billed per
+  started hour, shown as "IPv4 Hours", not covered by the Spend Cap.
+- API spec (`supabase-api/api/billing.md`): `GET|PATCH /v1/projects/{ref}/billing/addons`,
+  `DELETE .../addons/{addon_variant}`. The spec's body enum for `addon_variant` omits
+  the IPv4 value, the guide uses `ipv4_default` and `addon_type: ipv4`; that worked.
+
+### Timeline and listed price
+
+| UTC | step |
+|---|---|
+| 13:55:10 | `POST /v1/projects` HTTP 201, `ACTIVE_HEALTHY` in the response. The response's `created_at` reads 13:50:10, five minutes before the call by a clock that matches the API `Date` header; not explained, not relied on |
+| 13:55:20 | `GET billing/addons`: selected = `compute_instance` `ci_micro` ($0.01344/hour, ~$10/month) only; available includes `ipv4`, variant `ipv4_default`, price `{description: "$4/month", type: "fixed", interval: "monthly", amount: 4}`. DB host: AAAA only, no A |
+| 13:55:33 | `PATCH billing/addons {addon_variant: ipv4_default, addon_type: ipv4}` HTTP 200. DNS right after: still AAAA only |
+| 13:55:57 | first re-check: A record present (one A in AWS `us-west-2`, 32.184.0.0/13 per `lib/classify.ts` against the AWS ranges downloaded today). Appeared within 24 s of the PATCH; not polled in between. Same A from 1.1.1.1 and 8.8.8.8 at 13:56:16 |
+| 13:56:16 | `GET billing/addons`: selected now also holds `ipv4`/`ipv4_default`, price `$4/month`, fixed, monthly, amount 4 |
+| 13:56:26 | `op=env` from `pdx1`: db host A = that address, AAAA `ENODATA` (the add-on replaced the AAAA record rather than adding to it; Mac `dig` agrees, empty AAAA at 13:57:04); function interfaces still only `lo` and one IPv4 link-local, TCP to a Cloudflare IPv6 literal `EADDRNOTAVAIL`; TCP to the db host on 5432 connected (1.4 ms, remote = the IPv4 address) |
+| 13:56:40-13:57:04 | measurements below, seed first (`seed.sql`, HTTP 201) |
+
+The Vercel project was created 13:55:47 and deployed to production by 13:56:16
+(`vercel deploy --prod`, Ready in 9 s), env vars set as sensitive production vars.
+
+### Results, function-side ms from `pdx1`, n = 50 fresh connections per row, 0 errors in every row
+
+"connect" = TCP + verified TLS + SCRAM until ready; "table" = `select id, v from public.vnp_probe where id = 1` on the new connection. p50 / p95; two passes (pass 2 in the opposite order, same deployment). With n = 50 the p95 is the third-highest sample and p99 is the maximum, so p99 is not reported.
+
+| connection | connect pass 1 | connect pass 2 | table query pass 1 | table query pass 2 |
+|---|---|---|---|---|
+| direct, `db.<ref>` host 5432, add-on on | 17.5 / 18.9 | 17.6 / 21.4 | 1.5 / 1.9 | 1.5 / 1.7 |
+| dedicated pooler, `db.<ref>` host 6543, add-on on | 12.2 / 15.3 | 13.1 / 27.0 | 1.0 / 1.5 | 1.2 / 6.6 |
+| shared pooler 6543 (control, same project, add-on on but not used by this path) | 19.6 / 25.7 | 19.1 / 21.5 | 3.2 / 3.7 | 3.3 / 5.5 |
+
+TCP connect p50: direct 1.2-1.4 ms, dedicated 1.2-1.4 ms, shared 2.3 ms. Warm
+connection (one connection, n = 50, p50 / p95, ms): direct 5432 `select 1`
+0.75 / 0.88, table 0.79 / 1.28; dedicated 6543 `select 1` 0.88 / 1.08, table
+0.92 / 1.05. The shared-pooler control reproduces runs 2 and 4 (`pdx1` 6543 connect
+p50 18.2-19.2 ms there, 19.1-19.6 here).
+
+What Postgres sees (`inet_client_addr()` / `inet_server_addr()`, first connection):
+
+- direct 5432: client = the Vercel function's egress address (an AWS `us-west-2`
+  address, same /13 as the database's), server `10.x`; `application_name` as set by
+  the client. The database sees the real client address.
+- dedicated pooler 6543: client and server both `::1`, `application_name` as set;
+  loopback on both sides means (inferred) the pooler process runs on the database
+  host, so the database sees no client address.
+- shared pooler 6543: client = a Supavisor node (IPv6, `us-west-2`), server = the
+  database's IPv6, `application_name` rewritten to `Supavisor`, as in runs 1-4.
+
+Reading. Direct (5432) and the dedicated pooler (6543) both connect from `pdx1`
+over IPv4 with certificate verification on, once the add-on is enabled; before it,
+the same host had no A record and the run 2/4 function could not reach it. Both are
+at least as fast as the shared pooler from `pdx1` on this project (connect p50 12-18
+ms against 19; the shared path adds a hop through Supavisor). Limits: one project,
+one region, one Micro database (Micro's direct connection limit was not exercised),
+one deployment, two passes of 50, function-side timers only, the dedicated pooler was
+not tested for pooling behaviour (only connect and query latency).
+
+### Add-on removal and teardown (13:57-13:59)
+
+- 13:57:14 `DELETE billing/addons/ipv4_default` answered HTTP 429, "We are still processing addon changes, please try again in 2 minute(s)" (101 s after the PATCH, 58 s after the GET that showed it selected); retried 13:58:34 (80 s later, inside the stated 2 minutes) HTTP 200, and `GET billing/addons` then listed only `ci_micro`. A second add-on change inside about 2 minutes can be refused.
+- Reverse DNS flip: the Mac's default resolver showed the A gone and the AAAA back by 13:59:09 (35 s after the DELETE); 1.1.1.1 still served the A at 13:58:50 and 8.8.8.8 at 13:59:09 (remaining TTL 29 s). From `pdx1` at 13:59:04 and 13:59:14 `op=direct` failed `ENOTFOUND` (no A for the function's resolver), `op=env` showed A `ENODATA`, AAAA present, TCP to the AAAA `EADDRNOTAVAIL`: the direct host is unreachable from `pdx1` again with the add-on off, the same state as runs 2 and 4. So the add-on is what changes reachability, in both directions, on the same project and deployment.
+- 13:59:23 Vercel project deleted (`vercel project rm <name> --confirm-name <name>`, "Deleted"). 13:59:24 Supabase project `DELETE` HTTP 200; 13:59:26 `GET /v1/projects/{ref}` HTTP 404 "Project not found"; project list holds 0 projects named `lab-v4*`; `vercel project ls` lists no `lab-v4` project (it lists one other lab project, not from this arm, left alone).
+- 13:59:33 the database password file, the guard token file, the ref file and the add-on request body removed with plain `rm` (rc 0 each), plus the `.env.local` and `.vercel/` that `vercel link` wrote in `function/` (gitignored). The local-only agent-work dir keeps only its marker, the raw function outputs, the three add-on listings and the downloaded AWS and Cloudflare ranges (no credentials).
+- Billing: the add-on was on for about 3 minutes (13:55:33 to 13:58:34); the docs bill a started hour at $0.0055, so about one hour on one database. Not read back from an invoice.
+
+### Does the sentence hold
+
+"Vercel functions are IPv4 only, so they connect through the shared pooler, or directly with the IPv4 add-on." Holds as written for this setup (Hobby, `pdx1`, a database in `us-west-2`): the function has no IPv6 (interfaces `lo` and one IPv4 link-local only, TCP to IPv6 literals `EADDRNOTAVAIL`), the shared pooler works over IPv4 with no add-on (runs 2 and 4; today's shared-pooler control ran with the add-on on, which the shared pooler does not use), and the add-on makes the direct host answer on an A record and connect on 5432 (n = 50 per pass, 0 errors, verified TLS). Qualifiers the sentence leaves out, each from the docs or measured above: the add-on is Pro plan and above and costs $4/month per database (replicas add one each); it replaces the AAAA record with an A record on that host; the dedicated pooler on 6543 of the same host also works with it; the direct path shows Postgres the real client address while the shared pooler does not. "Vercel is IPv4 only" is measured here for one region on one date, not a statement about every Vercel region or plan.
+

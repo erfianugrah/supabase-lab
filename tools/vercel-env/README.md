@@ -18,8 +18,9 @@ tools/vercel-env/teardown-check.sh --prefix ot04 --ref <supabase-ref> [--team <s
   `--ref` still answers 200; an API error is a failure, not a pass. `--no-installations` also fails
   on any listed installation (an empty installation has no prefixed name).
 - Fixture caveat: `fixtures/env-ls.txt` has fake names and was shaped from the OT04 captures
-  (name, type, environments, age columns); the parser finds columns by content. Re-check it against
-  `vercel env ls` output if the CLI changes its table.
+  (header `name value environments created`; value shows the type, created an age like `6m ago`); the
+  parser takes the first cell as the name, the last as the age and finds the environments cell by
+  content. Re-check it against `vercel env ls` output if the CLI changes its table.
 
 Tests: `node --test` (parser against the fixture, digests, watcher stop, `snap` and `teardown-check.sh`
 through stub binaries). The probe app these scripts were built for is

@@ -177,15 +177,15 @@ function mkClient(host, port, user, marker, sink, ssl = { ca: CA, rejectUnauthor
 }
 
 /** Postgres through the shared pooler (port 6543 transaction, 5432 session). fresh: connect per iteration, then two queries; warm: one connection, n queries. */
-async function opPool(marker, n, port, mode) {
-  const out = { port, mode };
+async function opPool(marker, n, port, mode, host = POOLER_HOST, user = POOLER_USER) {
+  const out = { port, mode, host_kind: host === DB_HOST ? "db-host" : "shared-pooler" };
   const remotes = {};
   if (mode === "fresh") {
     const conn = [], tcpA = [], rest = [], q1 = [], q2 = [];
     let ident = null, errors = 0, lastErr = null;
     for (let i = 0; i < n; i++) {
       const sink = {};
-      const c = mkClient(POOLER_HOST, port, POOLER_USER, marker, sink);
+      const c = mkClient(host, port, user, marker, sink);
       const t0 = performance.now();
       try {
         await c.connect();
@@ -211,7 +211,7 @@ async function opPool(marker, n, port, mode) {
     return { ...out, errors, lastErr, ident, remote_addresses: remotes, connect_total_ms: stats(conn), tcp_connect_ms: stats(tcpA), tls_and_auth_ms: stats(rest), first_query_select1_ms: stats(q1), second_query_table_ms: stats(q2), samples_connect_ms: conn.map(r1), samples_query2_ms: q2.map(r1) };
   }
   const sink = {};
-  const c = mkClient(POOLER_HOST, port, POOLER_USER, marker, sink);
+  const c = mkClient(host, port, user, marker, sink);
   const t0 = performance.now();
   await c.connect();
   out.connect_ms = r1(performance.now() - t0);
@@ -315,6 +315,8 @@ module.exports = async (req, res) => {
     else if (op === "rest") body = await opRest(marker, n, q.get("mode") === "cold" ? "cold" : q.get("mode") === "close" ? "close" : "warm");
     else if (op === "pool") body = await opPool(marker, n, q.get("port") === "5432" ? 5432 : 6543, q.get("mode") === "warm" ? "warm" : "fresh");
     else if (op === "direct") body = await opDirect(marker);
+    // IPv4 add-on arm: fresh/warm connections to the db.<ref> host (5432 direct, 6543 dedicated pooler), user "postgres".
+    else if (op === "dbhost") body = await opPool(marker, n, q.get("port") === "6543" ? 6543 : 5432, q.get("mode") === "warm" ? "warm" : "fresh", DB_HOST, "postgres");
     else if (op === "headers") body = await opHeaders(marker);
     else if (op === "tls") body = await opTls(marker);
     else body = { error: "unknown op" };

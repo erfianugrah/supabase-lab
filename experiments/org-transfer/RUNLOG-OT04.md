@@ -398,3 +398,68 @@ a card.
 ### Run 2 outcome and teardown (parent session, 2026-12-10 ~13:45 UTC)
 
 Run 2 stopped at the payment step: a Supabase Team plan through the Marketplace needs a payment method on the Vercel team, which the lab's Hobby team does not have. The owner chose not to add one, so the paid-source rows (R1 and R6 on a Team source) stay not covered. Teardown: `vercel project rm ot04-app --confirm-name ot04-app` (deleted), `vercel integration remove supabase --yes` (removed); read back `vercel project ls` = no projects, `vercel integration installations` = none. No Supabase project or Vercel-managed org was created in run 2.
+
+## OT05 checks (PrivateLink us-west-2, sync toggles)
+
+Two claims already sent to a customer, tested 2026-12-10 on the lab Team org
+(ErfiCorpZwei, slug kqiknhvnmyxpyhudlyxh) with a Chrome driven over CDP
+(tools/dashboard-driver) and the vercel CLI. n=1 per row. All times UTC.
+Screenshots (local only): agent-work/ot04-browser/shots-ot05/NN-*.png, numbers below.
+Lab projects only; nothing customer-specific.
+
+### Setup (13:55)
+
+- 13:55:03 start. `GET /v1/organizations/{slug}/entitlements`, key `security.private_link`: `hasAccess` true on the Team org only; false on ErfiCorp, ErfiCorpDrei, ErfiCorpVier. So A runs on the Team org.
+- 13:55:20 `POST /v1/projects` name `lab-pl-ot05`, org Team, region us-west-2, `desired_instance_size` micro: HTTP 200, status ACTIVE_HEALTHY in the response.
+- 13:55:48 `vercel deploy --yes --name lab-pl-ot05` from ot04-app: project created (Hobby team), prj_TlIlxsChkpbMW7SMKhcPCcFf11wd.
+
+### A. Claim: "the dashboard only holds PrivateLink back in eu-central-2, so us-west-2 should be fine" (was: code read only)
+
+| UTC | step | reading |
+|---|---|---|
+| 13:56 | project Settings > Integrations (shots 01) | the "AWS PrivateLink" section is offered for this us-west-2 project, with "Add connection" enabled and "No connections yet". It sits under GitHub and Vercel on the same page; no region gate shown |
+| 13:56 | Add connection (shot 02) | side panel: "Enter an AWS account to connect. You'll need to accept the share in AWS." Fields: AWS account ID (12 digits), Database (Primary database), Name (optional). No price or cost text in the form |
+| 13:56:35 | placeholder id 123456789012, name `lab-pl-placeholder`, submit (shots 03, 04) | `POST .../platform/projects/{ref}/privatelink/associations/aws-account` -> 201. List row shows status chip WAITING, banner "Waiting for the AWS account owner. Accept the resource share in AWS within 12 hours." No error |
+| 13:56 | open the row (shot 05) | "Connection details" panel: Resource configuration ID `rcfg-...`, Resource configuration ARN and Resource share ARN both carry region `us-west-2` (vpc-lattice and ram). So Supabase created the Lattice resource configuration and sent the RAM share in us-west-2 |
+| 13:57:21 | Delete, confirm dialog "This removes the PrivateLink connection ..." (shots 06, 07) | `DELETE .../associations/aws-account/123456789012` -> 200; list back to "No connections yet" |
+
+Reading: for a Team org with the entitlement, nothing in the dashboard holds PrivateLink back in us-west-2: section offered, form accepts a placeholder account id, the connection reaches WAITING with a us-west-2 resource configuration and share. That upgrades "us-west-2 should be fine" from code read to observed up to the point where the AWS side must act.
+
+Not covered: accepting the share in AWS and connecting through the endpoint (no AWS action allowed in this run), so end-to-end connectivity in us-west-2 is still unobserved. The eu-central-2 half of the claim was not tested. One org with the entitlement, one project. Cost: the form and the privatelink docs page (docs.erfi.io mirror) show no price; billing was not read after the connection, so "costs nothing" is not established, only that no charge was shown. Deleted in under a minute.
+
+### B. Claim: "Preview and Development have their own toggles in the connection settings, off by default" (was: seen, never switched on)
+
+Counts are `node tools/vercel-env/env.mjs counts` (names matching SUPABASE|POSTGRES) in ot04-app, per environment (production/preview/development).
+
+| UTC | step | counts |
+|---|---|---|
+| 13:57:28 | fresh project, no integration | 0 / 0 / 0 |
+| 13:57-14:00 | Supabase org Integrations > "Install Vercel integration" -> vercel.com/marketplace/supabase > Install > "Link Existing Supabase Account" (shot 10, 11) > Connect Account: team erfianugrah's projects, "Specific Projects" = lab-pl-ot05 (shots 12-15) | 0 / 0 / 0 |
+| 14:00 | Supabase installer page: organization picker defaults to ErfiCorp; picked ErfiCorpZwei (Team) (shots 16-18); `POST /platform/integrations/vercel` -> 201 | |
+| 14:00 | choose-project page: "13 environment variables will be synced"; Supabase project lab-pl-ot05 + Vercel project lab-pl-ot05 (shots 19-22); Connect project | |
+| 14:00:42 | connected (shot 23, 24) | **18 / 0 / 0** |
+| 14:01 | project Settings > Integrations > connection > Edit (shot 25) | "Sync environment variables to Vercel": Production ON, Preview OFF, Development OFF (the defaults, matches the counts above). Text: "Note: Changing these settings will not trigger a resync of environment variables." |
+| 14:01:16 | Preview and Development switched ON (shot 26) | 18 / 0 / 0 |
+| 14:01:38 | Save -> dialog "Sync production credentials? ... This syncs your production credentials to the Preview and Development environments" (shot 27); "Sync credentials" -> `PATCH .../integrations/vercel/connections/{id}` -> 204 (14:02:00, shot 28) | 18 / 0 / 0 at 14:01:47 and 14:02:08 (no write to Vercel from the toggle change) |
+| 14:02:28 | connection menu "Manage connection" > "Resync environment variables" (shots 29, 30); `POST .../connections/{id}/sync-envs` -> 201 | **18 / 18 / 18** at the first read after (about 3 s) |
+
+Reading: the toggles exist per connection, Preview and Development are off by default on a new connection (both the UI state and the zero preview/development counts agree), saving the toggles alone writes nothing to Vercel, and Resync with both ON fills all three environments. The Preview and Development name sets are identical to Production (same 18 names, compared by name). The dialog says these environments get the production credentials, including the service role key and database password.
+
+Not covered: values were not compared (names only), no deployment was made after the resync, Branching was not enabled, and a Free or Pro source org was not tried (Team org only). The "13 variables" in the connect dialog and the 12 in the Vercel listing differ from the 18 matching names counted here; the extra names were not itemised.
+
+### Teardown
+
+- 14:03:08 Supabase dashboard "Manage connection" > "Delete connection" (dialog text: "Existing environment variables will remain unchanged", shots 31, 32): `DELETE .../connections/{id}` -> 200. Counts read once at 14:03:08: **0 / 0 / 0**, i.e. the synced variables were gone within seconds despite the dialog text (single reading, not repeated; the project was deleted two minutes later).
+- 14:05:44 installation icfg_LBiv5LmQHtelvnf6q6Lh0OEd: the Vercel integration page (shots 33-37) has Configure (links to Supabase), Manage Access (project list only) and no remove control; `vercel integration remove supabase --yes` answers "No integration supabase found" and `vercel integration installations` never listed it (it is not a Marketplace installation). Removed with `DELETE /v1/integrations/configuration/{id}?teamId=...` using the CLI's stored token (not printed) -> 204; the follow-up GET returns 404 not_found. Supabase org Integrations page afterwards shows "Install Vercel integration" only (shot 39).
+- 14:05:51 `vercel project rm lab-pl-ot05 --confirm-name lab-pl-ot05`: deleted; `vercel project ls` empty. Supabase project qywdxdxnimfzkjlkbjxl: `DELETE /v1/projects/{ref}` -> 200.
+- 14:06:04 `tools/vercel-env/teardown-check.sh --prefix lab-pl --ref qywdxdxnimfzkjlkbjxl --no-installations`, exit 0:
+
+```
+ok      vercel projects: none named lab-pl*
+ok      vercel installations: none named lab-pl*
+ok      supabase projects (by name): none named lab-pl*
+ok      supabase project qywdxdxnimfzkjlkbjxl: HTTP 404
+teardown clean
+```
+
+Caveat on the check: `vercel installations: none` reads the Marketplace list, which never contained this external installation; its removal is shown by the 404 above. The PrivateLink connection was deleted at 13:57:21 (shot 07) before the project was deleted. Total run 13:55 to 14:06.
