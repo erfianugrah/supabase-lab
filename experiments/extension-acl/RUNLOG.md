@@ -275,6 +275,25 @@ re-created in `public` and the same fixtures:
   over GraphQL after PostGIS was moved to `extensions`", and it does so only
   on this route, not on EA04a's.
 
+Correction, 2026-12-11 (the 2026-12-03 entry above stands as run): the "docs'
+block" in the first bullet was not the docs' block. The docs source,
+supabase/supabase `apps/docs/content/guides/database/extensions/postgis.mdx`
+line 541 (blob 534c93f, commit 396358c, read 2026-12-11), says
+`UPDATE TO "<POSTGIS_VERSION>next";`. The docs.erfi.io mirror renders it as
+`UPDATE TO "next"` (mirror line 490), dropping the placeholder, and
+`tests/ea04-recreate-relocate.ts` ran that literal (`alter extension postgis
+update to "next"`). So the `22023` result tests a statement the docs do not
+contain, and "the block as written does not complete" and "the docs' recipe may
+target another PostGIS version" should read: not tested. Still valid as
+measured: the block without that step (second bullet) and the exposure bullet,
+for the state that modified block leaves. Not measured: the real block with the
+placeholder filled in (presumably `UPDATE TO "3.3.7next"` on this image's
+PostGIS 3.3.7; the docs source does not say what to fill in), whether it
+completes, and whether the state it leaves differs from the second bullet (the
+`postgis_full_version()` failure in particular). Re-test needed on the same
+image before the support route is called measured. The module's pass verdict
+covers the relocated state, not the block.
+
 EA04c (pass): with `extensions` added to the exposed schemas (`alter role
 authenticator set pgrst.db_schemas = 'public, graphql_public, extensions'` as
 `supabase_admin`, the same role-setting mechanism as EA03b), 11 of 11 writes
