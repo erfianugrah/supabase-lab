@@ -1342,6 +1342,13 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
 
 ## experiments/vault-root-key - key facts
 
+- **First runs 2026-12-14 (RUNLOG)**: `GET /pgsodium` returns a per-project
+  64-hex `root_key`; `PUT /pgsodium` applied it to another project and restarted
+  Postgres; `postgres` has no INSERT on `vault.secrets`, so neither V02's copy
+  nor a plain `pg_dump` restore carries Vault secrets (or `cron.job` rows) into
+  a new project. V03 fires its writes before connecting to the DB: a later
+  throw does not mean nothing was applied - destroy and recreate the target
+  before re-running V02.
 - Test ORDER is load-bearing and comes from the planner, not the Makefile:
   ids sort within the destructive tier, so V02 ("cannot decrypt without the
   key") always precedes V03 ("apply the key"). Reverse them and there is no way
