@@ -555,3 +555,42 @@ Not settled:
   later; the artifacts cannot show that.
 - Whether a DELETE after an in-place upgrade reproduces it: one project, n =
   1, and no later listing of the other UI07 run's project is recorded here.
+
+## 2026-12-14 - run 5, with pg_cron OIDs read before and after (UI01-UI04, UI06, UI99)
+
+One Pro-org Micro (Pro plan, not Team), ap-southeast-1, created on 15 (`supabase-postgres-15.20.0.002`)
+and upgraded to `supabase-postgres-17.12.0.002`; artifact
+`out/2026-12-14/run-2026-12-14T03-53-15-664Z.json`. Asked as a stand-in for a
+minor upgrade, which cannot be arranged on a throwaway: the same day a new 15
+project listed only 17 as a target, a new 17 project (17.12.0.002) listed none
+(`eligible` false), and `POST /upgrade` with the same major answered 400 on both
+("Project is not eligible to upgrade to Postgres 15 (ga)." / "Project is not
+eligible for upgrade"; manual calls, no artifact). The upgrading guide says the
+process is the same for minor and major upgrades (read 2026-12-14); a minor
+upgrade itself is not measured.
+
+- POST 201 to `ACTIVE_HEALTHY` and answering on 17.12: 351 s (5 s polling);
+  status steps `5_initiated_data_upgrade` +191 s, `6_completed_data_upgrade`
+  +289 s, `9_completed_upgrade` +325 s.
+- Largest gap between acknowledged client writes: Management API 344 s, Data
+  API 321 s, direct 33 s, session and transaction pooler 12 s each (the two
+  pooler rows carry identical counts, 377 attempts and 372 acknowledged; not
+  investigated). pg_cron's 5 s job: last run on 15 at +253 s, first on 17 at
+  +312 s, 58.5 s gap; the every-minute job skipped one minute.
+- The lost-write finding repeated a fifth time: every write acknowledged by
+  the restarted 15.20 postmaster (started 04:01:13, +272 s to +323 s after the
+  POST) is absent on 17.12, 154 of them (pooler 51 + 51, direct 52); 0 lost
+  from any other postmaster. pg_cron rows from that window: 4
+  job_run_details, 3 ticks, 1 minute row, also absent.
+- pg_cron identity (new in UI04d): `cron.job` OID/relfilenode 17621/17658 and
+  `cron.job_run_details` 17640/17640 before and after; the `pg_cron`
+  `pg_extension` OID went 17618 -> 16424 and the `cron` schema 17619 -> 16425.
+  jobids and schedules identical, 38 of 38 baseline run rows kept. pg_upgrade
+  controls `pg_class` OIDs and relfilenodes and not extension or namespace
+  OIDs (pg_upgrade.c header comment, REL_17_STABLE, read 2026-12-14), so this
+  is what a plain pg_upgrade leaves. Reading: the cron tables were carried by
+  pg_upgrade, not dropped and recreated through SQL; a `DROP EXTENSION` /
+  `CREATE EXTENSION` would have given the tables new OIDs. The guide's "the
+  pg_cron extension gets dropped and recreated" was not seen at the table
+  level; whether it happens at an extension-only level that pg_upgrade
+  itself performs is not separated.

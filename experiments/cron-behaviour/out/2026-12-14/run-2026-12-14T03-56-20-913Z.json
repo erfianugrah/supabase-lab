@@ -1,0 +1,51 @@
+{
+  "startedAt": "2026-12-14T03:56:20.913Z",
+  "finishedAt": "2026-12-14T04:03:13.466Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "cron-behaviour",
+  "labCommit": "b910c167",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "CB07a",
+      "title": "CB07a: '* * * * *' running pg_sleep(75)",
+      "status": "info",
+      "detail": "queued (next starts as the previous ends). 4 runs started in 331 s against 5 schedule points; start gaps 75, 75, 75 s; previous end to next start 0, 0, 0 s; overlapping runs 0; peak concurrent sleepers 1; statuses succeeded,failed.",
+      "measurements": {
+        "verdict": "queued (next starts as the previous ends)",
+        "runs_started": 4,
+        "schedule_points": 5,
+        "start_gaps_s": "75,75,75",
+        "end_to_next_start_s": "0,0,0",
+        "overlapping_runs": 0,
+        "peak_concurrent": 1,
+        "statuses": "succeeded,failed"
+      },
+      "durationMs": 412552
+    },
+    {
+      "id": "CB07b",
+      "title": "CB07b: '10 seconds' running pg_sleep(25)",
+      "status": "info",
+      "detail": "queued (next starts as the previous ends). 13 runs started in 331 s against 33 schedule points; start gaps 25, 25, 25, 25, 25, 25.1, 25, 25, 25, 25, 25, 25 s; previous end to next start 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 s; overlapping runs 0; peak concurrent sleepers 1; statuses succeeded,failed.",
+      "measurements": {
+        "verdict": "queued (next starts as the previous ends)",
+        "runs_started": 13,
+        "schedule_points": 33,
+        "start_gaps_s": "25,25,25,25,25,25.1,25,25,25,25,25,25",
+        "end_to_next_start_s": "0,0,0,0,0,0,0,0,0,0,0,0",
+        "overlapping_runs": 0,
+        "peak_concurrent": 1,
+        "statuses": "succeeded,failed"
+      },
+      "durationMs": 412552
+    }
+  ]
+}

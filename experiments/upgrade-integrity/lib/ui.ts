@@ -421,6 +421,8 @@ export interface Snapshot {
   extensions: string;
   cronJobs: Record<string, unknown>[];
   cronTables: string;
+  /** OIDs and relfilenodes of pg_cron's extension, schema and tables: a DROP/CREATE EXTENSION gives new OIDs. */
+  cronIdentity: string;
   pgmqTables: string;
   counts: Record<string, number | string>;
   runStatus: string;
@@ -441,6 +443,11 @@ export async function snapshot(ctx: Ctx, ref: string): Promise<Snapshot> {
   const tbl = await one(
     `select (select string_agg(relname || ':' || relkind::text, ', ' order by relname) from pg_class where relnamespace = 'cron'::regnamespace) as cron_t,
             (select string_agg(relname || ':' || relkind::text, ', ' order by relname) from pg_class where relnamespace = 'pgmq'::regnamespace and relkind in ('r','p')) as pgmq_t`,
+  );
+  const id = await one(
+    `select 'ext=' || (select oid from pg_extension where extname = 'pg_cron') || ' ns=' || 'cron'::regnamespace::oid
+         || ' job=' || 'cron.job'::regclass::oid || '/' || (select relfilenode from pg_class where oid = 'cron.job'::regclass)
+         || ' jrd=' || 'cron.job_run_details'::regclass::oid || '/' || (select relfilenode from pg_class where oid = 'cron.job_run_details'::regclass) as cron_id`,
   );
   const c = await one(
     `select (select count(*) from public.ui_events) as ui_events, (select count(*) from public.ui_ticks) as ui_ticks,
@@ -464,6 +471,7 @@ export async function snapshot(ctx: Ctx, ref: string): Promise<Snapshot> {
     extensions: String(v.ext ?? v.error ?? ""),
     cronJobs: jobs.error ? [{ error: jobs.error }] : (jobs.rows ?? []),
     cronTables: String(tbl.cron_t ?? tbl.error ?? ""),
+    cronIdentity: String(id.cron_id ?? id.error ?? ""),
     pgmqTables: String(tbl.pgmq_t ?? tbl.error ?? ""),
     counts,
     runStatus: String(rs.s ?? rs.error ?? ""),

@@ -1,0 +1,411 @@
+{
+  "startedAt": "2026-12-14T03:53:15.664Z",
+  "finishedAt": "2026-12-14T04:05:36.609Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "upgrade-integrity",
+  "labCommit": "b910c167",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "UI01a",
+      "title": "UI01a: POST /v1/projects with postgres_engine \"15\" (micro, ap-southeast-1)",
+      "status": "pass",
+      "detail": "create 201; healthy and answering after 4 s; database.version 15.20.0.002, postgres_engine 15, server_version 15.20",
+      "measurements": {
+        "create_status": 201,
+        "create_to_ready_s": 4,
+        "app_version": "15.20.0.002",
+        "postgres_engine": "15",
+        "release_channel": "ga",
+        "server_version": "15.20"
+      },
+      "evidence": "create response: {\"id\":\"<ref>\",\"ref\":\"<ref>\",\"name\":\"<name>\",\"region\":\"ap-southeast-1\",\"created_at\":\"2026-12-13T13:22:55.458431Z\",\"status\":\"ACTIVE_HEALTHY\"}\nGET /projects/{ref} database: {\"host\":\"db.<ref>.supabase.co\",\"version\":\"15.20.0.002\",\"postgres_engine\":\"15\",\"release_channel\":\"ga\"}",
+      "durationMs": 4867
+    },
+    {
+      "id": "UI01b",
+      "title": "UI01b: upgrade eligibility of the fresh project",
+      "status": "info",
+      "detail": "HTTP 200; eligible true; current supabase-postgres-15.20.0.002; targets 17:supabase-postgres-17.12.0.002; estimate 1 h",
+      "measurements": {
+        "status": 200,
+        "eligible": "true",
+        "targets": "17:supabase-postgres-17.12.0.002",
+        "duration_estimate_hours": 1
+      },
+      "evidence": "{\"eligible\":true,\"current_app_version\":\"supabase-postgres-15.20.0.002\",\"current_app_version_release_channel\":\"ga\",\"latest_app_version\":\"supabase-postgres-17.12.0.002\",\"target_upgrade_versions\":[{\"postgres_version\":\"17\",\"release_channel\":\"ga\",\"app_version\":\"supabase-postgres-17.12.0.002\"}],\"duration_estimate_hours\":1,\"legacy_auth_custom_roles\":[],\"objects_to_be_dropped\":[],\"unsupported_extensions\":[],\"user_defined_objects_in_internal_schemas\":[],\"validation_errors\":[],\"warnings\":[]}",
+      "durationMs": 4867
+    },
+    {
+      "id": "UI02a",
+      "title": "UI02a: fixture up, cron firing, queue moving",
+      "status": "pass",
+      "detail": "15.20; amcheck 1.3, pg_cron 1.6.4, pgmq 1.5.1; '5 seconds' accepted (jobid 1); ui-minute accepted; after 180 s: 35 ticks (median gap 5.01 s), 3 minute rows, archive 52, queue 0, job_run_details 38 (succeeded=38)",
+      "measurements": {
+        "server_version": "15.20",
+        "extensions": "amcheck 1.3, pg_cron 1.6.4, pgmq 1.5.1",
+        "sql_user": "postgres (superuser false)",
+        "tick_schedule": "5 seconds",
+        "ticks": 35,
+        "tick_median_gap_s": 5.01,
+        "minute_rows": 3,
+        "events": 525,
+        "archive_rows": 52,
+        "queue_rows": 0,
+        "job_run_details": 38,
+        "run_status": "succeeded=38"
+      },
+      "evidence": "{\n \"cronJobs\": [\n  {\n   \"jobid\": 1,\n   \"jobname\": \"ui-tick\",\n   \"schedule\": \"5 seconds\",\n   \"active\": true,\n   \"username\": \"postgres\"\n  },\n  {\n   \"jobid\": 2,\n   \"jobname\": \"ui-minute\",\n   \"schedule\": \"* * * * *\",\n   \"active\": true,\n   \"username\": \"postgres\"\n  }\n ],\n \"cronTables\": \"job:r, job_pkey:i, job_run_details:r, job_run_details_pkey:i, jobid_seq:S, jobname_username_uniq:i, runid_seq:S\",\n \"pgmqTables\": \"a_ui_q:r, meta:r, q_ui_q:r\",\n \"counts\": {\n  \"ui_events\": 525,\n  \"ui_ticks\": 35,\n  \"ui_minute\": 3,\n  \"ui_client\": 0,\n  \"queue\": 0,\n  \"archive\": 52,\n  \"job_run_details\": 38\n },\n \"maxIds\": {\n  \"ticks\": \"35\",\n  \"runid\": \"38\",\n  \"events\": \"700\",\n  \"archive\": \"104\"\n }\n}",
+      "durationMs": 190708
+    },
+    {
+      "id": "UI02b",
+      "title": "UI02b: amcheck before the upgrade",
+      "status": "pass",
+      "detail": "amcheck 1.3 in pg_catalog: heap 9/9, bt_index_check 16/16, bt_index_parent_check 16/16 clean",
+      "measurements": {
+        "amcheck_version": "1.3",
+        "heap_ok": "9/9",
+        "btree_ok": "16/16",
+        "btree_parent_ok": "16/16"
+      },
+      "evidence": "heap cron.job: ok\nheap cron.job_run_details: ok\nheap pgmq.a_ui_q: ok\nheap pgmq.meta: ok\nheap pgmq.q_ui_q: ok\nheap ui_client: ok\nheap ui_events: ok\nheap ui_minute: ok\nheap ui_ticks: ok\nbtree cron.jobname_username_uniq: ok\nbtree_parent cron.jobname_username_uniq: ok\nbtree cron.job_pkey: ok\nbtree_parent cron.job_pkey: ok\nbtree cron.job_run_details_pkey: ok\nbtree_parent cron.job_run_details_pkey: ok\nbtree pgmq.archived_at_idx_ui_q: ok\nbtree_parent pgmq.archived_at_idx_ui_q: ok\nbtree pgmq.a_ui_q_pkey: ok\nbtree_parent pgmq.a_ui_q_pkey: ok\nbtree pgmq.meta_queue_name_key: ok\nbtree_parent pgmq.meta_queue_name_key: ok\nbtree pgmq.q_ui_q_pkey: ok\nbtree_parent pgmq.q_ui_q_pkey: ok\nbtree pgmq.q_ui_q_vt_idx: ok\nbtree_parent pgmq.q_ui_q_vt_idx: ok\nbtree ui_client_pkey: ok\nbtree_parent ui_client_pkey: ok\nbtree ui_client_src_seq_key: ok\nbtree_parent ui_client_src_seq_key: ok\nbtree ui_events_created_at_idx: ok\nbtree_parent ui_events_created_at_idx: ok\nbtree ui_events_payload_idx: ok\nbtree_parent ui_events_payload_idx: ok\nbtree ui_events_pkey: ok\nbtree_parent ui_events_pkey: ok\nbtree ui_minute_pkey: ok\nbtree_parent ui_minute_pkey: ok\nbtree ui_ticks_at_idx: ok\nbtree_parent ui_ticks_at_idx: ok\nbtree ui_ticks_pkey: ok\nbtree_parent ui_ticks_pkey: ok",
+      "durationMs": 190708
+    },
+    {
+      "id": "UI02c",
+      "title": "UI02c: sequences at or above max(column) before the upgrade",
+      "status": "pass",
+      "detail": "8/8 sequences at or above their column max",
+      "measurements": {
+        "seq_ok": "8/8"
+      },
+      "evidence": "cron.job.jobid <- cron.jobid_seq: last_value 2, max 2\ncron.job_run_details.runid <- cron.runid_seq: last_value 40, max 40\npgmq.q_ui_q.msg_id <- pgmq.q_ui_q_msg_id_seq: last_value 111, max null\npublic.ui_client.id <- ui_client_id_seq: last_value null, max null\npublic.ui_events.id <- ui_events_id_seq: last_value 740, max 740\npublic.ui_minute.id <- ui_minute_id_seq: last_value 3, max 3\npublic.ui_ticks.id <- ui_ticks_id_seq: last_value 37, max 37\npgmq.a_ui_q.msg_id <- pgmq.q_ui_q_msg_id_seq (queue sequence): last_value 111, max 110",
+      "durationMs": 190708
+    },
+    {
+      "id": "UI02d",
+      "title": "UI02d: relfrozenxid / relminmxid ages before the upgrade",
+      "status": "info",
+      "detail": "cron.job_run_details age 257 (owner supabase_admin); pgmq.a_ui_q age 253 (owner postgres); pgmq.q_ui_q age 14 (owner postgres); public.ui_events age 246 (owner postgres); public.ui_ticks age 257 (owner postgres)",
+      "measurements": {
+        "age_cron.job_run_details": 257,
+        "age_pgmq.a_ui_q": 253,
+        "age_pgmq.q_ui_q": 14,
+        "age_public.ui_events": 246,
+        "age_public.ui_ticks": 257
+      },
+      "evidence": "cron.job_run_details: relfrozenxid 1227 age 257; relminmxid 1 mxid_age 0; owner supabase_admin\npgmq.a_ui_q: relfrozenxid 1231 age 253; relminmxid 1 mxid_age 0; owner postgres\npgmq.q_ui_q: relfrozenxid 1470 age 14; relminmxid 1 mxid_age 0; owner postgres\npublic.ui_events: relfrozenxid 1238 age 246; relminmxid 1 mxid_age 0; owner postgres\npublic.ui_ticks: relfrozenxid 1227 age 257; relminmxid 1 mxid_age 0; owner postgres",
+      "durationMs": 190708
+    },
+    {
+      "id": "UI03a",
+      "title": "UI03a: eligibility with pg_cron, pgmq and amcheck enabled",
+      "status": "pass",
+      "detail": "HTTP 200; eligible true; target 17 (supabase-postgres-17.12.0.002); unsupported_extensions []; objects_to_be_dropped 0; warnings 0",
+      "measurements": {
+        "eligible": "true",
+        "target_app_version": "supabase-postgres-17.12.0.002"
+      },
+      "evidence": "{\"eligible\":true,\"current_app_version\":\"supabase-postgres-15.20.0.002\",\"current_app_version_release_channel\":\"ga\",\"latest_app_version\":\"supabase-postgres-17.12.0.002\",\"target_upgrade_versions\":[{\"postgres_version\":\"17\",\"release_channel\":\"ga\",\"app_version\":\"supabase-postgres-17.12.0.002\"}],\"duration_estimate_hours\":1,\"legacy_auth_custom_roles\":[],\"objects_to_be_dropped\":[],\"unsupported_extensions\":[],\"user_defined_objects_in_internal_schemas\":[],\"validation_errors\":[],\"warnings\":[]}",
+      "durationMs": 406445
+    },
+    {
+      "id": "UI03b",
+      "title": "UI03b: upgrade 15.20 -> 17",
+      "status": "pass",
+      "detail": "POST 201; ACTIVE_HEALTHY and answering on 17.12 after 351 s; final app version 17.12.0.002",
+      "measurements": {
+        "post_status": 201,
+        "from_version": "15.20",
+        "to_version": "17.12",
+        "app_version_after": "17.12.0.002",
+        "post_to_healthy_on_new_s": 351,
+        "final_progress": "null"
+      },
+      "evidence": "+0 s POST /upgrade {\"target_version\":\"17\",\"release_channel\":\"ga\"} -> 201 {\"tracking_id\":\"6e23c071-4843-457d-bd40-bbc855085920\"}\n+6 s (2026-12-14T03:56:47.471Z) upgrade/status progress null status null; project UPGRADING; database.version 15.20.0.002\n+21 s (2026-12-14T03:57:03.014Z) upgrade/status progress 1_started status 0; project UPGRADING; database.version 15.20.0.002\n+160 s (2026-12-14T03:59:21.750Z) upgrade/status progress 2_launched_upgraded_instance status 0; project UPGRADING; database.version 15.20.0.002\n+175 s (2026-12-14T03:59:37.088Z) upgrade/status progress 3_detached_volume_from_upgraded_instance status 0; project UPGRADING; database.version 15.20.0.002\n+180 s (2026-12-14T03:59:42.204Z) upgrade/status progress 4_attached_volume_to_original_instance status 0; project UPGRADING; database.version 15.20.0.002\n+191 s (2026-12-14T03:59:52.533Z) upgrade/status progress 5_initiated_data_upgrade status 0; project UPGRADING; database.version 15.20.0.002\n+289 s (2026-12-14T04:01:30.550Z) upgrade/status progress 6_completed_data_upgrade status 0; project UPGRADING; database.version 15.20.0.002\n+304 s (2026-12-14T04:01:45.898Z) upgrade/status progress 8_attached_volume_to_upgraded_instance status 0; project UPGRADING; database.version 15.20.0.002\n+325 s (2026-12-14T04:02:06.662Z) upgrade/status progress 9_completed_upgrade status 0; project UPGRADING; database.version 15.20.0.002\n+345 s (2026-12-14T04:02:27.275Z) upgrade/status progress 10_completed_post_physical_backup status 1; project UPGRADING; database.version 17.12.0.002\n+351 s (2026-12-14T04:02:32.508Z) upgrade/status progress null status null; project ACTIVE_HEALTHY; database.version 17.12.0.002\n+345 s first acknowledged Management API write on 17.12\nversion(): PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+      "durationMs": 406445
+    },
+    {
+      "id": "UI03e",
+      "title": "UI03e: server identity before the POST and after the upgrade",
+      "status": "info",
+      "detail": "before: 15.20 postmaster 2026-12-13 13:26:04.671796+00 sysid 7709920567453922320 lsn 0/B00B648 xid 1486 synchronous_commit on fsync on; after: 17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 lsn 0/1B083C20 xid 3401 synchronous_commit on fsync on",
+      "measurements": {
+        "pre_sysid": "7709920567453922320",
+        "post_sysid": "7719004838050471105",
+        "pre_addr": "addr#1",
+        "post_addr": "addr#3",
+        "pre_lsn": "0/B00B648",
+        "post_lsn": "0/1B083C20",
+        "pre_xid": "1486",
+        "post_xid": "3401"
+      },
+      "evidence": "{\n \"pre\": {\n  \"v\": \"15.20\",\n  \"pm\": \"2026-12-13 13:26:04.671796+00\",\n  \"sysid\": \"7709920567453922320\",\n  \"addr\": \"addr#1\",\n  \"lsn\": \"0/B00B648\",\n  \"xid\": \"1486\",\n  \"recovery\": \"false\",\n  \"synchronous_commit\": \"on\",\n  \"fsync\": \"on\",\n  \"wal_level\": \"logical\"\n },\n \"post\": {\n  \"v\": \"17.12\",\n  \"pm\": \"2026-12-14 04:02:16.232345+00\",\n  \"sysid\": \"7719004838050471105\",\n  \"addr\": \"addr#3\",\n  \"lsn\": \"0/1B083C20\",\n  \"xid\": \"3401\",\n  \"recovery\": \"false\",\n  \"synchronous_commit\": \"on\",\n  \"fsync\": \"on\",\n  \"wal_level\": \"logical\"\n }\n}",
+      "durationMs": 406445
+    },
+    {
+      "id": "UI03c",
+      "title": "UI03c: client writes through the Management API query endpoint across the window",
+      "status": "info",
+      "detail": "391 attempts, 49 acknowledged, 342 failed; largest gap between acknowledged writes 344 s (seq 13 at +2 s -> seq 356 at +345 s); 2 distinct server_version@postmaster_start among acknowledged writes",
+      "measurements": {
+        "attempts": 391,
+        "acknowledged": 49,
+        "failed": 342,
+        "max_ack_gap_s": 344,
+        "gap_start_after_post_s": 2,
+        "gap_end_after_post_s": 345,
+        "postmasters": 2
+      },
+      "evidence": "seq 1-13 (start +-10..2 s, ack +-10..2 s) ok 15.20 postmaster 2026-12-13 13:26:04.671796+00 sysid 7709920567453922320 addr addr#1 recovery false lsn 0/B00A000..0/B020110 xid 1485..1560\nseq 14-355 (start +3..344 s, ack +3..344 s) FAIL 400 Database is possibly not accessible at the moment\nseq 356-391 (start +345..380 s, ack +346..381 s) ok 17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#3 recovery false lsn 0/190242A0..0/1B062848 xid 3196..3381",
+      "durationMs": 406445
+    },
+    {
+      "id": "UI03d",
+      "title": "UI03d: client writes through the session pooler (5432) across the window",
+      "status": "info",
+      "detail": "377 attempts, 372 acknowledged, 5 failed; largest gap between acknowledged writes 12 s (seq 267 at +256 s -> seq 270 at +268 s); 4 distinct server_version@postmaster_start among acknowledged writes",
+      "measurements": {
+        "attempts": 377,
+        "acknowledged": 372,
+        "failed": 5,
+        "max_ack_gap_s": 12,
+        "gap_start_after_post_s": 256,
+        "gap_end_after_post_s": 268,
+        "postmasters": 4
+      },
+      "evidence": "seq 1-267 (start +-10..256 s, ack +-10..256 s) ok 15.20 postmaster 2026-12-13 13:26:04.671796+00 sysid 7709920567453922320 addr addr#1 recovery false lsn 0/B00B7E0..0/D01D118 xid 1488..2690\nseq 268 (start +257 s, ack +257 s) FAIL Client has encountered a connection error and is not queryable\nseq 269 (start +258 s, ack +268 s) FAIL (EAUTHQUERY) authentication query failed: connection to database not available\nseq 270-320 (start +268..323 s, ack +274..323 s) ok 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 recovery false lsn 0/120117A8..0/120856F0 xid 2703..2922\nseq 321 (start +324 s, ack +324 s) FAIL Client has encountered a connection error and is not queryable\nseq 322-331 (start +325..334 s, ack +325..334 s) ok 17.12 postmaster 2026-12-14 04:01:54.603789+00 sysid 7719004838050471105 addr addr#3 recovery false lsn 0/172B2D78..0/172D1608 xid 3125..3156\nseq 332 (start +335 s, ack +335 s) FAIL Client has encountered a connection error and is not queryable\nseq 333-353 (start +336..356 s, ack +336..356 s) ok 17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#3 recovery false lsn 0/18001630..0/1903C858 xid 3159..3238\nseq 354 (start +357 s, ack +357 s) FAIL Client has encountered a connection error and is not queryable\nseq 355-377 (start +358..380 s, ack +358..380 s) ok 17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#3 recovery false lsn 0/1B0017D0..0/1B062568 xid 3248..3379",
+      "durationMs": 406445
+    },
+    {
+      "id": "UI03f",
+      "title": "UI03f: client writes through the transaction pooler (6543) across the window",
+      "status": "info",
+      "detail": "377 attempts, 372 acknowledged, 5 failed; largest gap between acknowledged writes 12 s (seq 267 at +256 s -> seq 270 at +268 s); 4 distinct server_version@postmaster_start among acknowledged writes",
+      "measurements": {
+        "attempts": 377,
+        "acknowledged": 372,
+        "failed": 5,
+        "max_ack_gap_s": 12,
+        "gap_start_after_post_s": 256,
+        "gap_end_after_post_s": 268,
+        "postmasters": 4
+      },
+      "evidence": "seq 1-267 (start +-10..256 s, ack +-10..256 s) ok 15.20 postmaster 2026-12-13 13:26:04.671796+00 sysid 7709920567453922320 addr addr#1 recovery false lsn 0/B00B678..0/D01D118 xid 1487..2692\nseq 268 (start +257 s, ack +257 s) FAIL Client has encountered a connection error and is not queryable\nseq 269 (start +258 s, ack +268 s) FAIL (EAUTHQUERY) authentication query failed: connection to database not available\nseq 270-320 (start +268..323 s, ack +274..323 s) ok 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 recovery false lsn 0/12010AD8..0/120856F0 xid 2701..2921\nseq 321 (start +324 s, ack +324 s) FAIL Client has encountered a connection error and is not queryable\nseq 322-331 (start +325..334 s, ack +325..334 s) ok 17.12 postmaster 2026-12-14 04:01:54.603789+00 sysid 7719004838050471105 addr addr#3 recovery false lsn 0/172B1BC8..0/172D1608 xid 3124..3155\nseq 332 (start +335 s, ack +335 s) FAIL Client has encountered a connection error and is not queryable\nseq 333-352 (start +336..355 s, ack +336..355 s) ok 17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#3 recovery false lsn 0/180000F8..0/1903BD80 xid 3158..3236\nseq 353 (start +356 s, ack +356 s) FAIL terminating connection due to administrator command\nseq 354-377 (start +357..380 s, ack +357..380 s) ok 17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#3 recovery false lsn 0/1A002CE0..0/1B062568 xid 3242..3380",
+      "durationMs": 406445
+    },
+    {
+      "id": "UI03g",
+      "title": "UI03g: client writes through the direct connection across the window",
+      "status": "info",
+      "detail": "354 attempts, 343 acknowledged, 11 failed; largest gap between acknowledged writes 33 s (seq 325 at +323 s -> seq 331 at +357 s); 3 distinct server_version@postmaster_start among acknowledged writes",
+      "measurements": {
+        "attempts": 354,
+        "acknowledged": 343,
+        "failed": 11,
+        "max_ack_gap_s": 33,
+        "gap_start_after_post_s": 323,
+        "gap_end_after_post_s": 357,
+        "postmasters": 3
+      },
+      "evidence": "seq 1-267 (start +-10..256 s, ack +-10..256 s) ok 15.20 postmaster 2026-12-13 13:26:04.671796+00 sysid 7709920567453922320 addr addr#1 recovery false lsn 0/B00B958..0/D01D118 xid 1489..2691\nseq 268 (start +257 s, ack +257 s) FAIL Client has encountered a connection error and is not queryable\nseq 269 (start +258 s, ack +258 s) FAIL the database system is shutting down\nseq 270 (start +259 s, ack +259 s) FAIL Connection terminated unexpectedly\nseq 271-273 (start +260..268 s, ack +264..272 s) FAIL connect ECONNREFUSED <ipv6>\nseq 274-325 (start +272..323 s, ack +272..323 s) ok 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 recovery false lsn 0/1200F198..0/120859D0 xid 2699..2923\nseq 326 (start +324 s, ack +324 s) FAIL Client has encountered a connection error and is not queryable\nseq 327-330 (start +325..349 s, ack +333..357 s) FAIL connect ECONNREFUSED <ipv6>\nseq 331-354 (start +357..380 s, ack +357..380 s) ok 17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#3 recovery false lsn 0/1A001600..0/1B062000 xid 3241..3378",
+      "durationMs": 406445
+    },
+    {
+      "id": "UI03h",
+      "title": "UI03h: client writes through the Data API (PostgREST) across the window",
+      "status": "info",
+      "detail": "272 attempts, 41 acknowledged, 231 failed; largest gap between acknowledged writes 321 s (seq 31 at +20 s -> seq 260 at +341 s); 2 distinct server_version@postmaster_start among acknowledged writes",
+      "measurements": {
+        "attempts": 272,
+        "acknowledged": 41,
+        "failed": 231,
+        "max_ack_gap_s": 321,
+        "gap_start_after_post_s": 20,
+        "gap_end_after_post_s": 341,
+        "postmasters": 2
+      },
+      "evidence": "seq 1-31 (start +-10..20 s, ack +-10..20 s) ok 15.20 postmaster 2026-12-13 13:26:04.671796+00 sysid 7709920567453922320 addr addr#2 recovery false lsn 0/B00BAD0..0/B036080 xid 1490..1668\nseq 32-255 (start +21..321 s, ack +22..322 s) FAIL 503 upstream connect error or disconnect/reset before headers. retried and the latest reset reason: remote connection failure\nseq 256 (start +322 s, ack +324 s) FAIL 525 <!DOCTYPE html> <!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]--> <!--[if IE 7]> <html class=\"no-js ie7 oldie\" \nseq 257-258 (start +324..325 s, ack +324..325 s) FAIL 521 <!DOCTYPE html> <!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]--> <!--[if IE 7]> <html class=\"no-js ie7 oldie\" \nseq 259 (start +326 s, ack +341 s) FAIL The operation timed out.\nseq 260-261 (start +341..342 s, ack +341..342 s) ok 17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#2 recovery false lsn 0/19017BC0..0/19017FF0 xid 3176..3179\nseq 262 (start +343 s, ack +358 s) FAIL The operation timed out.\nseq 263-264 (start +358..359 s, ack +358..359 s) ok 17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#2 recovery false lsn 0/1B0007A8..0/1B001E40 xid 3245..3250\nseq 265 (start +360 s, ack +375 s) FAIL The operation timed out.\nseq 266-271 (start +375..380 s, ack +375..380 s) ok 17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#2 recovery false lsn 0/1B034590..0/1B061E18 xid 3340..3377\nseq 272 (start +381 s, ack +396 s) FAIL The operation timed out.",
+      "durationMs": 406445
+    },
+    {
+      "id": "UI04a",
+      "title": "UI04a: amcheck after the upgrade",
+      "status": "pass",
+      "detail": "amcheck 1.4 in pg_catalog: heap 9/9, bt_index_check 16/16, bt_index_parent_check 16/16 clean (before: heap 9/9, btree 16/16)",
+      "measurements": {
+        "amcheck_version": "1.4",
+        "heap_ok": "9/9",
+        "btree_ok": "16/16",
+        "btree_parent_ok": "16/16"
+      },
+      "evidence": "heap cron.job: ok\nheap cron.job_run_details: ok\nheap pgmq.a_ui_q: ok\nheap pgmq.meta: ok\nheap pgmq.q_ui_q: ok\nheap ui_client: ok\nheap ui_events: ok\nheap ui_minute: ok\nheap ui_ticks: ok\nbtree cron.jobname_username_uniq: ok\nbtree_parent cron.jobname_username_uniq: ok\nbtree cron.job_pkey: ok\nbtree_parent cron.job_pkey: ok\nbtree cron.job_run_details_pkey: ok\nbtree_parent cron.job_run_details_pkey: ok\nbtree pgmq.archived_at_idx_ui_q: ok\nbtree_parent pgmq.archived_at_idx_ui_q: ok\nbtree pgmq.a_ui_q_pkey: ok\nbtree_parent pgmq.a_ui_q_pkey: ok\nbtree pgmq.meta_queue_name_key: ok\nbtree_parent pgmq.meta_queue_name_key: ok\nbtree pgmq.q_ui_q_pkey: ok\nbtree_parent pgmq.q_ui_q_pkey: ok\nbtree pgmq.q_ui_q_vt_idx: ok\nbtree_parent pgmq.q_ui_q_vt_idx: ok\nbtree ui_client_pkey: ok\nbtree_parent ui_client_pkey: ok\nbtree ui_client_src_seq_key: ok\nbtree_parent ui_client_src_seq_key: ok\nbtree ui_events_created_at_idx: ok\nbtree_parent ui_events_created_at_idx: ok\nbtree ui_events_payload_idx: ok\nbtree_parent ui_events_payload_idx: ok\nbtree ui_events_pkey: ok\nbtree_parent ui_events_pkey: ok\nbtree ui_minute_pkey: ok\nbtree_parent ui_minute_pkey: ok\nbtree ui_ticks_at_idx: ok\nbtree_parent ui_ticks_at_idx: ok\nbtree ui_ticks_pkey: ok\nbtree_parent ui_ticks_pkey: ok",
+      "durationMs": 7293
+    },
+    {
+      "id": "UI04b",
+      "title": "UI04b: sequences at or above max(column) after the upgrade",
+      "status": "pass",
+      "detail": "8/8 at or above their column max",
+      "measurements": {
+        "seq_ok": "8/8"
+      },
+      "evidence": "cron.job.jobid <- cron.jobid_seq: last_value 2, max 2\ncron.job_run_details.runid <- cron.runid_seq: last_value 117, max 117\npgmq.q_ui_q.msg_id <- pgmq.q_ui_q_msg_id_seq: last_value 324, max null\npublic.ui_client.id <- ui_client_id_seq: last_value 1023, max 1023\npublic.ui_events.id <- ui_events_id_seq: last_value 2160, max 2160\npublic.ui_minute.id <- ui_minute_id_seq: last_value 9, max 9\npublic.ui_ticks.id <- ui_ticks_id_seq: last_value 108, max 108\npgmq.a_ui_q.msg_id <- pgmq.q_ui_q_msg_id_seq (queue sequence): last_value 324, max 324",
+      "durationMs": 7293
+    },
+    {
+      "id": "UI04c",
+      "title": "UI04c: acknowledged writes and baseline rows kept",
+      "status": "fail",
+      "detail": "acknowledged writes present: mgmt 49/49, pooler 321/372, txn 321/372, direct 291/343, rest 41/41 (lost ones started +272 s to +323 s after the POST); baseline rows still present: ticks 35/35, archive 52/52, job_run_details 38/38",
+      "measurements": {
+        "acked_mgmt": 49,
+        "lost_mgmt": 0,
+        "acked_pooler": 372,
+        "lost_pooler": 51,
+        "acked_txn": 372,
+        "lost_txn": 51,
+        "acked_direct": 343,
+        "lost_direct": 52,
+        "acked_rest": 41,
+        "lost_rest": 0,
+        "baseline_ticks_kept": "35/35",
+        "baseline_archive_kept": "52/52",
+        "baseline_job_runs_kept": "38/38"
+      },
+      "evidence": "direct seq 274 start +272 s ack +272 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1200F198 xid 2699 recovery false\ndirect seq 275 start +273 s ack +273 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12010960 xid 2700 recovery false\ntxn seq 270 start +268 s ack +274 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12010AD8 xid 2701 recovery false\ntxn seq 271 start +274 s ack +274 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12011640 xid 2702 recovery false\npooler seq 270 start +268 s ack +274 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120117A8 xid 2703 recovery false\npooler seq 271 start +274 s ack +274 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12012390 xid 2704 recovery false\ndirect seq 276 start +274 s ack +274 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12012508 xid 2705 recovery false\ntxn seq 272 start +275 s ack +275 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12012680 xid 2706 recovery false\npooler seq 272 start +275 s ack +275 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120127E8 xid 2707 recovery false\ndirect seq 277 start +275 s ack +275 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12012960 xid 2708 recovery false\ntxn seq 273 start +276 s ack +276 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12012AD8 xid 2709 recovery false\npooler seq 273 start +276 s ack +276 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12012C40 xid 2710 recovery false\ndirect seq 278 start +276 s ack +276 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12012DB8 xid 2711 recovery false\ntxn seq 274 start +277 s ack +277 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12012F30 xid 2712 recovery false\npooler seq 274 start +277 s ack +277 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12013098 xid 2713 recovery false\ndirect seq 279 start +277 s ack +277 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202BE68 xid 2721 recovery false\ntxn seq 275 start +278 s ack +278 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202BFE0 xid 2722 recovery false\npooler seq 275 start +278 s ack +278 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202C160 xid 2723 recovery false\ndirect seq 280 start +278 s ack +278 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202C2D8 xid 2724 recovery false\ntxn seq 276 start +279 s ack +279 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202C450 xid 2725 recovery false\npooler seq 276 start +279 s ack +279 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202C5B8 xid 2726 recovery false\ndirect seq 281 start +279 s ack +279 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202C730 xid 2727 recovery false\ntxn seq 277 start +280 s ack +280 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202C8A8 xid 2728 recovery false\npooler seq 277 start +280 s ack +280 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202CA10 xid 2729 recovery false\ndirect seq 282 start +280 s ack +280 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202CB88 xid 2730 recovery false\ntxn seq 278 start +281 s ack +281 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202CD00 xid 2731 recovery false\npooler seq 278 start +281 s ack +281 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202CD00 xid 2732 recovery false\ndirect seq 283 start +281 s ack +281 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202CFE0 xid 2733 recovery false\ntxn seq 279 start +282 s ack +282 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202D158 xid 2734 recovery false\npooler seq 279 start +282 s ack +282 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1202D2C0 xid 2735 recovery false\ndirect seq 284 start +282 s ack +282 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12034030 xid 2742 recovery false\ntxn seq 280 start +283 s ack +283 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120341A8 xid 2743 recovery false\npooler seq 280 start +283 s ack +283 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12034310 xid 2744 recovery false\ndirect seq 285 start +283 s ack +283 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12034488 xid 2745 recovery false\ntxn seq 281 start +284 s ack +284 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12034668 xid 2746 recovery false\npooler seq 281 start +284 s ack +284 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12034668 xid 2747 recovery false\ndirect seq 286 start +284 s ack +284 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12034948 xid 2748 recovery false\ntxn seq 282 start +285 s ack +285 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12034AC0 xid 2749 recovery false\npooler seq 282 start +285 s ack +285 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12034C28 xid 2750 recovery false\ndirect seq 287 start +285 s ack +285 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12034DA0 xid 2751 recovery false\ntxn seq 283 start +286 s ack +286 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12034F18 xid 2752 recovery false\npooler seq 283 start +286 s ack +286 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12035080 xid 2753 recovery false\ndirect seq 288 start +286 s ack +286 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120351F8 xid 2754 recovery false\ntxn seq 284 start +287 s ack +287 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12035370 xid 2755 recovery false\npooler seq 284 start +287 s ack +287 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12035370 xid 2756 recovery false\ndirect seq 289 start +287 s ack +287 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12039BE0 xid 2763 recovery false\ntxn seq 285 start +288 s ack +288 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12039D58 xid 2764 recovery false\npooler seq 285 start +288 s ack +288 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12039D58 xid 2765 recovery false\ndirect seq 290 start +288 s ack +288 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203A050 xid 2766 recovery false\npooler seq 286 start +289 s ack +289 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203A1C8 xid 2768 recovery false\ntxn seq 286 start +289 s ack +289 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203A1C8 xid 2767 recovery false\ndirect seq 291 start +289 s ack +289 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203A4A8 xid 2769 recovery false\ntxn seq 287 start +290 s ack +290 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203A620 xid 2770 recovery false\npooler seq 287 start +290 s ack +290 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203A620 xid 2771 recovery false\ndirect seq 292 start +290 s ack +290 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203A900 xid 2772 recovery false\ntxn seq 288 start +291 s ack +291 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203AA78 xid 2773 recovery false\npooler seq 288 start +291 s ack +291 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203AA78 xid 2774 recovery false\ndirect seq 293 start +291 s ack +291 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203AD58 xid 2775 recovery false\ntxn seq 289 start +292 s ack +292 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203AED0 xid 2776 recovery false\npooler seq 289 start +292 s ack +292 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203AED0 xid 2777 recovery false\ndirect seq 294 start +292 s ack +292 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203F6D0 xid 2784 recovery false\npooler seq 290 start +293 s ack +293 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203F848 xid 2785 recovery false\ntxn seq 290 start +293 s ack +293 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203F848 xid 2786 recovery false\ndirect seq 295 start +293 s ack +293 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203FB28 xid 2787 recovery false\npooler seq 291 start +294 s ack +294 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203FCA0 xid 2789 recovery false\ntxn seq 291 start +294 s ack +294 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203FCA0 xid 2788 recovery false\ndirect seq 296 start +294 s ack +294 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1203FF80 xid 2790 recovery false\ntxn seq 292 start +295 s ack +295 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12040178 xid 2792 recovery false\npooler seq 292 start +295 s ack +295 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12040178 xid 2791 recovery false\ndirect seq 297 start +295 s ack +295 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12040458 xid 2793 recovery false\ntxn seq 293 start +296 s ack +296 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12040C30 xid 2794 recovery false\npooler seq 293 start +296 s ack +296 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12040C30 xid 2795 recovery false\ndirect seq 298 start +296 s ack +296 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12040F10 xid 2796 recovery false\npooler seq 294 start +297 s ack +297 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12041088 xid 2798 recovery false\ntxn seq 294 start +297 s ack +297 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12041088 xid 2797 recovery false\ndirect seq 299 start +297 s ack +297 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12045A60 xid 2805 recovery false\ntxn seq 295 start +298 s ack +298 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12045BD8 xid 2806 recovery false\npooler seq 295 start +298 s ack +298 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12045BD8 xid 2807 recovery false\ndirect seq 300 start +298 s ack +298 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12045EB8 xid 2808 recovery false\ntxn seq 296 start +299 s ack +299 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12046048 xid 2809 recovery false\npooler seq 296 start +299 s ack +299 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12046048 xid 2810 recovery false\ndirect seq 301 start +299 s ack +299 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12046328 xid 2811 recovery false\ntxn seq 297 start +300 s ack +300 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120464A0 xid 2812 recovery false\npooler seq 297 start +300 s ack +300 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120464A0 xid 2813 recovery false\ndirect seq 302 start +300 s ack +300 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12046780 xid 2814 recovery false\ntxn seq 298 start +301 s ack +301 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120468F8 xid 2816 recovery false\npooler seq 298 start +301 s ack +301 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120468F8 xid 2815 recovery false\ndirect seq 303 start +301 s ack +301 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12046BD8 xid 2817 recovery false\npooler seq 299 start +302 s ack +302 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12046D50 xid 2818 recovery false\ntxn seq 299 start +302 s ack +302 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12046EC8 xid 2819 recovery false\ndirect seq 304 start +302 s ack +302 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12071FE0 xid 2830 recovery false\ntxn seq 300 start +303 s ack +303 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120722C8 xid 2832 recovery false\npooler seq 300 start +303 s ack +303 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120722C8 xid 2831 recovery false\ndirect seq 305 start +303 s ack +303 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12072700 xid 2833 recovery false\npooler seq 301 start +304 s ack +304 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12072878 xid 2835 recovery false\ntxn seq 301 start +304 s ack +304 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12072878 xid 2834 recovery false\ndirect seq 306 start +304 s ack +304 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12072B58 xid 2836 recovery false\ntxn seq 302 start +305 s ack +305 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12072CD0 xid 2837 recovery false\npooler seq 302 start +305 s ack +305 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12072CD0 xid 2838 recovery false\ndirect seq 307 start +305 s ack +305 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12072FB0 xid 2839 recovery false\npooler seq 303 start +306 s ack +306 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12073190 xid 2840 recovery false\ntxn seq 303 start +306 s ack +306 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12073190 xid 2841 recovery false\ndirect seq 308 start +306 s ack +306 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12073470 xid 2842 recovery false\ntxn seq 304 start +307 s ack +307 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120735E8 xid 2843 recovery false\npooler seq 304 start +307 s ack +307 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120735E8 xid 2844 recovery false\ndirect seq 309 start +307 s ack +307 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12077348 xid 2851 recovery false\ntxn seq 305 start +308 s ack +308 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120774C0 xid 2853 recovery false\npooler seq 305 start +308 s ack +308 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120774C0 xid 2852 recovery false\ndirect seq 310 start +308 s ack +308 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120777A0 xid 2854 recovery false\ntxn seq 306 start +309 s ack +309 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12077918 xid 2856 recovery false\npooler seq 306 start +309 s ack +309 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12077918 xid 2855 recovery false\ndirect seq 311 start +309 s ack +309 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12077BF8 xid 2857 recovery false\ntxn seq 307 start +310 s ack +310 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12077D70 xid 2858 recovery false\npooler seq 307 start +310 s ack +310 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12077D70 xid 2859 recovery false\ndirect seq 312 start +310 s ack +310 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12078068 xid 2860 recovery false\ntxn seq 308 start +311 s ack +311 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120781E0 xid 2861 recovery false\npooler seq 308 start +311 s ack +311 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12078348 xid 2862 recovery false\ndirect seq 313 start +311 s ack +311 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120784C0 xid 2863 recovery false\ntxn seq 309 start +312 s ack +312 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12078638 xid 2864 recovery false\npooler seq 309 start +312 s ack +312 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12078638 xid 2865 recovery false\ndirect seq 314 start +312 s ack +312 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207BE98 xid 2872 recovery false\npooler seq 310 start +313 s ack +313 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207C028 xid 2874 recovery false\ntxn seq 310 start +313 s ack +313 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207C028 xid 2873 recovery false\ndirect seq 315 start +313 s ack +313 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207C308 xid 2875 recovery false\npooler seq 311 start +314 s ack +314 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207C480 xid 2877 recovery false\ntxn seq 311 start +314 s ack +314 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207C480 xid 2876 recovery false\ndirect seq 316 start +314 s ack +314 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207C760 xid 2878 recovery false\npooler seq 312 start +315 s ack +315 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207C8D8 xid 2880 recovery false\ntxn seq 312 start +315 s ack +315 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207C8D8 xid 2879 recovery false\ndirect seq 317 start +315 s ack +315 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207CBB8 xid 2881 recovery false\npooler seq 313 start +316 s ack +316 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207CD30 xid 2883 recovery false\ntxn seq 313 start +316 s ack +316 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207CD30 xid 2882 recovery false\ndirect seq 318 start +316 s ack +316 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207D010 xid 2884 recovery false\npooler seq 314 start +317 s ack +317 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207D1F0 xid 2886 recovery false\ntxn seq 314 start +317 s ack +317 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/1207D1F0 xid 2885 recovery false\ndirect seq 319 start +317 s ack +317 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120805E0 xid 2893 recovery false\npooler seq 315 start +318 s ack +318 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12080758 xid 2894 recovery false\ntxn seq 315 start +318 s ack +318 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12080758 xid 2895 recovery false\ndirect seq 320 start +318 s ack +318 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120811E0 xid 2902 recovery false\npooler seq 316 start +319 s ack +319 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12081358 xid 2904 recovery false\ntxn seq 316 start +319 s ack +319 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12081358 xid 2903 recovery false\ndirect seq 321 start +319 s ack +319 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12081638 xid 2905 recovery false\ntxn seq 317 start +320 s ack +320 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120817B0 xid 2907 recovery false\npooler seq 317 start +320 s ack +320 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120817B0 xid 2906 recovery false\ndirect seq 322 start +320 s ack +320 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12081A90 xid 2908 recovery false\ntxn seq 318 start +321 s ack +321 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12081C08 xid 2909 recovery false\npooler seq 318 start +321 s ack +321 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12081C08 xid 2910 recovery false\ndirect seq 323 start +321 s ack +321 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12081EE8 xid 2911 recovery false\ntxn seq 319 start +322 s ack +322 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12082078 xid 2912 recovery false\npooler seq 319 start +322 s ack +322 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12082078 xid 2913 recovery false\ndirect seq 324 start +322 s ack +322 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/12085578 xid 2920 recovery false\npooler seq 320 start +323 s ack +323 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120856F0 xid 2922 recovery false\ntxn seq 320 start +323 s ack +323 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120856F0 xid 2921 recovery false\ndirect seq 325 start +323 s ack +323 s: 15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1 lsn 0/120859D0 xid 2923 recovery false",
+      "durationMs": 7293
+    },
+    {
+      "id": "UI04e",
+      "title": "UI04e: identity of the servers that acknowledged lost and kept writes",
+      "status": "info",
+      "detail": "6 server identities among acknowledged writes; original 15: postmaster 2026-12-13 13:26:04.671796+00 sysid 7709920567453922320 addr addr#1 lsn 0/B00B648; 17 after: postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#3 lsn 0/1B083C20 txid_current 3401; highest txid in any acknowledged write 3381",
+      "measurements": {
+        "identities": 6,
+        "post_txid": "3401",
+        "max_acked_txid": "3381",
+        "post_lsn": "0/1B083C20"
+      },
+      "evidence": "15.20 postmaster 2026-12-13 13:26:04.671796+00 sysid 7709920567453922320 addr addr#1: lost 0, kept 814 (paths mgmt+txn+pooler+direct); ack +-10..+256 s; lsn 0/B00A000..0/D01D118; xid 1485..2692; sysid = original 15\n15.20 postmaster 2026-12-13 13:26:04.671796+00 sysid 7709920567453922320 addr addr#2: lost 0, kept 31 (paths rest); ack +-10..+20 s; lsn 0/B00BAD0..0/B036080; xid 1490..1668; sysid = original 15\n15.20 postmaster 2026-12-14 04:01:13.877546+00 sysid 7709920567453922320 addr addr#1: lost 154, kept 0 (paths direct+txn+pooler); ack +272..+323 s; lsn 0/1200F198..0/120859D0; xid 2699..2923; sysid = original 15\n17.12 postmaster 2026-12-14 04:01:54.603789+00 sysid 7719004838050471105 addr addr#3: lost 0, kept 20 (paths txn+pooler); ack +325..+334 s; lsn 0/172B1BC8..0/172D1608; xid 3124..3156; sysid = 17 instance\n17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#3: lost 0, kept 148 (paths txn+pooler+mgmt+direct); ack +336..+381 s; lsn 0/180000F8..0/1B062848; xid 3158..3381; sysid = 17 instance\n17.12 postmaster 2026-12-14 04:02:16.232345+00 sysid 7719004838050471105 addr addr#2: lost 0, kept 10 (paths rest); ack +341..+380 s; lsn 0/19017BC0..0/1B061E18; xid 3176..3377; sysid = 17 instance",
+      "durationMs": 7293
+    },
+    {
+      "id": "UI04f",
+      "title": "UI04f: pg_cron rows present from each restarted old-version postmaster's window",
+      "status": "info",
+      "detail": "postmaster 2026-12-14 04:01:13.877546+00 to 2026-12-14T04:02:05.241Z (writes lost 154, kept 0): job_run_details 4, ui_ticks 3, ui_minute 1",
+      "measurements": {
+        "runs_04:01:13": 4
+      },
+      "durationMs": 7293
+    },
+    {
+      "id": "UI04d",
+      "title": "UI04d: cron and pgmq catalog before and after",
+      "status": "info",
+      "detail": "17.12; amcheck 1.4, pg_cron 1.6.4, pgmq 1.5.1; cron.job identical; cron relations identical; pg_cron OIDs changed; pgmq tables identical",
+      "measurements": {
+        "server_version": "17.12",
+        "extensions": "amcheck 1.4, pg_cron 1.6.4, pgmq 1.5.1",
+        "cron_jobs_identical": "yes",
+        "cron_oids_unchanged": "no",
+        "cron_identity_before": "ext=17618 ns=17619 job=17621/17658 jrd=17640/17640",
+        "cron_identity_after": "ext=16424 ns=16425 job=17621/17658 jrd=17640/17640"
+      },
+      "evidence": "before cron.job: [{\"jobid\":1,\"jobname\":\"ui-tick\",\"schedule\":\"5 seconds\",\"active\":true,\"username\":\"postgres\"},{\"jobid\":2,\"jobname\":\"ui-minute\",\"schedule\":\"* * * * *\",\"active\":true,\"username\":\"postgres\"}]\nafter  cron.job: [{\"jobid\":1,\"jobname\":\"ui-tick\",\"schedule\":\"5 seconds\",\"active\":true,\"username\":\"postgres\"},{\"jobid\":2,\"jobname\":\"ui-minute\",\"schedule\":\"* * * * *\",\"active\":true,\"username\":\"postgres\"}]\nbefore cron: job:r, job_pkey:i, job_run_details:r, job_run_details_pkey:i, jobid_seq:S, jobname_username_uniq:i, runid_seq:S\nafter  cron: job:r, job_pkey:i, job_run_details:r, job_run_details_pkey:i, jobid_seq:S, jobname_username_uniq:i, runid_seq:S\nbefore pgmq: a_ui_q:r, meta:r, q_ui_q:r\nafter  pgmq: a_ui_q:r, meta:r, q_ui_q:r\nbefore extensions: amcheck 1.3, pg_cron 1.6.4, pgmq 1.5.1\nafter counts: {\"ui_events\":1620,\"ui_ticks\":108,\"ui_minute\":9,\"ui_client\":1023,\"queue\":0,\"archive\":162,\"job_run_details\":117} runs succeeded=117",
+      "durationMs": 7293
+    },
+    {
+      "id": "UI06a",
+      "title": "UI06a: ui-tick (5 seconds) across the window",
+      "status": "pass",
+      "detail": "POST at 2026-12-14T03:56:41.832Z; last tick on 15 2026-12-14 04:00:55.123135+00, first on 17 2026-12-14 04:01:53.624088+00; gap 58.5 s = about 11 runs never started; 44 ticks on 17 so far (median gap 5.01 s); first new tick -39 s after UI03 saw it healthy",
+      "measurements": {
+        "ticks_old": 90,
+        "ticks_new": 44,
+        "tick_gap_s": 58.5,
+        "tick_runs_missed": 11,
+        "tick_median_gap_new_s": 5.01,
+        "last_old_after_post_s": 253.3,
+        "first_new_after_healthy_s": -38.9
+      },
+      "durationMs": 129292
+    },
+    {
+      "id": "UI06b",
+      "title": "UI06b: ui-minute ('* * * * *') across the window",
+      "status": "pass",
+      "detail": "last on 15 2026-12-14 04:00:00.342553+00, first on 17 2026-12-14 04:02:00.035862+00; gap 119.7 s = about 1 minutes skipped; 4 runs on 17",
+      "measurements": {
+        "minute_old": 7,
+        "minute_new": 4,
+        "minute_gap_s": 119.7
+      },
+      "durationMs": 129292
+    },
+    {
+      "id": "UI06c",
+      "title": "UI06c: cron.job_run_details around the window",
+      "status": "info",
+      "detail": "since POST-60s: ui-minute succeeded=9, ui-tick succeeded=107; non-succeeded rows overall 0; rows started inside the tick gap: succeeded=1",
+      "measurements": {
+        "non_succeeded_runs": 0,
+        "runs_in_gap": 1
+      },
+      "evidence": "{\n \"byStatus\": [\n  {\n   \"jobname\": \"ui-minute\",\n   \"status\": \"succeeded\",\n   \"n\": 9,\n   \"first\": \"2026-12-14 03:56:00.097322+00\",\n   \"last\": \"2026-12-14 04:05:00.029089+00\"\n  },\n  {\n   \"jobname\": \"ui-tick\",\n   \"status\": \"succeeded\",\n   \"n\": 107,\n   \"first\": \"2026-12-14 03:55:43.996977+00\",\n   \"last\": \"2026-12-14 04:05:31.705787+00\"\n  }\n ],\n \"failures\": [],\n \"inGap\": [\n  {\n   \"status\": \"succeeded\",\n   \"n\": 1\n  }\n ]\n}",
+      "durationMs": 129292
+    },
+    {
+      "id": "UI06d",
+      "title": "UI06d: pgmq on the new major",
+      "status": "pass",
+      "detail": "44/44 new-major ticks sent and read (archived 66, deleted 66); direct send 403, read 403, archive true; metrics length 0, total 403",
+      "measurements": {
+        "new_ticks": 44,
+        "new_ticks_moved": 44,
+        "direct_round_trip": "ok"
+      },
+      "durationMs": 129292
+    },
+    {
+      "id": "UI06e-session",
+      "title": "UI06e: acknowledged writes visible after the settle, read through the session pooler",
+      "status": "fail",
+      "detail": "1023/1177 acknowledged writes visible (1023 rows)",
+      "measurements": {
+        "missing": 154
+      },
+      "durationMs": 129292
+    },
+    {
+      "id": "UI06e-direct",
+      "title": "UI06e: acknowledged writes visible after the settle, read through the direct connection",
+      "status": "fail",
+      "detail": "1023/1177 acknowledged writes visible (1023 rows)",
+      "measurements": {
+        "missing": 154
+      },
+      "durationMs": 129292
+    },
+    {
+      "id": "UI99",
+      "title": "UI99: project deleted and gone from the listing",
+      "status": "pass",
+      "detail": "DELETE 200; absent from GET /projects after 0 s",
+      "measurements": {
+        "delete_status": 200,
+        "gone_from_listing_s": 0
+      },
+      "durationMs": 2338
+    }
+  ]
+}

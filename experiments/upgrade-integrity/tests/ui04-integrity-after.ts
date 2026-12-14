@@ -190,8 +190,8 @@ const mod: TestModule = {
       id: "UI04d",
       title: "UI04d: cron and pgmq catalog before and after",
       status: "info",
-      detail: `${after.serverVersion}; ${after.extensions}; cron.job ${jobsA === jobsB ? "identical" : "changed"}; cron relations ${after.cronTables === b.snap.cronTables ? "identical" : "changed"}; pgmq tables ${after.pgmqTables === b.snap.pgmqTables ? "identical" : "changed"}`,
-      measurements: { server_version: after.serverVersion, extensions: after.extensions, cron_jobs_identical: jobsA === jobsB ? "yes" : "no" },
+      detail: `${after.serverVersion}; ${after.extensions}; cron.job ${jobsA === jobsB ? "identical" : "changed"}; cron relations ${after.cronTables === b.snap.cronTables ? "identical" : "changed"}; pg_cron OIDs ${after.cronIdentity === b.snap.cronIdentity ? "unchanged" : "changed"}; pgmq tables ${after.pgmqTables === b.snap.pgmqTables ? "identical" : "changed"}`,
+      measurements: { server_version: after.serverVersion, extensions: after.extensions, cron_jobs_identical: jobsA === jobsB ? "yes" : "no", cron_oids_unchanged: after.cronIdentity === b.snap.cronIdentity ? "yes" : "no", cron_identity_before: b.snap.cronIdentity, cron_identity_after: after.cronIdentity },
       evidence: redact(
         `before cron.job: ${jobsB}\nafter  cron.job: ${jobsA}\nbefore cron: ${b.snap.cronTables}\nafter  cron: ${after.cronTables}\nbefore pgmq: ${b.snap.pgmqTables}\nafter  pgmq: ${after.pgmqTables}\nbefore extensions: ${b.snap.extensions}\nafter counts: ${JSON.stringify(after.counts)} runs ${after.runStatus}`,
       ),
