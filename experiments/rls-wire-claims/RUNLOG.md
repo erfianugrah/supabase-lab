@@ -69,3 +69,35 @@ env (wrangler auth; self-skips without them).
   and retry the create. The probe worker needs `nodejs_compat` for
   postgres.js. wrangler auth works with its stored Global API Key +
   CLOUDFLARE_ACCOUNT_ID (no API token needed).
+
+## 2026-12-14 - C04, set_config(..., true) through 6543 under concurrent clients (one run)
+
+One fresh Pro-org Micro (Pro plan, not Team), ap-southeast-1, PostgreSQL 17.12 (image
+17.12.0.002), `PVLAB_REF`; artifact
+`out/2026-12-14/run-2026-12-14T03-56-21-017Z.json`. Custom login role
+`c04_app` (no BYPASSRLS), RLS policy on `request.jwt.claims ->> 'tenant'`,
+8 tenants x 5 rows, Supavisor transaction mode (aws-1 host), node-postgres.
+
+- C04a: 40 clients x 40 iterations of `begin; select
+  set_config('request.jwt.claims', ..., true); read; commit;` each followed by
+  an unclaimed read in its own transaction, 4259 ms in total over 16 distinct
+  backend pids (peak 16 `c04_app` backends). 1600 claimed reads: 0 returned
+  another tenant's rows, 0 a wrong count. 1600 unclaimed reads: 0 saw a claim,
+  0 saw a row. 0 errors.
+- C04b: `select set_config(..., true)` sent alone with no BEGIN, then the
+  read as the next statement: the read saw no claim and 0 rows (the claim
+  ended with its own one-statement transaction). The same two statements in
+  one simple-query string: claim present, 5 rows of the right tenant.
+- C04c control: one client ran `set_config(..., false)` (session scope);
+  3 of 38 unclaimed reads from the other clients saw that claim and its 5
+  rows, all on the setter's backend pid. Same hazard as C01e's bare SET.
+
+So with the claim set inside an explicit transaction, nothing reached another
+client in 3200 reads on 16 shared backends; outside one it either vanishes
+(fails closed, 0 rows) or, at session scope, leaks. Not run: the session
+pooler and dedicated PgBouncer under the same load, extended-protocol
+pipelining, prepared statements, Small or larger.
+
+C04's cleanup originally used `drop owned by c04_app`, which `postgres` is
+refused (42501, "Only roles with privileges of role ... may drop objects
+owned by it"); the module now drops the table and revokes before `drop role`.

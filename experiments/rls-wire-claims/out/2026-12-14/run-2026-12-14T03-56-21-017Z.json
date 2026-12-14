@@ -1,0 +1,63 @@
+{
+  "startedAt": "2026-12-14T03:56:21.017Z",
+  "finishedAt": "2026-12-14T03:56:28.662Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "projectRegion": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "rls-wire-claims",
+  "labCommit": "b910c167",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "C04a",
+      "title": "C04a: per-transaction claims under concurrent clients sharing pooled backends",
+      "status": "pass",
+      "detail": "40 clients x 40 iterations in 4259 ms over 16 distinct backends (peak 16 c04_app backends sampled). Claimed reads 1600: other-tenant rows 0, wrong count 0. Unclaimed reads 1600: saw a claim 0, saw rows 0. Errors 0.",
+      "measurements": {
+        "clients": 40,
+        "iterations": 40,
+        "claimed_reads": 1600,
+        "other_tenant_reads": 0,
+        "wrong_count_reads": 0,
+        "unclaimed_reads": 1600,
+        "unclaimed_saw_claim": 0,
+        "unclaimed_saw_rows": 0,
+        "distinct_backend_pids": 16,
+        "peak_role_backends": 16,
+        "errors": 0,
+        "duration_ms": 4259
+      },
+      "durationMs": 7646
+    },
+    {
+      "id": "C04b",
+      "title": "C04b: set_config(..., true) outside an explicit transaction",
+      "status": "info",
+      "detail": "Two statements, no BEGIN: set_config returned the value; the next statement saw claim '' and 0 rows. One simple-query string 'select set_config(...); read': claim '{\"tenant\":\"t2\"}', tenants [t2], 5 rows.",
+      "measurements": {
+        "separate_statements_rows": 0,
+        "separate_statements_claim_seen": "no",
+        "one_string_rows": 5,
+        "one_string_tenants": "t2"
+      },
+      "durationMs": 7646
+    },
+    {
+      "id": "C04c",
+      "title": "C04c: control - session-scope set_config(..., false) reaches other clients",
+      "status": "info",
+      "detail": "After one client ran set_config(..., false), 3 of 38 unclaimed reads from 38 other clients saw the claim; first: pid 6886 (setter's pid 6886) saw {\"tenant\":\"t3\"}, 5 rows.",
+      "measurements": {
+        "session_scope_reads": 38,
+        "session_scope_leaked_reads": 3
+      },
+      "durationMs": 7646
+    }
+  ]
+}

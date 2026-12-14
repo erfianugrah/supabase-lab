@@ -164,3 +164,28 @@ Not run: Small or larger compute, more jobs than `max_connections` allows,
 jobs longer than a minute on an every-minute schedule, the "job startup
 timeout" message.
 
+
+## 2026-12-14 - CB07, a job still running at its next scheduled time (one run)
+
+One fresh Pro-org Micro (Pro plan, not Team), ap-southeast-1, PostgreSQL 17.12 (image
+17.12.0.002), reused through `PVLAB_CB_REF`; artifact
+`out/2026-12-14/run-2026-12-14T03-56-20-913Z.json`. Two jobs for 331 s, with
+`pg_stat_activity` sampled every 2 s:
+
+- CB07a `* * * * *` running `pg_sleep(75)`: 4 runs started against 5
+  schedule points, start gaps 75, 75, 75 s, previous end to next start 0 s
+  each time, peak 1 sleeper, 0 overlapping runs.
+- CB07b interval `10 seconds` running `pg_sleep(25)`: 13 runs against 33
+  schedule points, start gaps 25 s (one 25.1 s), previous end to next start
+  0 s each time, peak 1 sleeper, 0 overlapping runs.
+
+So pg_cron did not run a job twice at once and did not skip to the next
+schedule point: the overdue run started as soon as the running one ended.
+Missed points did not pile up into a backlog either: one waiting run at
+most, the rest dropped (13 runs for 33 points), as the README describes.
+The one `failed` run per job (`job canceled`) was the run in progress when
+the module unscheduled the job; this also confirms the 2026-11-17 reading
+of the superseded CB06 run (unschedule cancels a running job).
+
+Not run: other sizes, a job whose overrun exceeds several periods for a long
+time, a restart while a run waits.
