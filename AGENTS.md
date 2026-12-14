@@ -5770,6 +5770,16 @@ bun discovers the clone's own test files.
   so the page itself is not measured (#357). A seeded session as
   `authenticator` must clear `statement_timeout` first: the image sets it to
   8s on that role.
+- SD14 (2026-12-14, manual arm, three db-only stacks, `supabase/postgres:17.6.1.136`,
+  n = 1): a plain `pg_dump` restored with psql as `supabase_admin` (the
+  superuser; `postgres` is not one here) brings `cron.job` back active, and
+  the jobs ran on the target at the next minute, a `net.http_post` job
+  included: the receiver got the call from source and target both. Vault
+  rows come across but decrypt only with the source's
+  `/etc/postgresql-custom/pgsodium_root.key` (`invalid ciphertext` without
+  it; decrypts with it copied in). `pg_dump --exclude-table-data=cron.job`
+  left the target with 0 jobs. pg_cron is not created by default on
+  self-hosted.
 
 ## experiments/replica-cluster-tpa - key facts (validated 2026-12-01, local rig, PostgREST 11.2.0, 12.2.3, 16.6, pg-router under wrangler dev; RC05 not run)
 
