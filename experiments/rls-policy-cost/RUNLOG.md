@@ -74,3 +74,53 @@ does not decide; the grant target does.
   (/docs/supabase/guides/realtime/postgres-changes.md, "authorizes every
   event against each subscriber"); it is NOT exercised by this matrix, which
   is read-path only.
+
+## 2026-12-14 - RC, catalogue size: 1,200 tables, 7,900 policies, 2,750 functions (local)
+
+Card #395. Earlier runs here measure the cost of one policy; this asks whether
+the size of the whole catalogue costs anything. Two local containers of
+`supabase/postgres:17.6.1.136` (PostgreSQL 17.6, aarch64, Docker on the lab
+Mac), one per catalogue, built by `scripts/catalog-gen.ts` with the same shape
+per table: 200 rows, a tenant index, two security-definer helper functions
+calling `auth.uid()`, 6 policies plus a 7th on every second table and an 8th
+on every 12th. Small: 12 tables, 79 policies, 28 functions. Large: 1,200
+tables, 7,900 policies, 2,750 functions (counts read back from `pg_policy`
+and `pg_proc`). Measured by `scripts/catalog-measure.sh` over the container's
+local socket as `authenticated` with a JWT claim set. One run per catalogue,
+n = 10 sessions for planning; raw output
+(`~/.local/state/agent-work/rc-catalog/`, local only).
+
+| Measure | Small | Large |
+| --- | --- | --- |
+| pgbench `-C` (new connection per transaction), average connection time | 1.143 ms | 1.181 ms |
+| pgbench `-C`, `select 1` latency | 1.257 ms | 1.296 ms |
+| pgbench `-C`, policy query latency | 1.784 ms | 1.842 ms |
+| pgbench warm, policy query latency | 0.219 ms | 0.221 ms |
+| Planning, first statement in a session (median of 10) | 0.217 ms | 0.241 ms |
+| Planning, same statement again | 0.051 ms | 0.042 ms |
+| Planning, first statement on each of 5 more tables (median) | 0.071 ms | 0.069 ms |
+| Planning, repeat on those tables | 0.040 ms | 0.036 ms |
+| Backend cache memory at session start | 688,128 B | 688,128 B |
+| ... after touching 12 tables | 1,456,128 B | 1,456,128 B |
+| ... after 100 / 300 / 600 / 1,200 tables | n/a | 4.2 / 10.2 / 20.3 / 40.4 MB |
+
+pgbench: 4 clients, 20 s per cell; the policy query is `set role
+authenticated`, `set_config('request.jwt.claims', ...)` and a tenant-filtered
+count. Planning on tables 1100 and 1101 after 600 other tables in the same
+session: 0.075 / 0.064 ms first, 0.035 / 0.033 ms repeat. Memory is
+`CacheMemoryContext` plus its direct children from
+`pg_backend_memory_contexts` (PostgreSQL 17 has no `path` column, so deeper
+contexts are not counted); the whole backend read 44.8 MB at 1,200 tables.
+
+Reading: at this size the catalogue does not slow connections or planning. A
+statement pays for the tables, policies and functions it touches, as the
+2026-12-11 reasoning said. The cost is memory per connection: each table a
+connection touches stays cached in it, about 33 KB per table here
+(40.4 MB / 1,200, derived), never released while the connection lives. A
+pool of 70 connections that each touch every table would hold about 2.8 GB
+(derived, not measured). Real tables with more columns, indexes and policies
+cost more per table; these are deliberately small.
+
+Not run: a managed project, PostgREST's schema cache load and reload time
+with 1,200 tables (#401), more than one run, wider tables.
+Teardown: both containers removed.
