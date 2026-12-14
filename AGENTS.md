@@ -24,6 +24,13 @@ Team org, not the Pro org (owner, 2026-12-10, after org-transfer OT02 started
 in Pro for a Team-to-Enterprise move). Where the lab lacks the plan
 (Enterprise, a second Team org), say which leg is mirrored and which is not.
 
+Throwaway projects go in the Team-plan lab org by default (owner,
+2026-12-14): modules that read `PVLAB_ORG_PRO` take the Team slug through it.
+The Pro org is the owner's own plan; lab usage there eats the quota his own
+projects run on, so use it only for a question that is about the Pro plan,
+and say in the RUNLOG which plan a run used. Delete every throwaway project
+and paid add-on the same day.
+
 ## Layout
 
 - One experiment = one directory under `experiments/<name>/` = one OpenTofu
@@ -1825,6 +1832,15 @@ a throwaway probe Worker + two Hyperdrive configs via wrangler (account from
   query endpoint wraps multi-statement SQL in one transaction, so fixture
   DDL that creates a function and a policy referencing it must run in
   separate calls (function first).
+- **C04 (2026-12-14, one run, Pro-org Micro, PG 17.12): per-transaction
+  claims did not cross clients on Supavisor transaction mode.** 40 clients x
+  40 iterations of `begin; set_config('request.jwt.claims', ..., true); read;
+  commit` over 16 shared backends: 0 of 1600 reads returned another tenant's
+  rows and 0 of 1600 unclaimed reads right after saw a claim. Without BEGIN
+  the claim ends with its own statement (next read 0 rows, fails closed); in
+  one simple-query string it holds; `set_config(..., false)` leaked to 3 of
+  38 other clients' reads, on the setter's backend. `postgres` cannot `drop
+  owned by` a role it created (42501): drop the objects, then the role.
 
 ## Pending / gated work
 
@@ -6582,6 +6598,16 @@ runs 3-4. Numbers and per-write evidence: RUNLOG.md, artifacts
   revoke and drop it. A role made on 17 could be created, altered (`nologin`)
   and dropped. Granting each role made on 15 to `postgres` WITH ADMIN OPTION
   before upgrading is the inferred fix (tested on one new role, `ui07_pre`).
+- Run 5 (2026-12-14, Pro org, 15.20.0.002 -> 17.12.0.002): a same-major
+  (minor) upgrade cannot be arranged on a throwaway - a new 15 project lists
+  only 17, a new 17 project lists no target, and same-major `POST /upgrade`
+  answers 400 on both. In the 15 -> 17 stand-in, `cron.job` and
+  `cron.job_run_details` kept OID and relfilenode while the `pg_cron`
+  extension and `cron` schema OIDs changed, which is what pg_upgrade leaves
+  (it controls `pg_class` OIDs, not extension or namespace OIDs): the cron
+  tables were not dropped and recreated through SQL. POST to healthy 351 s;
+  154 writes acknowledged by the restarted 15 postmaster were lost (fifth run
+  in a row).
 
 ## experiments/pg17-extensions - key facts (validated 2026-11-10, PX01 one run, Team org, default compute size, ap-southeast-1; 15.19 and 17.11)
 
@@ -6651,6 +6677,13 @@ runs 3-4. Numbers and per-write evidence: RUNLOG.md, artifacts
   scheduled on `* * * * *` and unscheduled 55 s after the minute) the 8 queued
   runs were recorded `failed`, `job canceled`; read as `cron.unschedule`
   cancelling a run in progress, once observed, cause inferred from timing.
+- CB07 (2026-12-14, one run, Pro-org Micro, PG 17.12): a run still going at
+  its next schedule point is queued, not skipped and not run alongside: the
+  next run started as the previous ended (0 s gap) for `* * * * *` x
+  `pg_sleep(75)` (4 runs in 331 s) and `10 seconds` x `pg_sleep(25)` (13 runs
+  against 33 points), peak 1 sleeper each. Missed points are dropped, not
+  backlogged. Unscheduling cancelled the run in progress (`job canceled`),
+  confirming the CB06 reading.
 
 ## experiments/edge-burst - key facts (validated 2026-11-04, two runs, Team org, one self-provisioned Micro per run, ap-northeast-1)
 
