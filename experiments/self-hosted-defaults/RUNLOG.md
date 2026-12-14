@@ -358,3 +358,57 @@ refused on the superuser's. Reading, not measured: this Studio image
 predates the page's activity query, so SD13a and SD13b say nothing about the
 page itself; they wait on a newer Studio image (board card #357).
 Teardown: `make clean`, then `docker ps -a` listed no `supabase` container.
+
+## 2026-12-14 - SD14 (manual arm), a superuser restore of pg_cron jobs and Vault secrets
+
+Card #396. The managed half is vault-root-key's manual arm (2026-12-14): a
+restore as `postgres` into a new project refused `cron.job` and
+`vault.secrets`. This is the self-hosted half. Three stacks at the pinned
+commit, each started db-only (`docker compose up -d --no-deps db`;
+`supabase/postgres:17.6.1.136`, pg_cron 1.6.4, supabase_vault 0.3.1, pg_net
+0.20.3): A the source, B and C fresh targets (`make stack SLOT=b|c`). A local
+HTTP receiver on the host logged every request. Manual psql, no module and no
+artifact; n = 1 per arm.
+
+Source A: `create extension pg_cron` (self-hosted does not create it), a Vault
+secret, a pgcrypto row encrypted with it, and three every-minute jobs: two
+scheduled as `supabase_admin` (an insert, and `net.http_post` to the receiver
+with the cluster's `system_identifier` in the body) and one as `postgres` (an
+insert). `pg_dump -U supabase_admin` (plain, owners kept) contained `COPY
+cron.job` with all three jobs `active = t`, `cron.job_run_details` and
+`vault.secrets`.
+
+- **B, the whole dump restored with psql as `supabase_admin`**: exit 0, 56
+  ERROR lines, all on schemas and objects the image creates: "already exists",
+  "multiple primary keys" on 7 Auth and webhook tables, and duplicate keys on
+  the Auth and Storage migration tables' COPY (none on `cron.job`,
+  `vault.secrets` or the public tables). `cron.job` came
+  back with jobids 1-3, owners as on A, all active. Restore ended 05:13:24 UTC;
+  at 05:14:00 and 05:15:00 all three jobs ran on B (`succeeded`), and the
+  receiver got two calls at each minute, one from A's and one from B's system
+  identifier. So a superuser restore starts the source's jobs at the next
+  schedule point, outbound calls included, with nothing to switch on.
+- **B, Vault**: `vault.secrets` held the row; `vault.decrypted_secrets` raised
+  `pgsodium_crypto_aead_det_decrypt_by_id: invalid ciphertext`. Each stack
+  generates its own `/etc/postgresql-custom/pgsodium_root.key` (the
+  `db-config` volume; A and B files differ by sha256), and the image reads
+  Vault's key from it (`vault.getkey_script`).
+- **C, A's key file copied into C's `db-config` before the restore, db
+  restarted, dump taken with `--exclude-table-data=cron.job
+  --exclude-table-data=cron.job_run_details`**: 56 ERROR lines as on B;
+  `cron.job` 0 rows; the Vault secret decrypted to A's value and the pgcrypto
+  row decrypted with it.
+- `postgres` is not a superuser on this image (`rolsuper` false;
+  `supabase_admin` true). A restore as `postgres` on self-hosted was not run.
+
+Reading: on self-hosted, run as the superuser, a dump restore carries the
+jobs and they run within a minute against whatever their commands reach;
+excluding `cron.job` data at dump time (or restoring into a stack with no
+network path out) keeps them off. Vault secrets come across as ciphertext and
+decrypt only with the source stack's `pgsodium_root.key`; without that file
+the secret, and anything encrypted with it, is unreadable. Not run: a
+custom-format dump with `pg_restore`, a restore while the target's pg_cron
+extension already exists with jobs, jobs that reach the database itself by
+host, `cron.use_background_workers` on.
+
+Teardown: `make down` for the three slots, receiver stopped.
