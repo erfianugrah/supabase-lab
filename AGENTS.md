@@ -1792,6 +1792,14 @@ experiments/rls-policy-cost/RUNLOG.md and sql/rls-cost.sql.
   "Mismatch between input and plan variable value". The root convention
   (comment the placeholder out locally) fixes it; pdf-corpus-graph's Makefile
   comment documents the same trap.
+- **Catalogue size (RC, 2026-12-14, local `supabase/postgres:17.6.1.136`, one
+  run): 1,200 tables, 7,900 policies and 2,750 functions cost no connection or
+  planning time against a 12-table catalogue** (pgbench `-C` connection
+  1.181 vs 1.143 ms; first-statement planning median 0.241 vs 0.217 ms). The
+  cost is backend memory: each table a connection touches stays cached, about
+  33 KB per table here (40.4 MB at 1,200 tables), for the connection's life.
+  Generator and driver: `scripts/catalog-gen.ts`, `scripts/catalog-measure.sh`.
+  PostgREST schema cache time at this size: #401.
 
 ## experiments/rls-wire-claims - key facts (validated 2026-08-20)
 
