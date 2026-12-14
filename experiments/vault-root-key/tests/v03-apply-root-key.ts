@@ -22,9 +22,9 @@
  * Runs after V02 (planner sorts by id within the destructive tier), so the
  * "cannot decrypt" baseline is already on record when the key is applied.
  */
-import { Client } from "pg";
 import type { Ctx, TestModule, TestResult } from "../../../harness/src/types";
 import { mgmt } from "../../../harness/src/mgmt";
+import { poolerConn } from "./v02-copy-without-key";
 
 const SECRET_NAME = "pvlab_vault_probe";
 const SECRET_VALUE = "pvlab-known-plaintext-v02";
@@ -114,15 +114,7 @@ const mod: TestModule = {
     // is supposedly in place: a 200 that changes nothing is the failure mode
     // worth catching, and it is exactly what the custom_jwks finding in
     // cross-project-auth looked like.
-    const dst = new Client({
-      host: `db.${target}.supabase.co`,
-      port: 5432,
-      user: "postgres",
-      database: "postgres",
-      password: ctx.dbPassword,
-      ssl: { rejectUnauthorized: false },
-      connectionTimeoutMillis: 15000,
-    });
+    const dst = await poolerConn(ctx, target, ctx.dbPassword);
 
     try {
       await dst.connect();

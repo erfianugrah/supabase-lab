@@ -22,15 +22,23 @@
  */
 import { Client } from "pg";
 import type { Ctx, TestModule, TestResult } from "../../../harness/src/types";
+import { mgmt } from "../../../harness/src/mgmt";
 
 const SECRET_NAME = "pvlab_vault_probe";
 const SECRET_VALUE = "pvlab-known-plaintext-v02";
 
-function conn(ref: string, password: string): Client {
+// Session pooler, not db.<ref>.supabase.co: the direct host is IPv6-only and
+// failed with ENOTFOUND from an IPv4-only vantage (run 2026-12-14T00-53-09).
+// The pooler host comes from the Management API, so no aws-0/aws-1 guess.
+export async function poolerConn(ctx: Ctx, ref: string, password: string): Promise<Client> {
+  const r = await mgmt(ctx, "GET", `/projects/${ref}/config/database/pooler`);
+  const rows = (Array.isArray(r.json) ? r.json : []) as Array<{ db_host?: string; database_type?: string }>;
+  const host = (rows.find((x) => x.database_type === "PRIMARY") ?? rows[0])?.db_host;
+  if (!host) throw new Error(`no pooler host for ${ref} (GET pooler config ${r.status})`);
   return new Client({
-    host: `db.${ref}.supabase.co`,
+    host,
     port: 5432,
-    user: "postgres",
+    user: `postgres.${ref}`,
     database: "postgres",
     password,
     ssl: { rejectUnauthorized: false },
@@ -55,8 +63,8 @@ const mod: TestModule = {
       };
     }
 
-    const src = conn(ctx.ref, ctx.dbPassword);
-    const dst = conn(target, ctx.dbPassword);
+    const src = await poolerConn(ctx, ctx.ref, ctx.dbPassword);
+    const dst = await poolerConn(ctx, target, ctx.dbPassword);
     const results: TestResult[] = [];
 
     try {
