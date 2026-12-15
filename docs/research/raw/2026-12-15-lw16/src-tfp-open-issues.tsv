@@ -1,0 +1,5 @@
+491	2026-12-10	supabase_settings.network drifts for empty and mixed IPv4/IPv6 restrictions
+486	2026-12-09	Request: Add verify_jwt property to edge function resource.
+400	2026-11-19	Proposal: supabase_migration resource backed by the Management API migrations endpoints
+362	2026-09-14	Duplicate edge function secret names are accepted during plan
+360	2026-09-22	Resource to manage vault
