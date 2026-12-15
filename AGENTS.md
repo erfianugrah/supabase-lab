@@ -3245,6 +3245,12 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
   `42501` and GraphQL 200 `Unknown field "purchase_requestsCollection"` (no
   grant = absent from the schema). 6/6 pass; covers GQ01's RLS read half
   only. RUNLOG 2026-12-15.
+- **Demo SQL snippets (2026-12-15)**: `/v1/snippets` on the Management API is
+  GET-only (list, read), so saved SQL editor snippets are created through the
+  dashboard: `make demo-snippets` in the kit (driver verb `sql-snippet`), checked
+  by `make demo-snippets-check`. Trap: the editor's `+` opens a menu (snippet,
+  logs query, folder); without picking "Create a new snippet" the typed SQL
+  saves over the open snippet.
 
 Two projects (`kit-live` baseline only, `kit-ready` baseline + example app +
 agent + webhook) plus any `make new-app` backends. Details: the experiment's

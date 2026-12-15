@@ -34,8 +34,14 @@ Team-plan org, rebuilt with `make up` and removed with `make destroy`.
 # `sx SUPABASE_ACCESS_TOKEN --` (the old ~/.supabase/access-token keyfile is revoked).
 make up        # init, apply, wait-ready, schema, seed, fn-deploy, integrations, kb-embed, probe
 make probe     # re-run K01-K05 against kit-ready (macOS runs the harness from source; K05 skips until make bff-deploy)
+make demo-snippets  # add demo/snippets/*.sql to kit-ready's SQL editor (needs the CDP Chrome, logged in)
 make destroy   # remove the projects
 ```
+
+`make demo-snippets` drives the dashboard (`tools/dashboard-driver` verb
+`sql-snippet`) because the Management API's `/v1/snippets` only lists and reads.
+It ends with `make demo-snippets-check`, which reads the snippets back through
+the API and fails on a missing, duplicated or differing one.
 
 Seeded users (alice/bob in Sales, carol/dave in Marketing; employee then
 manager) get generated passwords in `evidence/users-<ref>.json` (gitignored).

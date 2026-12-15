@@ -1,0 +1,8 @@
+# file<TAB>snippet name, in the order `make demo-snippets` adds them (run sheet segment order).
+1-departments-and-users.sql	Kit 1 - departments and users
+2-all-requests-postgres.sql	Kit 2 - all requests (postgres, RLS bypassed)
+3-alice-rls.sql	Kit 3 - what alice sees (RLS)
+4-carol-rls.sql	Kit 4 - what carol sees (RLS)
+5-graphql-carol.sql	Kit 5 - GraphQL as carol
+6-rls-and-policies.sql	Kit 6 - RLS and policies
+7-grants.sql	Kit 7 - grants for anon and users

@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   assertOwnerApproved, buildLocatorSpec, parseArgs, parseViewport, pickPageIndex,
-  redactBody, selectVaultLogin, stripQuery, vaultSearchUrl,
+  redactBody, selectVaultLogin, snippetIdFromUrl, stripQuery, vaultSearchUrl,
 } from "./lib.mjs";
 
 const driver = fileURLToPath(new URL("./driver.mjs", import.meta.url));
@@ -104,4 +104,11 @@ test("CLI: help prints usage, no browser needed", () => {
   const r = spawnSync("node", [driver, "help"], { encoding: "utf8", timeout: 10000 });
   assert.equal(r.status, 0);
   assert.match(r.stdout, /vault-fill/);
+});
+
+test("snippetIdFromUrl: a saved snippet's id, null for /sql/new and other pages", () => {
+  const id = "4ea2027f-118d-40db-a360-e96e9c4f9990";
+  assert.equal(snippetIdFromUrl(`https://supabase.com/dashboard/project/abc/sql/${id}?x=1`), id);
+  assert.equal(snippetIdFromUrl("https://supabase.com/dashboard/project/abc/sql/new"), null);
+  assert.equal(snippetIdFromUrl("https://supabase.com/dashboard/project/abc/editor"), null);
 });

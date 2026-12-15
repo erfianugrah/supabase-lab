@@ -263,6 +263,28 @@ up: guard-tok
 	$(MAKE) kb-embed
 	$(MAKE) probe
 
+# --- demo SQL editor snippets (dashboard only: the Management API's /v1/snippets is read-only) ---
+# Adds demo/snippets/*.sql (manifest.tsv order and names) to kit-ready's SQL editor as private
+# snippets of the logged-in dashboard user, then reads them back through the API. Needs the
+# driving-browsers Chrome on CDP 9333, logged in to the lab account (browser-up via a bg job).
+# Re-running adds a second copy, which the check reports as a duplicate. make destroy removes them.
+#   sx SUPABASE_ACCESS_TOKEN -- make demo-snippets
+#   sx SUPABASE_ACCESS_TOKEN -- make demo-snippets-check
+DRIVER := node $(ROOT)/tools/dashboard-driver/driver.mjs
+.PHONY: demo-snippets demo-snippets-check
+demo-snippets: guard-tok
+	@test -n "$(READY)" || (echo "no ready_ref - run 'make up' first"; exit 1)
+	@$(DRIVER) goto supabase.com https://supabase.com/dashboard/project/$(READY)/sql/new
+	@grep -v '^#' demo/snippets/manifest.tsv | while IFS="$$(printf '\t')" read -r f name; do \
+		[ -n "$$f" ] || continue; \
+		$(DRIVER) sql-snippet $(READY)/sql --name "$$name" --file demo/snippets/$$f || exit 1; \
+	done
+	@$(MAKE) --no-print-directory demo-snippets-check
+
+demo-snippets-check: guard-tok
+	@test -n "$(READY)" || (echo "no ready_ref - run 'make up' first"; exit 1)
+	bun scripts/snippets-check.ts $(READY) demo/snippets
+
 destroy: guard-tok
 	$(MAKE) --no-print-directory app-delete
 	tofu plan -destroy $(VARS) -out=tfplan-destroy

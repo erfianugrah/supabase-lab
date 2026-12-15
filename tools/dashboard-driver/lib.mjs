@@ -98,6 +98,16 @@ export function stripQuery(url) {
   return url.replace(/[?#].*$/, "");
 }
 
+/**
+ * Snippet id from a Supabase SQL editor URL (/project/<ref>/sql/<uuid>), or null for /sql/new and
+ * anything else. A new snippet passes through /sql/new and can bounce back to it, so a caller
+ * waits for a real id that differs from the one open before.
+ */
+export function snippetIdFromUrl(url) {
+  const m = stripQuery(url).match(/\/sql\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/);
+  return m ? m[1] : null;
+}
+
 /** Mask JWTs, sbp_ tokens and any 40+ character token-looking run before a response body is printed. */
 export function redactBody(s) {
   return s.replace(/(eyJ[A-Za-z0-9_\-.]{20,}|sbp_[A-Za-z0-9]+|[A-Za-z0-9_\-]{40,})/g, "<redacted>");
