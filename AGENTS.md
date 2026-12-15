@@ -3239,6 +3239,13 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
 
 - UPDATE 2026-12-15: Edge Functions now skip a deploy of unchanged source unless `?forceBundle=true`, so K10 (identical-source redeploy) no longer rebundles on that method; CLI >= 3.4.0 `init` writes `config.jsonc`, which breaks lib/local-stack.ts and K08 helpers that read `config.toml` (changelog, not re-measured). Arms EF15, K11. Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
 
+- **K12 REST vs GraphQL under RLS (2026-12-15, n = 1, CLI 3.6.0)**: after
+  `create extension pg_graphql`, alice and carol got the same ids over
+  `/rest/v1` and `/graphql/v1` (2 and 1 rows, disjoint); anon got REST 401
+  `42501` and GraphQL 200 `Unknown field "purchase_requestsCollection"` (no
+  grant = absent from the schema). 6/6 pass; covers GQ01's RLS read half
+  only. RUNLOG 2026-12-15.
+
 Two projects (`kit-live` baseline only, `kit-ready` baseline + example app +
 agent + webhook) plus any `make new-app` backends. Details: the experiment's
 README.md, RUNLOG.md and docs/.

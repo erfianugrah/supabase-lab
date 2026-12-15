@@ -1,5 +1,31 @@
 # governed-starter-kit - RUNLOG
 
+## 2026-12-15 - K12 REST vs GraphQL under RLS (demo rehearsal build)
+
+`make up` from the operator laptop (macOS, supabase CLI 3.6.0, provider
+1.10.1), lab Team org, ap-southeast-1, micro: three projects (`kit-live`,
+`kit-ready`, `kit-app-demo1`), 88 s end to end. The bundled probe ran K01-K05:
+35 pass, 0 fail, 7 skip (K03 no Anthropic key, K05 not deployed, K02 info line
+for the same key). Artifact `evidence/20261215-150038/` (gitignored).
+
+New module K12 (`tests/k12-rest-graphql-rls.ts`, `make probe ONLY="--only
+K12"`), one run, n = 1 per arm, against `kit-ready` after the K04 decisions
+had changed some rows. It runs `create extension if not exists pg_graphql`
+through the Management API SQL route, signs in alice (Sales) and carol
+(Marketing) with the publishable key, and reads `purchase_requests` by id.
+6 of 6 pass, artifact `evidence/20261215-150130/`:
+
+- anon, REST: HTTP 401 `42501 permission denied for table purchase_requests`
+  (the kit revokes the table from anon).
+- anon, GraphQL: HTTP 200 with `Unknown field "purchase_requestsCollection" on
+  type Query` - with no grant the table is absent from the anon schema.
+- alice 2 rows, carol 1 row, no shared ids, over both APIs; GraphQL returned
+  exactly the REST ids for each user. Collection queries worked with
+  introspection left at the project default (DD02).
+
+Covers the RLS read half of GQ01 (docs/research/2026-12-15-lw16-test-plan.md).
+Not covered: mutations, paging, nested relations.
+
 ## 2026-11-30 - K10 re-run on CLI 3.4.0 after the deploy-flag fix
 
 K10 called `supabase functions deploy --project-ref <ref>` without `--yes`.
