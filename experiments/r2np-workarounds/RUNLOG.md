@@ -111,3 +111,23 @@ Source `xyzchtfyefxcirztqvhn` (`lab-r2np-src-1215`), PG 17.12.0.002.
   source remains (kept for the backup re-run).
 - Takeaway: a cross-region data branch is accepted but is not a working copy;
   a DR copy into another region stays the logical route (region-move RM02).
+
+## 2026-12-15 08:19 UTC - v0 clone route (missed in the first sweep)
+
+- The experimental v0 spec (`https://api.supabase.com/api/v0-json`) has
+  `GET|POST /v0/database/{ref}/clone` and `GET .../clone/status`; POST body
+  `CloneProject` = `newProjectName`, `newDbPass` (required), `cloneBackupId`,
+  `recoveryTimeTarget`: the Dashboard route's body under a v0 prefix. OB06g,
+  RP01d and dr-reverify only read v1/v2, so this sweep missed it.
+- With the lab's standard PAT both v0 GETs answer 401 `Unsupported access
+  token`. Internal Slack (2025-04 control plane, 2026-11 and 2026-12 support
+  replies) says v0 takes only an "experimental PAT", available to any user.
+  Not yet tested with one: needs the owner to mint an experimental token.
+- PITR: support's reply says R2NP needs PITR enabled. The docs and the code
+  require PITR only when `recoveryTimeTarget` is set; W1's data branch (same
+  worker path) completed with `pitr_enabled` false. Backup-id clones need no
+  PITR (inference for the v0 route until tested).
+- `POST /v1/projects/{ref}/database/backups/restore` (physical, in place) stays
+  400 "unavailable" on Pro and Team (restore-paths RP01, dr-reverify
+  2026-12-10); it is ConfigCat-gated, so a working Enterprise org is possible
+  but unmeasured.
