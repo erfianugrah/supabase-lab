@@ -131,3 +131,36 @@ Source `xyzchtfyefxcirztqvhn` (`lab-r2np-src-1215`), PG 17.12.0.002.
   400 "unavailable" on Pro and Team (restore-paths RP01, dr-reverify
   2026-12-10); it is ConfigCat-gated, so a working Enterprise org is possible
   but unmeasured.
+
+## 2026-12-15 23:41-23:49 UTC - run 2: data branch after a backup that holds the seed (n=1)
+
+Same source; its second daily backup is 21:08:55 (id 2573530307), after the
+06:14 seed. M4 (10 rows) written 23:41:33, then `POST .../branches`
+`{"with_data":true}` 201 in 0.43 s at 23:41:33, branch `arnuwymtmedtsixyvkxt`.
+
+- COMING_UP to 23:44:28, RESTORING 23:44:43, `ACTIVE_HEALTHY` + clone
+  `COMPLETED` 23:45:30: about 4 min (2 MB-scale database).
+- Carried: M1 1000 rows md5 `e24622c2d3a400e67ce018e70cffefb5` (matches the
+  source), M2 and M3 with matching md5s; `cron_ticks` up to 23:40:00.014, 2.5 h
+  after the backup. M4 (23:41:33) missing. So the copy is the backup plus WAL
+  replayed to the last archived segment before the call, not the backup alone.
+  This corrects run 1's reading ("copy of the last daily backup"): run 1's
+  branch held nothing from the 8 min between that project's first backup and
+  the call; unexplained (n=1 each; a fresh pre-provisioned project, its WAL
+  archiving not yet caught up, is one candidate).
+- Auth: the user row is there and password sign-in on the branch's own URL
+  with its own publishable key returns 200 and a token.
+- Storage: the `storage.objects` row is there, the object GET answers 400
+  `NoSuchKey`: bytes are not copied (docs say the same).
+- pg_cron: job `r2np-tick` active, 3 new ticks 23:46-23:48 on the branch:
+  copied jobs fire at once (the binary-restore gotcha in support's replies).
+- Database password: set with `PATCH /v1/projects/<branch>/database/password`
+  (200); the source's password does not carry (run 1, 28P01).
+- Branch deleted 23:49 (`DELETE /v1/branches/{id}` 200); only `main` listed.
+
+Takeaway for a scripted DR drill: a `with_data` branch is a same-region copy
+of the database as of the last archived WAL, scriptable with a PAT (behind the
+per-user `allowDataBranching` flag), ready in minutes at this size. It is a
+branch, not a standalone project, and it carries no Storage bytes. Disable
+copied pg_cron jobs right after it comes up.
+- Source deleted 23:50 UTC (`DELETE /v1/projects/{ref}` 200); the Team org lists no projects. The v0 clone test (experimental PAT) is still open on #407; a fresh pre-provisioned project already has a backup, so it needs no overnight wait.
