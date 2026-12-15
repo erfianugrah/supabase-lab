@@ -2804,6 +2804,8 @@ document on every run, printing uncovered operations by name.
 
 ## experiments/github-branching - key facts (validated 2026-09-23 and 2026-09-29, micro x2, Pro org)
 
+- UPDATE 2026-12-15: branches now inherit parent config and deployed functions, secrets never copied (changelog 2026-10-15, not re-measured); GB04 below may be stale. Re-run as GB08. Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
+
 Two projects connected to ONE repository, workdirs `apps/a` and `apps/b`,
 Automatic branching on. The GitHub connection is dashboard-only (no provider
 resource); `GET /v2/organizations/{slug}/integrations/github/connections`
@@ -3192,6 +3194,8 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
 
 ## experiments/tls-surface - key facts (validated 2026-10-02, micro, ap-southeast-1, Team org)
 
+- UPDATE 2026-12-15: CBC TLS suites removed from project HTTP APIs from 2026-11-10 at the earliest (changelog, not re-measured); the CBC rows below may be stale. Re-run as TL17. Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
+
 - HTTP edge, every project name and `api.supabase.com`: TLS 1.0/1.1 refused
   (alert 70), 1.2/1.3 accepted; no SNI refused (alert 40); ECDSA + RSA
   leaves, 90-day lifetime; HSTS preload. `<ref>.supabase.co`,
@@ -3232,6 +3236,8 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
   leaf is the only way to tell the causes apart.
 
 ## experiments/governed-starter-kit - key facts (validated 2026-10-07; K06 and K07 2026-10-10; K08 2026-11-06; micro, ap-southeast-1, Team org)
+
+- UPDATE 2026-12-15: Edge Functions now skip a deploy of unchanged source unless `?forceBundle=true`, so K10 (identical-source redeploy) no longer rebundles on that method; CLI >= 3.4.0 `init` writes `config.jsonc`, which breaks lib/local-stack.ts and K08 helpers that read `config.toml` (changelog, not re-measured). Arms EF15, K11. Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
 
 Two projects (`kit-live` baseline only, `kit-ready` baseline + example app +
 agent + webhook) plus any `make new-app` backends. Details: the experiment's
@@ -4186,6 +4192,8 @@ per use case in its README, per module in its RUNLOG; artifacts
 
 ## experiments/edge-runtime-auth - key facts (validated 2026-10-10, Pro org, ap-southeast-1, self-provisioned projects, one per module run)
 
+- UPDATE 2026-12-15: unchanged-source redeploys no longer rebundle, so the ER03 re-read "until a redeploy" needs `forceBundle` (changelog, not re-measured; EF15). Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
+
 Self-provisioning: each module creates and deletes its own project (name
 prefix from `ER_PROJECT_PREFIX`), no OpenTofu state. Package under test:
 `@supabase/server` 1.9.1 (pinned in the experiment's own `package.json`, with
@@ -4285,6 +4293,8 @@ when present, so a new module is invisible until it is regenerated).
   name not within 180 s, until a redeploy (by 5 s, first poll); not settled. Vercel not run (no credential).
 
 ## experiments/lifecycle-ops - key facts (validated 2026-10-10, Pro org; LO05 re-run and LO06 2026-10-23)
+
+- UPDATE 2026-12-15: status page moved to incident.io; read today: 189 components, 18 regions, components now carry a `description` key and ULID ids (LO01b). Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
 
 - Status page as a change gate (LO01, `experiments/lifecycle-ops/lib/gate.ts`):
   `status.supabase.com/api/v2/components.json` carries each of the 18 region
@@ -5023,6 +5033,8 @@ not list the zone). Details: RUNLOG.md.
 
 ## experiments/orioledb - key facts (validated 2026-10-10, hosted)
 
+- UPDATE 2026-12-15: OrioleDB public beta claims scheduled backups, replicas and pause/restore for new projects (changelog 2026-10-01, not re-measured); OR09 ran on the alpha image and OR12 may be stale. Re-run as OR15. Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
+
 Self-provisioning: one OrioleDB project (`POST /v1/projects` with
 `postgres_engine: "17-oriole"`), one heap control, three extra OrioleDB
 projects (feature battery, two conversion probes), all `small`,
@@ -5110,6 +5122,8 @@ projects (feature battery, two conversion probes), all `small`,
   OR09 on the `preview` image, any PITR restore of an OrioleDB table.
 
 ## experiments/branching-nogit - key facts (validated 2026-10-10, Pro org, ap-southeast-1)
+
+- UPDATE 2026-12-15: branches inherit parent config and functions (changelog 2026-10-15, not re-measured); the BN01 timeline may have moved. Re-run as BN04. Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
 
 - **Branching without git: `POST /merge` applies the branch's migration
   history, not the schema difference `GET /diff` shows** (branching-nogit
@@ -5609,6 +5623,8 @@ does not use the code under test. Details: RUNLOG.md.
   changelog is the 18.2 one; whether the hosted build differs is untested.
 
 ## experiments/cli-surface - key facts (Supabase CLI 2.120.0, validated 2026-10-10)
+
+- UPDATE 2026-12-15: CLI >= 3.4.0 `init` writes `config.jsonc` and lib/cli.ts reads `config.toml` (changelog, not re-measured; CL26). Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
 
 - **pg-delta vs migra (CL01, CL02, CL03).** Measured by catalog fingerprint (238 lines,
   lib/fingerprint.ts), not by reading the SQL. On a fixture with FORCE RLS, 6 policies,
