@@ -18,6 +18,13 @@ when the platform changed since. 2026-11-23: edge-private-flow H4 re-measured
 S22a (spoofed `cf-connecting-ip` -> 403) and its research re-found iap-lockdown
 L11/L12 because this step was skipped.
 
+A "no API route for X" claim covers every Management API spec, v0
+(experimental, `https://api.supabase.com/api/v0-json`, needs an experimental
+PAT) as well as v1 and v2, and is re-checked against the customer's channel
+right before it is reported. 2026-12-15: r2np-workarounds and three earlier
+runs (OB06g, RP01d, dr-reverify) read only v1/v2 and missed
+`POST /v0/database/{ref}/clone`, which support had just sent the customer.
+
 When the question comes from a real setup, run the arm on the plans that setup
 uses, source side first: a project for a customer on Team is created in the
 Team org, not the Pro org (owner, 2026-12-10, after org-transfer OT02 started
