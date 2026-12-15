@@ -1,0 +1,19 @@
+# read-only handshakes 2026-12-15, OpenSSL 4.1.1, -tls1_2 one cipher per call; 'ok' = handshake completed
+supabase.co ECDHE-ECDSA-AES128-SHA256 refused
+supabase.co ECDHE-RSA-AES128-SHA256 refused
+supabase.co ECDHE-ECDSA-AES256-SHA384 refused
+supabase.co ECDHE-RSA-AES256-SHA384 refused
+supabase.co ECDHE-ECDSA-AES128-GCM-SHA256 refused
+supabase.co ECDHE-RSA-AES128-GCM-SHA256 ok
+supabase.co ECDHE-RSA-AES256-GCM-SHA384 ok
+supabase.co ECDHE-RSA-CHACHA20-POLY1305 ok
+supabase.co tls1.3: Negotiated TLS1.3 group: X25519MLKEM768     Protocol  : TLSv1.3 
+api.supabase.com ECDHE-ECDSA-AES128-SHA256 ok
+api.supabase.com ECDHE-RSA-AES128-SHA256 ok
+api.supabase.com ECDHE-ECDSA-AES256-SHA384 ok
+api.supabase.com ECDHE-RSA-AES256-SHA384 ok
+api.supabase.com ECDHE-ECDSA-AES128-GCM-SHA256 ok
+api.supabase.com ECDHE-RSA-AES128-GCM-SHA256 ok
+api.supabase.com ECDHE-RSA-AES256-GCM-SHA384 ok
+api.supabase.com ECDHE-RSA-CHACHA20-POLY1305 ok
+api.supabase.com tls1.3: Negotiated TLS1.3 group: X25519MLKEM768 

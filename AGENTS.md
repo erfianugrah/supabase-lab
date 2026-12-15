@@ -300,6 +300,12 @@ the owner asked for it.
 
 Platform/API:
 
+- UPDATE 2026-12-15: the published v2 spec now has
+  `GET/POST /v2/projects/{ref}/private-link/associations` and two DELETEs
+  (`project_admin_read` / `project_admin_write`); a PAT GET on a project
+  with no association returned 200 `{"data":[]}`. POST not yet run (PL09,
+  docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md). The
+  lines below describe the earlier state.
 - PrivateLink association API is NOT in the published /v1 Management API
   spec, and the undocumented `/platform` routes reject PATs
   categorically (401 "JWT could not be decoded", even owner-role sbp_
@@ -319,7 +325,9 @@ Platform/API:
   still needs the grant is not re-measured.
   eu-central-2 is excluded from PrivateLink.
 - supabase TF provider (supabase/supabase ~> 1.10) has NO privatelink
-  resource; `supabase_settings.network` (restrictions JSON) verified:
+  resource (desk re-check 2026-12-15: still none at 1.12.1, released
+  2026-12-08 after Supabase took ownership; `/v1` has no privatelink path
+  but `/v2` does, see the UPDATE above; docs/research/2026-12-15-lw16-test-plan.md); `supabase_settings.network` (restrictions JSON) verified:
   shape applies clean and survives public-access closure to a /32
   (T12/T12b = full public DB lockout story).
 

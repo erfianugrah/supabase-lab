@@ -1,0 +1,1230 @@
+> Note for AI agents: For other pages, see [llms.txt](https://supabase.com/docs/llms.txt).
+
+# Broadcast
+
+Send low-latency messages using the client libs, REST, or your Database.
+
+You can use Realtime Broadcast to send low-latency messages between users. Messages can be sent using the client libraries, REST APIs, or directly from your database.
+
+Note: To see Broadcast in action, try the demo app at [multiplayer.dev](https://multiplayer.dev).
+
+## How Broadcast works
+
+The way Broadcast works changes based on the channel you are using:
+
+- **REST API**: Receives an HTTP request and then sends a message via WebSocket to connected clients
+- **Client libraries**: Sends a message via WebSocket to the server, and then the server sends a message via WebSocket to connected clients
+- **Database**: Adds a new entry to `realtime.messages` where a logical replication is set to listen for changes, and then sends a message via WebSocket to connected clients
+
+Note: The `private` argument of `realtime.send()` controls who can subscribe to the topic. It doesn't control who can read messages from the database.
+
+- Private (`true`, the default) → Only authenticated clients can subscribe to that topic
+- Public (`false`) → Anyone can subscribe to that topic without authentication
+
+Regardless if it's public or private, the Realtime service connects to your database as the authenticated Supabase Admin role.
+
+For Authorization, we insert a message and try to read it, and rollback the transaction to verify that the [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security) (RLS) policies set by the user are being respected by the user joining the channel, but this message isn't sent to the user. You can read more about it in [Authorization](https://supabase.com/docs/guides/realtime/authorization).
+
+## Subscribe to messages
+
+You can use the Supabase client libraries to receive Broadcast messages.
+
+### Initialize the client
+
+Get the Project URL and key from [the project's **Connect** dialog](https://supabase.com/dashboard/project/_?showConnect=true).
+
+Deprecation: Supabase is deprecating the `anon` and `service_role` keys in early 2027. Use the publishable (`sb_publishable_xxx`) and secret (`sb_secret_xxx`) keys instead. For the reasoning behind the change, see [the announcement on GitHub](https://github.com/orgs/supabase/discussions/29260).
+
+In most cases you can get keys from your project's [**Connect** dialog](https://supabase.com/dashboard/project/_?showConnect=true\&connectTab=\&framework=). For every way to retrieve a key, including the CLI and the Management API, refer to [Find your keys](https://supabase.com/docs/guides/getting-started/api-keys#find-your-keys).
+
+**JavaScript**
+
+```js
+import { createClient } from '@supabase/supabase-js'
+
+const SUPABASE_URL = 'https://<project>.supabase.co'
+const SUPABASE_KEY = '<sb_publishable_... key>'
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
+```
+
+**Dart**
+
+```dart
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() async {
+  Supabase.initialize(
+    url: 'https://<project>.supabase.co',
+    publishableKey: '<sb_publishable_... key>',
+  );
+  runApp(MyApp());
+}
+
+final supabase = Supabase.instance.client;
+```
+
+**Swift**
+
+```swift
+import Supabase
+
+let SUPABASE_URL = "https://<project>.supabase.co"
+let SUPABASE_KEY = "<sb_publishable_... key>"
+
+let supabase = SupabaseClient(supabaseURL: URL(string: SUPABASE_URL)!, supabaseKey: SUPABASE_KEY)
+```
+
+**Kotlin**
+
+```kotlin
+val supabaseUrl = "https://<project>.supabase.co"
+val supabaseKey = "<sb_publishable_... key>"
+val supabase = createSupabaseClient(supabaseUrl, supabaseKey) {
+    install(Realtime)
+}
+```
+
+**Python**
+
+```python
+import asyncio
+from supabase import acreate_client
+
+URL = "https://<project>.supabase.co"
+KEY = "<sb_publishable_... key>"
+
+async def create_supabase():
+  supabase = await acreate_client(URL, KEY)
+  return supabase
+```
+
+**C#**
+
+```c#
+var supabase = new Supabase.Client(
+    "https://<project>.supabase.co",
+    "<sb_publishable_... key>"
+);
+await supabase.InitializeAsync();
+```
+
+### Receive Broadcast messages
+
+You can receive Broadcast messages by providing a callback to the channel.
+
+Note: Binary payloads (`ArrayBuffer` / `ArrayBufferView`) are received automatically from **supabase-js 2.91.0** and **supabase-swift 2.44.0**. On older SDK versions, binary messages are silently dropped and never reach the callback.
+
+**JavaScript**
+
+```js
+// @noImplicitAny: false
+import { createClient } from '@supabase/supabase-js'
+const supabase = createClient('https://<project>.supabase.co', '<sb_publishable_... key>')
+
+// ---cut---
+// Join a room/topic. Can be anything except for 'realtime'.
+const myChannel = supabase.channel('test-channel')
+
+// Function to log any messages we receive
+function messageReceived(payload) {
+  console.log(payload)
+}
+
+// Subscribe to the Channel
+myChannel
+  .on(
+    'broadcast',
+    { event: 'shout' }, // Listen for "shout". Can be "*" to listen to all events
+    (payload) => messageReceived(payload)
+  )
+  .subscribe()
+```
+
+**Dart**
+
+```dart
+final myChannel = supabase.channel('test-channel');
+
+// Log any messages we receive
+void messageReceived(payload) {
+  print(payload);
+}
+
+// Subscribe to the Channel
+myChannel
+    .onBroadcast(
+        event: 'shout', // Listen for "shout". Can be "*" to listen to all events
+        callback: (payload) => messageReceived(payload)
+    )
+    .subscribe();
+```
+
+**Swift**
+
+```swift
+let myChannel = await supabase.channel("test-channel")
+
+// Listen for broadcast messages
+let broadcastStream = await myChannel.broadcast(event: "shout") // Listen for "shout". Can be "*" to listen to all events
+
+await myChannel.subscribe()
+
+for await event in broadcastStream {
+  print(event)
+}
+```
+
+**Kotlin**
+
+```kotlin
+val myChannel = supabase.channel("test-channel")
+
+/ Listen for broadcast messages
+val broadcastFlow: Flow<JsonObject> = myChannel
+    .broadcastFlow<JsonObject>("shout") // Listen for "shout". Can be "*" to listen to all events
+    .onEach { println(it) }
+    .launchIn(yourCoroutineScope) // you can also use .collect { } here
+
+myChannel.subscribe()
+```
+
+**Python**
+
+Note: In the following Realtime examples, certain methods are awaited. These should be enclosed within an `async` function.
+
+```python
+# Join a room/topic. Can be anything except for 'realtime'.
+my_channel = supabase.channel('test-channel')
+
+# Function to log any messages we receive
+def message_received(payload):
+  print(f"Broadcast received: {payload}")
+
+# Subscribe to the Channel
+await my_channel
+  .on_broadcast('shout', message_received) # Listen for "shout". Can be "*" to listen to all events
+  .subscribe()
+```
+
+**C#**
+
+```c#
+class ShoutBroadcast : BaseBroadcast
+{
+    [JsonProperty("message")]
+    public string Message { get; set; }
+}
+
+// Join a room/topic. Can be anything except for 'realtime'.
+var myChannel = supabase.Realtime.Channel("test-channel");
+
+// Register a typed broadcast and log any messages we receive
+var broadcast = myChannel.Register<ShoutBroadcast>();
+broadcast.AddBroadcastEventHandler((sender, _) =>
+{
+    Console.WriteLine(broadcast.Current());
+});
+
+// Subscribe to the channel
+await myChannel.Subscribe();
+```
+
+## Send messages
+
+Caution: Subscribing to a channel only to send messages from a server can multiply your Realtime bill. Each subscribed process holds its own connection, and in Edge Functions every worker is a separate process. Each connection counts toward [Peak Connections](https://supabase.com/docs/guides/platform/manage-your-usage/realtime-peak-connections) and is billed as a recipient of every message on the channel until it closes.
+
+To send from a server, use `channel.httpSend()` (`supabase-js` 2.76.0 or later) or the [REST API](#broadcast-using-the-rest-api), which don't open a connection. Subscribe only in code that needs to receive messages.
+
+### Broadcast using the client libraries
+
+You can use the Supabase client libraries to send Broadcast messages.
+
+Note: Broadcast payloads can be binary (`ArrayBuffer` or `ArrayBufferView`, e.g. `Uint8Array`) over WebSocket from **supabase-js 2.91.0** and **supabase-swift 2.44.0**. Binary payloads sent to clients running older SDK versions are **silently dropped** and never arrive over the WebSocket. The Dart, Kotlin, and Python clients don't support binary payloads yet.
+
+**JavaScript**
+
+```js
+import { createClient } from '@supabase/supabase-js'
+const supabase = createClient('your_project_url', 'your_supabase_api_key')
+
+// ---cut---
+const myChannel = supabase.channel('test-channel')
+
+/**
+ * Sending a message before subscribing will use HTTP
+ */
+myChannel
+  .send({
+    type: 'broadcast',
+    event: 'shout',
+    payload: { message: 'Hi' },
+  })
+  .then((resp) => console.log(resp))
+
+
+/**
+ * Sending a message after subscribing will use WebSockets
+ */
+myChannel.subscribe((status) => {
+  if (status !== 'SUBSCRIBED') {
+    return null
+  }
+
+  myChannel.send({
+    type: 'broadcast',
+    event: 'shout',
+    payload: { message: 'Hi' },
+  })
+})
+
+/**
+ * The payload can be binary (ArrayBuffer / ArrayBufferView) from supabase-js 2.91.0.
+ * Receivers on older SDK versions will not get the message.
+ */
+myChannel.send({
+  type: 'broadcast',
+  event: 'cursor-pos',
+  payload: new Uint8Array([1, 2, 3]).buffer,
+})
+```
+
+**Dart**
+
+```dart
+final myChannel = supabase.channel('test-channel');
+
+// Sending a message before subscribing will use HTTP
+final res = await myChannel.sendBroadcastMessage(
+  event: "shout",
+  payload: { 'message': 'Hi' },
+);
+print(res);
+
+// Sending a message after subscribing will use WebSockets
+myChannel.subscribe((status, error) {
+  if (status != RealtimeSubscribeStatus.subscribed) {
+    return;
+  }
+
+  myChannel.sendBroadcastMessage(
+    event: 'shout',
+    payload: { 'message': 'hello, world' },
+  );
+});
+```
+
+**Swift**
+
+Note: Binary payloads over WebSocket are supported from supabase-swift 2.44.0. Receivers on older SDK versions will not get binary messages.
+
+```swift
+let myChannel = await supabase.channel("test-channel") {
+  $0.broadcast.acknowledgeBroadcasts = true
+}
+
+// Sending a message before subscribing will use HTTP
+await myChannel.broadcast(event: "shout", message: ["message": "HI"])
+
+// Sending a message after subscribing will use WebSockets
+await myChannel.subscribe()
+try await myChannel.broadcast(
+    event: "shout",
+    message: YourMessage(message: "hello, world!")
+)
+```
+
+**Kotlin**
+
+```kotlin
+val myChannel = supabase.channel("test-channel") {
+  broadcast {
+    acknowledgeBroadcasts = true
+  }
+}
+
+// Sending a message before subscribing will use HTTP
+myChannel.broadcast(event = "shout", buildJsonObject {
+  put("message", "Hi")
+})
+
+// Sending a message after subscribing will use WebSockets
+myChannel.subscribe(blockUntilSubscribed = true)
+channelB.broadcast(
+  event = "shout",
+  payload = YourMessage(message = "hello, world!")
+)
+```
+
+**Python**
+
+Note: When an asynchronous method needs to be used within a synchronous context, such as the callback for `.subscribe()`, use `asyncio.create_task()` to schedule the coroutine. This is why the [initialize the client](#initialize-the-client) example includes an import of `asyncio`.
+
+```python
+my_channel = supabase.channel('test-channel')
+
+# Sending a message after subscribing will use WebSockets
+def on_subscribe(status, err):
+  if status != RealtimeSubscribeStates.SUBSCRIBED:
+    return
+
+  asyncio.create_task(my_channel.send_broadcast(
+    'shout',
+    { "message": 'hello, world' },
+  ))
+
+await my_channel.subscribe(on_subscribe)
+```
+
+**C#**
+
+```c#
+var myChannel = supabase.Realtime.Channel("test-channel");
+var broadcast = myChannel.Register<ShoutBroadcast>();
+
+await myChannel.Subscribe();
+
+// Send a broadcast message over the WebSocket
+await broadcast.Send("shout", new ShoutBroadcast { Message = "Hi" });
+```
+
+### Broadcast from the Database
+
+Note: All the messages sent using Broadcast from the Database are stored in the `realtime.messages` table. For how long, see [How long messages are kept](#how-long-messages-are-kept).
+
+You can send messages directly from your database using the `realtime.send()` function:
+
+```sql
+select
+  realtime.send(
+    payload => jsonb_build_object('hello', 'world'),
+    event => 'event',
+    topic => 'topic',
+    private => true -- true = private channel (default), false = public channel
+  );
+```
+
+Note: The `realtime.send()` function in the database includes a flag that determines whether the broadcast is private or public, and client channels also have the same configuration. For broadcasts to work correctly, these settings must match. A public broadcast only reaches public channels and a private broadcast only reaches private channels.
+
+By default, all database broadcasts are private, meaning clients must authenticate to receive them. If the database sends a public message but the client subscribes to a private channel, the message is not delivered because private channels only accept signed, authenticated messages.
+
+To broadcast a binary payload from your database, use the `realtime.send_binary()` function with a `bytea` payload:
+
+```sql
+select
+  realtime.send_binary(
+    payload => '\x012345'::bytea,
+    event => 'event',
+    topic => 'topic',
+    private => true -- true = private channel (default), false = public channel
+  );
+```
+
+The same public/private matching rule applies: a binary broadcast only reaches channels with the same private setting. Binary messages only reach clients on **supabase-js 2.91.0** and **supabase-swift 2.44.0** or later; older clients silently drop them.
+
+You can use the `realtime.broadcast_changes()` helper function to broadcast messages when a record is created, updated, or deleted. For more details, read [Subscribing to Database Changes](https://supabase.com/docs/guides/realtime/subscribing-to-database-changes).
+
+### Broadcast using the REST API
+
+You can send a single Broadcast message by making an HTTP request to Realtime servers. The endpoint embeds the topic and event in the path, and the `Content-Type` header determines the payload type:
+
+- `application/json` — JSON payload
+- `application/octet-stream` — binary payload
+
+Add `?private=true` to broadcast to a private channel.
+
+**cURL**
+
+```bash
+# JSON payload
+curl -v \
+-H 'apikey: <SUPABASE_TOKEN>' \
+-H 'Content-Type: application/json' \
+--data-raw '{ "test": "test" }' \
+'https://<PROJECT_REF>.supabase.co/realtime/v1/api/broadcast/test/events/event'
+
+# Binary payload
+curl -v \
+-H 'apikey: <SUPABASE_TOKEN>' \
+-H 'Content-Type: application/octet-stream' \
+--data-binary @payload.bin \
+'https://<PROJECT_REF>.supabase.co/realtime/v1/api/broadcast/test/events/event?private=true'
+```
+
+**POST**
+
+```bash
+POST /realtime/v1/api/broadcast/test/events/event HTTP/1.1
+Host: {PROJECT_REF}.supabase.co
+Content-Type: application/json
+apikey: {SUPABASE_TOKEN}
+{ "test": "test" }
+```
+
+Note: To send multiple messages in a single request, the batch endpoint `POST /realtime/v1/api/broadcast` is still available. It accepts a JSON body with a `messages` array (JSON payloads only):
+
+```bash
+curl -v \
+-H 'apikey: <SUPABASE_TOKEN>' \
+-H 'Content-Type: application/json' \
+--data-raw '{
+  "messages": [
+    {
+      "topic": "test",
+      "event": "event",
+      "payload": { "test": "test" }
+    }
+  ]
+}' \
+'https://<PROJECT_REF>.supabase.co/realtime/v1/api/broadcast'
+```
+
+## Broadcast options
+
+You can pass configuration options while initializing the Supabase Client.
+
+### Self-send messages
+
+With self-send enabled, each message delivered back to the sender is billed as a received message. To confirm that the server received a message, use [acknowledgements](#acknowledge-messages) instead.
+
+**JavaScript**
+
+By default, broadcast messages are only sent to other clients. You can broadcast messages back to the sender by setting Broadcast's `self` parameter to `true`.
+
+```js
+const myChannel = supabase.channel('room-2', {
+  config: {
+    broadcast: { self: true },
+  },
+})
+
+myChannel.on(
+  'broadcast',
+  { event: 'test-my-messages' },
+  (payload) => console.log(payload)
+)
+
+myChannel.subscribe((status) => {
+  if (status !== 'SUBSCRIBED') { return }
+  myChannel.send({
+    type: 'broadcast',
+    event: 'test-my-messages',
+    payload: { message: 'talking to myself' },
+  })
+})
+```
+
+**Dart**
+
+By default, broadcast messages are only sent to other clients. You can broadcast messages back to the sender by setting Broadcast's `self` parameter to `true`.
+
+```dart
+final myChannel = supabase.channel(
+  'room-2',
+  opts: const RealtimeChannelConfig(
+    self: true,
+  ),
+);
+
+myChannel.onBroadcast(
+  event: 'test-my-messages',
+  callback: (payload) => print(payload),
+);
+
+myChannel.subscribe((status, error) {
+  if (status != RealtimeSubscribeStatus.subscribed) return;
+  // channelC.send({
+  myChannel.sendBroadcastMessage(
+    event: 'test-my-messages',
+    payload: {'message': 'talking to myself'},
+  );
+});
+```
+
+**Swift**
+
+By default, broadcast messages are only sent to other clients. You can broadcast messages back to the sender by setting Broadcast's `receiveOwnBroadcasts` parameter to `true`.
+
+```swift
+let myChannel = await supabase.channel("room-2") {
+  $0.broadcast.receiveOwnBroadcasts = true
+}
+
+let broadcastStream = await myChannel.broadcast(event: "test-my-messages")
+
+await myChannel.subscribe()
+
+try await myChannel.broadcast(
+    event: "test-my-messages",
+    payload: YourMessage(
+        message: "talking to myself"
+    )
+)
+```
+
+**Kotlin**
+
+By default, broadcast messages are only sent to other clients. You can broadcast messages back to the sender by setting Broadcast's `receiveOwnBroadcasts` parameter to `true`.
+
+```kotlin
+val myChannel = supabase.channel("room-2") {
+    broadcast {
+        receiveOwnBroadcasts = true
+    }
+}
+
+val broadcastFlow: Flow<JsonObject> = myChannel.broadcastFlow<JsonObject>("test-my-messages")
+    .onEach {
+        println(it)
+    }
+    .launchIn(yourCoroutineScope)
+
+myChannel.subscribe(blockUntilSubscribed = true) //You can also use the myChannel.status flow instead, but this parameter will block the coroutine until the status is joined.
+
+myChannel.broadcast(
+    event = "test-my-messages",
+    payload = YourMessage(
+        message = "talking to myself"
+    )
+)
+```
+
+**Python**
+
+Note: When an asynchronous method needs to be used within a synchronous context, such as the callback for `.subscribe()`, use `asyncio.create_task()` to schedule the coroutine. This is why the [initialize the client](#initialize-the-client) example includes an import of `asyncio`.
+
+By default, broadcast messages are only sent to other clients. You can broadcast messages back to the sender by setting Broadcast's `self` parameter to `True`.
+
+```python
+# Join a room/topic. Can be anything except for 'realtime'.
+my_channel = supabase.channel('room-2', {"config": {"broadcast": {"self": True}}})
+
+my_channel.on_broadcast(
+  'test-my-messages',
+  lambda payload: print(payload)
+)
+
+def on_subscribe(status, err):
+  if status != RealtimeSubscribeStates.SUBSCRIBED:
+    return
+
+  # Send a message once the client is subscribed
+  asyncio.create_task(channel_b.send_broadcast(
+    'test-my-messages',
+    { "message": 'talking to myself' },
+  ))
+
+my_channel.subscribe(on_subscribe)
+```
+
+**C#**
+
+By default, broadcast messages are only sent to other clients. You can broadcast messages back to the sender by setting the `broadcastSelf` parameter to `true`.
+
+```c#
+var myChannel = supabase.Realtime.Channel("room-2");
+var broadcast = myChannel.Register<ShoutBroadcast>(broadcastSelf: true);
+broadcast.AddBroadcastEventHandler((sender, _) =>
+{
+    Console.WriteLine(broadcast.Current());
+});
+
+await myChannel.Subscribe();
+
+await broadcast.Send("test-my-messages", new ShoutBroadcast { Message = "talking to myself" });
+```
+
+### Acknowledge messages
+
+**JavaScript**
+
+You can confirm that the Realtime servers have received your message by setting Broadcast's `ack` setting to `true`.
+
+```js
+import { createClient } from '@supabase/supabase-js'
+const supabase = createClient('your_project_url', 'your_supabase_api_key')
+
+// ---cut---
+const myChannel = supabase.channel('room-3', {
+  config: {
+    broadcast: { ack: true },
+  },
+})
+
+myChannel.subscribe(async (status) => {
+  if (status !== 'SUBSCRIBED') { return }
+
+  const serverResponse = await myChannel.send({
+    type: 'broadcast',
+    event: 'acknowledge',
+    payload: {},
+  })
+
+  console.log('serverResponse', serverResponse)
+})
+```
+
+**Dart**
+
+```dart
+final myChannel = supabase.channel('room-3',opts: const RealtimeChannelConfig(
+  ack: true,
+),
+
+);
+
+myChannel.subscribe( (status, error) async {
+  if (status != RealtimeSubscribeStatus.subscribed) return;
+
+  final serverResponse = await myChannel.sendBroadcastMessage(
+
+    event: 'acknowledge',
+    payload: {},
+  );
+
+  print('serverResponse: $serverResponse');
+});
+```
+
+**Swift**
+
+You can confirm that Realtime received your message by setting Broadcast's `acknowledgeBroadcasts` config to `true`.
+
+```swift
+let myChannel = await supabase.channel("room-3") {
+  $0.broadcast.acknowledgeBroadcasts = true
+}
+
+await myChannel.subscribe()
+
+await myChannel.broadcast(event: "acknowledge", message: [:])
+```
+
+**Kotlin**
+
+To have the Realtime servers acknowledge each message you send, set Broadcast's `acknowledgeBroadcasts` parameter to `true`. On a subscribed channel, `broadcast()` doesn't wait for or return the acknowledgment, so it can't tell you whether the server received your message.
+
+```kotlin
+val myChannel = supabase.channel("room-2") {
+    broadcast {
+        acknowledgeBroadcasts = true
+    }
+}
+
+myChannel.subscribe(blockUntilSubscribed = true) //You can also use the myChannel.status flow instead, but this parameter will block the coroutine until the status is joined.
+
+myChannel.broadcast(event = "acknowledge", buildJsonObject {  })
+```
+
+**Python**
+
+Unsupported in Python yet.
+
+**C#**
+
+You can confirm that the Realtime servers have received your message by setting the `broadcastAck` parameter to `true`. `Send` then returns `true` once the server acknowledges the message.
+
+```c#
+var myChannel = supabase.Realtime.Channel("room-3");
+var broadcast = myChannel.Register<ShoutBroadcast>(broadcastAck: true);
+
+await myChannel.Subscribe();
+
+var acknowledged = await broadcast.Send("acknowledge", new ShoutBroadcast { Message = "Hi" });
+Console.WriteLine(acknowledged);
+```
+
+Use this to guarantee that the server has received the message before resolving `channelD.send`'s promise. If the `ack` config is not set to `true` when creating the channel, the promise returned by `channelD.send` will resolve immediately.
+
+### Send messages using REST calls
+
+You can also send a Broadcast message by making an HTTP request to Realtime servers. This is useful when you want to send messages from your server or client without having to first establish a WebSocket connection.
+
+**JavaScript**
+
+Note: `channel.httpSend()` always uses the REST API regardless of WebSocket connection state, and is available from the Supabase JavaScript client version 2.76.0 and later. `ArrayBuffer` and `ArrayBufferView` (e.g. `Uint8Array`) payloads require version 2.107.0 or later and are sent as `application/octet-stream`; all other payloads are JSON-encoded.
+
+```js
+const channel = supabase.channel('test-channel')
+
+// No need to subscribe to channel
+
+// JSON payload
+await channel.httpSend('cursor-pos', { x: Math.random(), y: Math.random() })
+
+// Binary payload (ArrayBuffer / ArrayBufferView) — sent as application/octet-stream
+await channel.httpSend('cursor-pos', new Uint8Array([1, 2, 3]).buffer)
+
+// Remember to clean up the channel
+
+supabase.removeChannel(channel)
+
+```
+
+**Dart**
+
+```dart
+// No need to subscribe to channel
+
+final channel = supabase.channel('test-channel');
+final res = await channel.sendBroadcastMessage(
+  event: "test",
+  payload: {
+    'message': 'Hi',
+  },
+);
+print(res);
+```
+
+**Swift**
+
+```swift
+let myChannel = await supabase.channel("room-2") {
+  $0.broadcast.acknowledgeBroadcasts = true
+}
+
+// No need to subscribe to channel
+
+await myChannel.broadcast(event: "test", message: ["message": "HI"])
+```
+
+**Kotlin**
+
+```kotlin
+val myChannel = supabase.channel("room-2") {
+    broadcast {
+        acknowledgeBroadcasts = true
+    }
+}
+
+// No need to subscribe to channel
+
+myChannel.broadcast(event = "test", buildJsonObject {
+    put("message", "Hi")
+})
+```
+
+**Python**
+
+Unsupported in Python yet.
+
+## Trigger broadcast messages from your database
+
+### How it works
+
+Broadcast Changes allows you to trigger messages from your database. To achieve it, Realtime directly reads your Write-Ahead Log (WAL) file using a publication against the `realtime.messages` table. Whenever a new insert occurs, a message is sent to connected users.
+
+It uses partitioned tables per day, which allows performant deletion of your previous messages by dropping the physical tables of this partitioned table. See [How long messages are kept](#how-long-messages-are-kept).
+
+A client connecting over WebSocket creates those daily partitions. `realtime.send` does not. With no partition for today, the insert fails and Postgres logs a `WarnSendingBroadcastMessage` warning, so connect a client before you broadcast from the database. See [Realtime: `WarnSendingBroadcastMessage`](https://supabase.com/kb/troubleshooting/realtime-warn-sending-broadcast-message) if you hit that warning.
+
+Broadcasting from the database works like a client-side broadcast, using WebSockets to send JSON payloads. [Realtime Authorization](https://supabase.com/docs/guides/realtime/authorization) is required and enabled by default to protect your data.
+
+Broadcast Changes provides two functions to help you send messages:
+
+- `realtime.send()` inserts a message into `realtime.messages` without a specific format.
+- `realtime.broadcast_changes()` inserts a message with the required fields to emit database changes to clients. This helps you set up triggers on your tables to emit changes.
+
+### Broadcasting a message from your database
+
+The `realtime.send()` function provides the most flexibility by allowing you to broadcast messages from your database without a specific format. This allows you to use database broadcast for messages that aren't necessarily tied to the shape of a Postgres row change.
+
+```sql
+select
+  realtime.send(
+    payload => '{}'::jsonb,
+    event => 'event',
+    topic => 'topic',
+    private => true -- true = private channel (default), false = public channel
+  );
+```
+
+### Broadcast record changes
+
+#### Setup realtime authorization
+
+Realtime Authorization is required and enabled by default. To allow your users to listen to messages from topics, create an RLS policy:
+
+```sql
+CREATE POLICY "authenticated can receive broadcasts"
+ON "realtime"."messages"
+FOR SELECT
+TO authenticated
+USING ( true );
+
+```
+
+Read [Realtime Authorization](https://supabase.com/docs/guides/realtime/authorization) to learn how to set up more specific policies.
+
+#### Set up trigger function
+
+First, set up a trigger function that uses the `realtime.broadcast_changes()` function to insert an event whenever it is triggered. The event is set up to include data on the schema, table, operation, and field changes that triggered it.
+
+For this example, you're going broadcast events to a topic named `topic:<record_id>`.
+
+```sql
+CREATE OR REPLACE FUNCTION public.your_table_changes()
+RETURNS trigger
+SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+    PERFORM realtime.broadcast_changes(
+	    'topic:' || coalesce(NEW.id, OLD.id)::text,   -- topic
+		   TG_OP,                          -- event
+		   TG_OP,                          -- operation
+		   TG_TABLE_NAME,                  -- table
+		   TG_TABLE_SCHEMA,                -- schema
+		   NEW,                            -- new record
+		   OLD                             -- old record
+		);
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+```
+
+The Postgres native trigger special variables used are:
+
+- `TG_OP` - the operation that triggered the function
+- `TG_TABLE_NAME` - the table that caused the trigger
+- `TG_TABLE_SCHEMA` - the schema of the table that caused the trigger invocation
+- `NEW` - the record after the change
+- `OLD` - the record before the change
+
+You can read more about them in this [guide](https://www.postgresql.org/docs/current/plpgsql-trigger.html#PLPGSQL-DML-TRIGGER).
+
+#### Set up trigger
+
+Next, set up a trigger so the function runs whenever your target table has a change.
+
+```sql
+CREATE TRIGGER broadcast_changes_for_your_table_trigger
+AFTER INSERT OR UPDATE OR DELETE ON public.your_table
+FOR EACH ROW
+EXECUTE FUNCTION your_table_changes ();
+```
+
+As you can see, it will be broadcasting all operations so our users will receive events when records are inserted, updated or deleted from `public.your_table` .
+
+#### Listen on client side
+
+Finally, client side will requires to be set up to listen to the topic `topic:<record id>` to receive the events.
+
+```jsx
+const gameId = 'id'
+await supabase.realtime.setAuth() // Needed for Realtime Authorization
+const changes = supabase
+  .channel(`topic:${gameId}`)
+  .on('broadcast', { event: 'INSERT' }, (payload) => console.log(payload))
+  .on('broadcast', { event: 'UPDATE' }, (payload) => console.log(payload))
+  .on('broadcast', { event: 'DELETE' }, (payload) => console.log(payload))
+  .subscribe()
+```
+
+## Replay
+
+Realtime delivers a Broadcast message to connected clients and then drops it. Replay lets a client that joins a private channel later get messages sent earlier. It has two parts:
+
+- Realtime stores the message in `realtime.messages`. It always stores messages from [Broadcast from the Database](#broadcast-from-the-database). It stores messages sent from a client or over REST when the sender sets `persist`.
+- A client that joins the channel gets the stored messages with the `replay` option.
+
+Replay works only on private channels. With [anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous), users can join private channels without signing up.
+
+Copy the following prompt to add Replay to your app with a coding agent:
+
+**Agent Prompt**
+
+```text
+Help me add Supabase Realtime Replay to my app, so users who join or
+reconnect to a channel get the messages they missed.
+1. Read the Replay section of
+   https://supabase.com/docs/guides/realtime/broadcast.md and
+   https://supabase.com/docs/guides/realtime/authorization.md.
+2. Update @supabase/supabase-js to 2.119.0 or later.
+3. Ask me which Broadcast events need replay, such as chat messages, game moves,
+   or document edits. Skip short-lived events like typing indicators.
+4. Add RLS policies on realtime.messages, scoped with realtime.topic(): insert
+   with extension in ('broadcast', 'persistence') to send and store, and select
+   to join and replay.
+5. Make the channels private and set
+   broadcast: { ack: true, replay: { since, limit } }. since is a Unix timestamp
+   in milliseconds. limit is 25 by default and up to 100.
+6. Send the chosen events with persist: true (72 hours) or persist: { ttl } in
+   seconds. With ack: true, send() resolves to 'ok' when Realtime stores the
+   message, or to an error code such as persistence_rate_limit.
+7. Replayed messages arrive oldest first, with meta.replayed set to true. Put
+   your own ID in each payload and skip IDs the client already shows.
+8. From a server, use httpSend(event, payload, { persist: true }).
+```
+
+### Store messages
+
+From JavaScript, `persist` needs the Supabase JavaScript client 2.119.0 or later, which uses [protocol version 2.0.0](https://supabase.com/docs/guides/realtime/protocol#200) over WebSocket by default. For other client libraries, see the [SDK Capability Matrix](https://supabase.github.io/sdk/#area-realtime) on GitHub.
+
+#### Allow users to store messages
+
+A sender needs `insert` access on `realtime.messages` for two extensions:
+
+- `broadcast` lets a user send messages to the private channel. See [Authorization](https://supabase.com/docs/guides/realtime/authorization).
+- `persistence` lets Realtime store those messages.
+
+The policy checks `realtime.messages.extension` to tell them apart. One policy can cover both. Run the following SQL using the [SQL Editor](https://supabase.com/dashboard/project/_/sql) in the Supabase Dashboard or with `psql` over a direct connection. To connect with `psql`, see [Direct connection](https://supabase.com/docs/guides/database/connecting-to-postgres#direct-connection).
+
+```sql
+create policy "authenticated can send and store broadcast on topic"
+on "realtime"."messages"
+for insert
+to authenticated
+with check (
+  (select realtime.topic()) = 'room:1'
+  and realtime.messages.extension in ('broadcast', 'persistence')
+);
+```
+
+Realtime stores a message only when a policy allows the `persistence` extension. When the policies allow only `broadcast`, Realtime delivers the message without storing it.
+
+This policy applies to the `authenticated` role. Users who signed in anonymously also have this role. To keep them out, check the `is_anonymous` claim. See [Restrict anonymous user access](https://supabase.com/docs/guides/auth/auth-anonymous/access-control). A policy `to anon` allows clients that use only the `anon` API key, without signing in. To send over WebSocket, the sender also joins the channel, and joining a private channel needs a `select` policy on `realtime.messages`. See [Authorization](https://supabase.com/docs/guides/realtime/authorization). Sending over REST doesn't join the channel, so it needs only the `insert` policy.
+
+#### Store a message over WebSocket
+
+Pass `persist` to `send()`:
+
+- `persist: true` keeps the message available for replay for the maximum `ttl`.
+- `persist: { ttl }` keeps the message available for replay for `ttl` seconds, from 1 to 259200 (72 hours).
+
+When the channel sets `broadcast: { ack: true }`, `send()` waits until Realtime writes the message and resolves to `'ok'` or to an error code. When `ack` is `false`, `send()` resolves to `'ok'` sooner, without waiting for the write, and Realtime stores the message in the background. Messages that hit a limit or fail to write show in the [project logs](https://supabase.com/docs/guides/observability/logs) as `PersistenceLimitReached` or `UnableToPersistMessage`. See [Acknowledge messages](#acknowledge-messages).
+
+```js
+import { createClient } from '@supabase/supabase-js'
+const supabase = createClient('your_project_url', 'your_supabase_api_key')
+
+// ---cut---
+const channel = supabase.channel('room:1', {
+  config: {
+    private: true,
+    broadcast: { ack: true },
+  },
+})
+
+channel.subscribe(async (status) => {
+  if (status !== 'SUBSCRIBED') return
+
+  // Store for the maximum retention
+  const result = await channel.send({
+    type: 'broadcast',
+    event: 'message',
+    payload: { text: 'Hello' },
+    persist: true,
+  })
+  console.log(result) // 'ok', or an error code
+
+  // Keep available for replay for one hour
+  await channel.send({
+    type: 'broadcast',
+    event: 'message',
+    payload: { text: 'Hello again' },
+    persist: { ttl: 3600 },
+  })
+})
+```
+
+Realtime delivers the message before it stores it, so failing to store it doesn't undo the delivery. The exception is `persistence_invalid_ttl`: Realtime rejects the message and delivers nothing. The codes you're most likely to get are:
+
+- `persistence_unauthorized`: no policy allows the `persistence` extension for the sender.
+- `persistence_rate_limit`: the connection stored more messages per second than Realtime allows.
+- `persistence_timeout`: Realtime didn't confirm the write in time. It can still store the message, so sending it again can store it twice.
+
+For every code, see [Broadcast errors](https://supabase.com/docs/guides/realtime/protocol#broadcast-errors).
+
+`send()` also resolves to `'error'` and sends nothing when the channel is public, when the client uses protocol 1.0.0, or before the channel is subscribed.
+
+#### Store a message over REST
+
+Send to the [single message endpoint](#broadcast-using-the-rest-api) with `private=true`. Add `persist=true`, or `persist[ttl]` with a number of seconds. The values mean the same as over WebSocket.
+
+**JavaScript**
+
+Pass `persist` to `httpSend()`. You don't need to subscribe to the channel.
+
+```js
+const channel = supabase.channel('room:1', { config: { private: true } })
+
+const result = await channel.httpSend(
+  'message',
+  { text: 'Hello' },
+  { persist: { ttl: 3600 } }
+)
+console.log(result) // { success: true } when Realtime accepts it
+```
+
+**cURL**
+
+Replace `YOUR_PROJECT_REF` with your project reference, `YOUR_API_KEY` with your project's publishable key, and `YOUR_USER_JWT` with the sender's access token.
+
+```bash
+curl -v --globoff \
+(apikey and Authorization headers elided in this saved copy) \
+-H 'Content-Type: application/json' \
+--data-raw '{ "text": "Hello" }' \
+'https://YOUR_PROJECT_REF.supabase.co/realtime/v1/api/broadcast/room:1/events/message?private=true&persist[ttl]=3600'
+```
+
+Realtime stores a message sent over REST in the background. The response doesn't say whether Realtime stored it. To find out, send over WebSocket with `ack: true`.
+
+The endpoint returns `422` when you set `persist` on a public channel, or when `ttl` isn't an integer from 1 to 259200. The batch endpoint `POST /realtime/v1/api/broadcast` ignores `persist`.
+
+### How long messages are kept
+
+Realtime keeps messages for 72 hours. It stores them in daily partitions and drops a whole partition at once, so a row can stay a little longer before Realtime deletes it. This applies to every row in `realtime.messages`, including messages from [Broadcast from the Database](#broadcast-from-the-database).
+
+`ttl` sets how long replay returns a message, not how long Realtime keeps it. The `expires_at` column holds the UTC time when replay stops returning the message. After that, the row stays until Realtime drops its partition, and a direct `select` on the table still returns it.
+
+Broadcast from the Database doesn't support `ttl`, so its messages have no `expires_at`. Replay returns them until Realtime drops their partition.
+
+### Get earlier messages
+
+Pass the `replay` option when the client joins the channel. Replay returns messages from Broadcast from the Database and messages sent with `persist`.
+
+You can configure replay with the following options:
+
+- **`since`** (Required): The epoch timestamp in milliseconds (for example, `1697472000000`), specifying the earliest point from which messages should be retrieved.
+- **`limit`** (Optional): The number of messages to return, from 1 to 100. Defaults to 25. Replay returns the most recent messages, oldest first. On self-hosted Realtime, `BROADCAST_REPLAY_MAX_MESSAGES` sets the maximum.
+
+Note: Replay returns only messages that Realtime still stores and whose `ttl` hasn't passed. Setting `since` further back doesn't recover them. See [How long messages are kept](#how-long-messages-are-kept) and [Realtime Limits](https://supabase.com/docs/guides/realtime/limits).
+
+**JavaScript**
+
+Note: This is currently available only in the Supabase JavaScript client version 2.74.0 and later.
+
+```js
+const config = {
+  private: true,
+  broadcast: {
+    replay: {
+      since: 1697472000000, // Unix timestamp in milliseconds
+      limit: 10
+    }
+  }
+}
+const channel = supabase.channel('room:1', { config })
+
+// Broadcast callback receives meta field
+channel.on('broadcast', { event: 'message' }, (payload) => {
+  if (payload?.meta?.replayed) {
+    console.log('Replayed message: ', payload)
+  } else {
+    console.log('This is a new message', payload)
+  }
+  // ...
+})
+.subscribe()
+```
+
+**Dart**
+
+Note: This is currently available only in the Supabase Dart client version 2.10.0 and later.
+
+```dart
+// Configure broadcast with replay
+final channel = supabase.channel(
+  'room:1',
+  RealtimeChannelConfig(
+    self: true,
+    ack: true,
+    private: true,
+    replay: ReplayOption(
+      since: 1697472000000, // Unix timestamp in milliseconds
+      limit: 25,
+    ),
+  ),
+);
+
+// Broadcast callback receives meta field
+channel.onBroadcast(
+  event: 'message',
+  callback: (payload) {
+    final meta = payload['meta'] as Map<String, dynamic>?;
+    if (meta?['replayed'] == true) {
+      print('Replayed message: ${meta?['id']}');
+    }
+  },
+).subscribe();
+```
+
+**Swift**
+
+Note: This is currently available only in the Supabase Swift client version 2.34.0 and later.
+
+```swift
+// Configure broadcast with replay
+let channel = supabase.realtimeV2.channel("room:1") {
+  $0.isPrivate = true
+  $0.broadcast.acknowledgeBroadcasts = true
+  $0.broadcast.receiveOwnBroadcasts = true
+  $0.broadcast.replay = ReplayOption(
+    since: 1697472000000, // Unix timestamp in milliseconds
+    limit: 25
+  )
+}
+
+var subscriptions = Set<RealtimeSubscription>()
+
+// Broadcast callback receives meta field
+channel.onBroadcast(event: "message") { message in
+  if let meta = message["payload"]?.objectValue?["meta"]?.objectValue,
+     let replayed = meta["replayed"]?.boolValue,
+     replayed {
+    print("Replayed message: \(meta["id"]?.stringValue ?? "")")
+  }
+}
+.store(in: &subscriptions)
+
+await channel.subscribe()
+```
+
+**Kotlin**
+
+Note: Unsupported in Kotlin for now.
+
+**Python**
+
+Note: This is currently available only in the Supabase Python client version 2.22.0 and later.
+
+```python
+# Configure broadcast with replay
+channel = client.channel('room:1', {
+    'config': {
+        "private": True,
+        'broadcast': {
+            'self': True,
+            'ack': True,
+            'replay': {
+                'since': 1697472000000,
+                'limit': 100
+            }
+        }
+    }
+})
+
+# Broadcast callback receives meta field
+def on_broadcast(payload):
+    if payload.get('meta', {}).get('replayed'):
+        print(f"Replayed message: {payload['meta']['id']}")
+
+await channel.on_broadcast('message', on_broadcast)
+await channel.subscribe()
+```
+
+### When to use Replay
+
+Use Replay to:
+
+- Catch up after a disconnect. A phone goes offline, a browser tab sleeps, or a network drops. When the client joins again, it replays what it missed. The JavaScript client sends the same `since` when it rejoins, so it also gets messages it already has. To skip them, put your own ID in each message payload and skip IDs the client already has. Replay sends at most `limit` messages, the most recent ones. If the client missed more than that, it doesn't get the older ones.
+- Give late joiners context. A user who joins a chat room, a live event feed, or a dashboard gets the most recent messages.
+- Show what is new right now. Store news items, scores, or status updates with a short `ttl`. Replay stops returning each one after its `ttl` passes.
+- Replay a session. Store each step of a chat, a game, or an AI agent run. A new viewer replays the most recent steps, in the order each sender sent them. A step that Realtime fails to store leaves a gap, so send with `ack: true` to find out.
+- Moderate messages after you send them. Delete a row in `realtime.messages` to remove a message, or update the `payload` of a JSON message to edit it. Clients that join later replay the corrected history.
+- Analyze recent traffic with SQL. Join `realtime.messages` on `topic` against your own tables, for example to count messages per room in the last hour. The table also holds messages whose `ttl` passed, until Realtime drops their partition.
+
+## Related resources
+
+- The Supabase Library has Broadcast-based components for web you can install with a single command: [Realtime Chat](https://supabase.com/library/docs/nextjs/realtime-chat) and [Realtime Cursor](https://supabase.com/library/docs/nextjs/realtime-cursor).

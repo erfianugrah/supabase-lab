@@ -1,0 +1,31 @@
+2026-10-01 #51128 [Changelog] OrioleDB is now in Public Beta with paid plans and paid features | https://github.com/orgs/supabase/discussions/51128
+2026-10-05 #51280 [Changelog] Framework adapters in @supabase/server are deprecated | https://github.com/orgs/supabase/discussions/51280
+2026-10-06 #51349 [Changelog] Organization invites support the No access role | https://github.com/orgs/supabase/discussions/51349
+2026-10-06 #51363 [Changelog] [Private Alpha] Multigres: operating system for Postgres | https://github.com/orgs/supabase/discussions/51363
+2026-10-06 #51367 [Changelog] Scoped personal access tokens are now generally available | https://github.com/orgs/supabase/discussions/51367
+2026-10-09 #51465 [Changelog] Status page moves to incident.io | https://github.com/orgs/supabase/discussions/51465
+2026-10-12 #51547 [Changelog] The Supabase .NET SDK is now officially supported | https://github.com/orgs/supabase/discussions/51547
+2026-10-12 #51548 [Changelog] ASP.NET Core dependency injection for the Supabase .NET SDK | https://github.com/orgs/supabase/discussions/51548
+2026-10-12 #51553 [Changelog] An outdated subset of TLS 1.2 ciphers will be disabled on project HTTP APIs | https://github.com/orgs/supabase/discussions/51553
+2026-10-14 #51634 [Changelog] OpenTelemetry traces and metrics in the Supabase .NET SDK | https://github.com/orgs/supabase/discussions/51634
+2026-10-14 #51660 [Changelog] [Public Alpha] Supabase Go SDK | https://github.com/orgs/supabase/discussions/51660
+2026-10-23 #52196 [Changelog] [Public Beta] Supabase Knowledge Base | https://github.com/orgs/supabase/discussions/52196
+2026-10-30 #52576 [Changelog] Upgrade Postgres to fix local time for Vancouver, Edmonton, and Casablanca | https://github.com/orgs/supabase/discussions/52576
+2026-11-04 #52779 [Changelog] Breaking Change: Supabase CLI v3 is local by default and confirms hosted changes | https://github.com/orgs/supabase/discussions/52779
+2026-11-06 #53093 [Changelog] Breaking Change: supabase-flutter v3 brings type safety to the whole API surface | https://github.com/orgs/supabase/discussions/53093
+2026-11-10 #53230 [Changelog] Correlated Logs | https://github.com/orgs/supabase/discussions/53230
+2026-11-12 #53346 [Changelog] Backup sign-in options for Supabase accounts | https://github.com/orgs/supabase/discussions/53346
+2026-11-17 #53510 [Changelog] Add custom OIDC providers for third-party auth from the Dashboard | https://github.com/orgs/supabase/discussions/53510
+2026-11-19 #53685 [Changelog] Merging a branch now requires Production Branches read-write | https://github.com/orgs/supabase/discussions/53685
+2026-11-26 #54117 [Changelog] supabase init creates config.jsonc for new projects | https://github.com/orgs/supabase/discussions/54117
+2026-11-26 #54163 [Changelog] Faster, predictive search for Supabase Docs and Knowledge Base | https://github.com/orgs/supabase/discussions/54163
+2026-11-27 #54199 [Changelog] Saved views in Unified Logs | https://github.com/orgs/supabase/discussions/54199
+2026-11-30 #54322 [Changelog] Data API: Faster JWT verification | https://github.com/orgs/supabase/discussions/54322
+2026-11-30 #54330 [Changelog] Breaking Change: supabase-swift v3 public alpha with typed queries | https://github.com/orgs/supabase/discussions/54330
+2026-12-01 #54408 [Changelog] Breaking Change: First official release of the Kotlin SDK moves supabase-kt to io.supabase (public alpha) | https://github.com/orgs/supabase/discussions/54408
+2026-12-03 #54551 [Changelog] Supabase Storage: Versioning (Public Alpha) | https://github.com/orgs/supabase/discussions/54551
+2026-12-08 #54882 [Changelog] [Public Alpha] Scoped access for OAuth apps | https://github.com/orgs/supabase/discussions/54882
+2026-12-09 #54970 [Changelog] [Private Alpha] Database Token Access for Trusted Partners | https://github.com/orgs/supabase/discussions/54970
+2026-12-11 #55062 [Changelog] [Beta] Supabase Terraform provider | https://github.com/orgs/supabase/discussions/55062
+2026-12-11 #55093 [Changelog] Realtime Replay is generally available | https://github.com/orgs/supabase/discussions/55093
+2026-12-14 #55225 [Changelog] Edge Functions: Skip unchanged deploys | https://github.com/orgs/supabase/discussions/55225
