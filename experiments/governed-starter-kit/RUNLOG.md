@@ -1,5 +1,24 @@
 # governed-starter-kit - RUNLOG
 
+## 2026-12-15 - demo SQL editor snippets (make demo-snippets)
+
+Seven demo queries (`demo/snippets/`, names in `manifest.tsv`) were added to
+`kit-ready`'s SQL editor by driving the dashboard over CDP; the Management API's
+`/v1/snippets` only lists and reads (OpenAPI copy of 2026-12-15). First pass
+failed: the `+` button opens a menu, the script never picked "Create a new
+snippet", and six adds saved over snippet 1 (PUT content 200 each time, so the
+status alone did not catch it). Second pass: one rename landed on the wrong
+snippet after a `/sql/new` bounce, shifting later names by one; fixed by hand.
+End state read back through `GET /v1/snippets/{id}`: 7 of 7 names right, 6
+byte-identical, 1 differing only by the editor's auto-indent on its last line.
+Projects destroyed the same day (all three refs 404).
+
+Folded into tooling afterwards: driver verb `sql-snippet` (waits for a new
+snippet id, stops unless exactly one "Untitled query" is in the sidebar, needs
+PUT 200 for save and rename), `make demo-snippets` and `make
+demo-snippets-check` (`scripts/snippets-check.ts`, unit tests pass). Not yet
+run end to end against a live project: first live run is the next build.
+
 ## 2026-12-15 - K12 REST vs GraphQL under RLS (demo rehearsal build)
 
 `make up` from the operator laptop (macOS, supabase CLI 3.6.0, provider

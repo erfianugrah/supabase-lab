@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Drives a logged-in Chrome over CDP (playwright-core on Node; Bun's WebSocket times out on
 // connectOverCDP). See README.md. The user logs in; vault-fill is the owner-approved exception.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import {
   assertOwnerApproved, buildLocatorSpec, parseArgs, parseViewport, pickPageIndex,
-  redactBody, selectVaultLogin, stripQuery, vaultSearchUrl,
+  redactBody, selectVaultLogin, snippetIdFromUrl, stripQuery, vaultSearchUrl,
 } from "./lib.mjs";
 
 const USAGE = `usage: node driver.mjs [--port 9333] <command> ...
@@ -18,6 +18,7 @@ const USAGE = `usage: node driver.mjs [--port 9333] <command> ...
   click <urlsub> (--testid ID | --role ROLE --name NAME [--exact] | --text T [--exact]
                   | --placeholder P | --button-containing T) [--nth N | --last]
                  [--capture-writes [--capture-body] [--settle 6000]] [--timeout 10000]
+  sql-snippet <urlsub> --name NAME --file SQL   (new private Supabase SQL editor snippet)
   vault-fill <urlsub> --item NAME --user-sel CSS [--pass-sel CSS] [--submit-sel CSS] --owner-approved`;
 
 function fail(msg, code = 2) { console.error(msg); process.exit(code); }
@@ -46,6 +47,55 @@ function locate(page, spec) {
   else if (spec.kind === "placeholder") loc = page.locator(`input[placeholder="${spec.text}"], input[aria-label="${spec.text}"], input[name="${spec.text}"]`);
   else loc = page.locator("button", { hasText: spec.text });
   return spec.pick === "last" ? loc.last() : loc.nth(spec.pick);
+}
+
+// New private SQL editor snippet: the Management API's /v1/snippets is read-only, so the
+// dashboard is the only way in. Prints "<id>\t<name>"; throws unless both the save and the rename
+// return PUT .../content 200. Verify the set with the kit's snippets-check.ts afterwards.
+async function addSqlSnippet(page) {
+  if (!flags.name || !flags.file) fail("sql-snippet <urlsub> --name NAME --file SQL");
+  const sql = readFileSync(flags.file, "utf8").trimEnd();
+  const puts = [];
+  page.on("response", (r) => {
+    if (r.request().method() === "PUT" && /\/platform\/projects\/[^/]+\/content$/.test(stripQuery(r.url()))) puts.push(r.status());
+  });
+  const waitPut = async (n, what) => {
+    for (let i = 0; i < 40 && puts.length < n; i++) await page.waitForTimeout(250);
+    if (puts[n - 1] !== 200) throw new Error(`${what}: no PUT content 200 (saw ${puts.join(",") || "none"})`);
+  };
+  await page.keyboard.press("Escape");
+  const before = snippetIdFromUrl(page.url());
+  // "+" opens a menu (snippet, logs query, folder). Skip the menu pick and the typing below lands in
+  // the snippet already open and saves over it (2026-12-15: six adds overwrote one snippet).
+  await page.getByTestId("sql-editor-new-query-button").click({ timeout });
+  await page.getByText("Create a new snippet", { exact: true }).click({ timeout });
+  await page.waitForURL((u) => { const id = snippetIdFromUrl(u.toString()); return id !== null && id !== before; }, { timeout });
+  const id = snippetIdFromUrl(page.url());
+  await page.waitForTimeout(1500);
+  if (snippetIdFromUrl(page.url()) !== id) throw new Error(`snippet ${id} closed before typing (now ${stripQuery(page.url())})`);
+  await page.locator(".monaco-editor .view-lines").first().click();
+  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("Delete");
+  await page.keyboard.insertText(sql); // insertText, not type(): no auto-closed brackets or quotes
+  await page.getByTestId("sql-save-button").click({ timeout });
+  await waitPut(1, "save");
+  // Rename from the sidebar list (left column, below the tab strip). Exactly one "Untitled query"
+  // there, or stop: with two, a rename can land on an older snippet and shift every later name.
+  const expand = page.getByRole("button", { name: "Expand sidebar" });
+  if (await expand.count()) { await expand.click(); await page.waitForTimeout(800); }
+  const hits = page.getByText("Untitled query", { exact: true });
+  const inSidebar = [];
+  for (let i = 0; i < (await hits.count()); i++) {
+    const bb = await hits.nth(i).boundingBox();
+    if (bb && bb.x < 300 && bb.y > 150) inSidebar.push(hits.nth(i));
+  }
+  if (inSidebar.length !== 1) throw new Error(`saved ${id} but found ${inSidebar.length} "Untitled query" entries in the sidebar; rename it by hand`);
+  await inSidebar[0].click({ button: "right" });
+  await page.getByText("Rename query", { exact: true }).click({ timeout });
+  await page.getByRole("dialog").locator("input").first().fill(flags.name);
+  await page.getByRole("dialog").getByRole("button", { name: "Rename query", exact: true }).click({ timeout });
+  await waitPut(2, "rename");
+  console.log(`${id}\t${flags.name}`);
 }
 
 let code = 0;
@@ -103,6 +153,8 @@ try {
       console.log(seen.join("\n") || "no non-GET responses seen");
     } else await page.waitForTimeout(800);
     console.log("clicked", spec.kind, "->", stripQuery(page.url()));
+  } else if (cmd === "sql-snippet") {
+    await addSqlSnippet(pick(positional[0]));
   } else if (cmd === "vault-fill") {
     const [sub] = positional;
     if (!flags.item || !flags["user-sel"]) fail("vault-fill needs --item and --user-sel");

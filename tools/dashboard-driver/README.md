@@ -17,7 +17,14 @@ $S viewport vercel.com 1440x1000                # 844 px hides the Settings tab 
 $S click vercel.com --role button --name Manage --exact
 $S click supabase.com --text 'Resync environment variables' --exact --capture-writes
 $S click vercel.com --testid save --nth 1       # also --placeholder P, --button-containing T, --last
+$S sql-snippet <ref>/sql --name 'Kit 1 - x' --file q.sql   # new private SQL editor snippet
 ```
+
+`sql-snippet` exists because the Management API's `/v1/snippets` only lists and reads. It picks
+"Create a new snippet" from the `+` menu, waits for a new snippet id in the URL, types with
+`insertText`, saves, renames the single "Untitled query" in the sidebar (it stops if there are
+none or several), and fails unless both writes return `PUT .../content 200`. Read the result back
+with the API afterwards (the governed starter kit's `make demo-snippets-check`).
 
 Rules the code enforces: the URL substring must match exactly one tab (no silent fallback to tab 0);
 selector strategies are exclusive (testid, role + name, text, placeholder, button-containing); URLs
