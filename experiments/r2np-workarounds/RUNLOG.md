@@ -16,7 +16,7 @@ nothing customer-specific. Raw outputs: `evidence/` (git-ignored). Helpers:
 | region-move RM02 (2026-11-23) | logical dump/restore driven by the Management API + stock clients, 1 GB about 66 s Singapore -> Tokyo | cited, not re-run |
 | lexicanum `reference/supabase-dr-tiers.mdx` (lines 631, 867) | lists branch `with_data` and the v2 backup download as unmeasured | gap this run closes |
 | supabase/platform code (HEAD f03a3ac, read 2026-12-15) | see "Code read" | new |
-| Linear / Slack | CTRL-795 "Expose Restore to Another Project via Management API", Backlog since 2026-06-24, no PR | cited |
+| Issue tracker | an open backlog item to expose restore-to-another-project through the Management API, no PR | cited |
 
 ## Code read (supabase/platform f03a3ac, 2026-12-15)
 
@@ -120,10 +120,9 @@ Source `xyzchtfyefxcirztqvhn` (`lab-r2np-src-1215`), PG 17.12.0.002.
   `recoveryTimeTarget`: the Dashboard route's body under a v0 prefix. OB06g,
   RP01d and dr-reverify only read v1/v2, so this sweep missed it.
 - With the lab's standard PAT both v0 GETs answer 401 `Unsupported access
-  token`. Internal Slack (2025-04 control plane, 2026-11 and 2026-12 support
-  replies) says v0 takes only an "experimental PAT", available to any user.
+  token`. Internal notes (2025-04 to 2026-12) say v0 takes only an "experimental PAT", available to any user.
   Not yet tested with one: needs the owner to mint an experimental token.
-- PITR: support's reply says R2NP needs PITR enabled. The docs and the code
+- PITR: one internal reading says R2NP needs PITR enabled. The docs and the code
   require PITR only when `recoveryTimeTarget` is set; W1's data branch (same
   worker path) completed with `pitr_enabled` false. Backup-id clones need no
   PITR (inference for the v0 route until tested).
@@ -153,7 +152,7 @@ Same source; its second daily backup is 21:08:55 (id 2573530307), after the
 - Storage: the `storage.objects` row is there, the object GET answers 400
   `NoSuchKey`: bytes are not copied (docs say the same).
 - pg_cron: job `r2np-tick` active, 3 new ticks 23:46-23:48 on the branch:
-  copied jobs fire at once (the binary-restore gotcha in support's replies).
+  copied jobs fire at once (a known gotcha of binary restores).
 - Database password: set with `PATCH /v1/projects/<branch>/database/password`
   (200); the source's password does not carry (run 1, 28P01).
 - Branch deleted 23:49 (`DELETE /v1/branches/{id}` 200); only `main` listed.
@@ -164,3 +163,62 @@ per-user `allowDataBranching` flag), ready in minutes at this size. It is a
 branch, not a standalone project, and it carries no Storage bytes. Disable
 copied pg_cron jobs right after it comes up.
 - Source deleted 23:50 UTC (`DELETE /v1/projects/{ref}` 200); the Team org lists no projects. The v0 clone test (experimental PAT) is still open on #407; a fresh pre-provisioned project already has a backup, so it needs no overnight wait.
+
+## 2026-12-16 00:15 UTC - run 3: v0 clone (work-supabase-lab#407; Team org, Micro, ap-southeast-1)
+
+Source `kyecudcwmzaxsnkquwje` (`lab-r2np-v0-1216`), PG 17.12, created 00:15:23
+(`created_at` 23:56:59, pre-provisioned as in run 1). Token: an experimental
+(`sbp_v0_`) PAT; the plain PAT got 401 on these routes on 2026-12-15.
+
+- `GET /v0/database/{ref}/clone` 200: `walg_enabled` true, `pitr_enabled`
+  false, `target_compute_size` micro, 3 GB, one physical backup
+  2574345615 (COMPLETED 00:03:03), the same list as v1 `database/backups`.
+- Seed 00:15:43 (after that backup): M1 1000 rows (md5
+  `e24622c2d3a400e67ce018e70cffefb5`), pg_cron `r2np-tick`, a confirmed user
+  with password sign-in 200, bucket `r2np` + 41-byte `obj.txt`. M2 (10 rows)
+  just before the call, M3 (10 rows) just after.
+- `POST /v0/database/{ref}/clone` `{newProjectName, newDbPass, cloneBackupId:
+  2574345615}` with PITR off: 201 in 1.26 s at 00:15:59, target
+  `nofxbtvctfhbjitjvkme` (micro, 3 GB). PITR is not needed for a clone from a
+  backup id. v0 `clone/status` lists it `IN_PROGRESS` at 00:16:00.
+- Clone poll (15 s): COMING_UP to 00:19:26, RESTORING 00:19:41,
+  `ACTIVE_HEALTHY` + clone `COMPLETED` 00:20:12, 4 min 13 s after the call.
+  A standalone project: own `GET /v1/projects` entry, Team org, same region,
+  PG 17.12.0.002, micro, `walg_enabled` true, PITR false, 2 backups of its
+  own. The `newDbPass` works on the pooler.
+- Contents: the source as of backup 2574345615 only. No `r2np_marker`, 0
+  auth users, 0 buckets, no pg_cron; sign-in 400, object GET 404
+  NoSuchBucket. Nothing from the seed 12 min after the backup came across.
+  Same as run 1 (8 min gap, data branch); run 2 (2.5 h gap) carried WAL up
+  to its last archived segment. The worker's clone step forces a WAL switch
+  on the source even for backup-based clones (cloning.md Phase 3 step 5),
+  so why short-gap copies replay nothing is not settled (n=2).
+- `recoveryTimeTarget` with PITR off: 402 "A valid PITR subscription is
+  required to restore with a timestamp", no project created.
+- `PATCH /v1/projects/{ref}/billing/addons` pitr_7 at 00:21:04: 200, project
+  stayed `ACTIVE_HEALTHY`, `pitr_enabled` true within 20 s, window
+  00:00:04-00:19:34.
+- M4 (10 rows) at 00:21:35.831, M5 (10 rows) after 00:21:45. PITR clone
+  `recoveryTimeTarget` 1797380499 (00:21:39): 201 in 1.19 s at 00:21:52,
+  target `ksbuttxqqoyybwmyhjnr`. Expect M1-M4 and cron ticks to 00:21, no M5.
+- First clone `nofxbtvctfhbjitjvkme` deleted after its checks.
+- PITR clone poll: COMING_UP to 00:25:05, RESTORING 00:25:36,
+  `ACTIVE_HEALTHY` + `COMPLETED` 00:26:06, 4 min 14 s after the call.
+- Contents: M1 (md5 matches), M2, M3, M4 present; M5 (written after the
+  target) absent, so the cut is at the requested second. Both auth users,
+  password sign-in 200. `storage.objects` row present, object GET 404
+  NoSuchKey (as run 2: rows copy, the S3 bytes do not). pg_cron fired on
+  the copy (ticks at 00:26 and 00:27 written by the clone). PITR is not
+  carried to the target (`pitr_enabled` false), although cloning.md says
+  add-ons are copied.
+- Cleanup: PITR clone and source deleted 00:27:52; the Team org lists no
+  projects. PITR add-on lived 00:21-00:27.
+
+### Run 3 summary
+
+The v0 route is a scriptable R2NP: one POST with an experimental PAT, 201 in
+about 1 s, a standalone project healthy in about 4 min (Micro, near-empty
+database, n=1 per mode). A backup-id clone needs no PITR; a timestamp clone
+needs it (402) and lands on the exact second. Either way a DR drill script
+has to re-upload or copy Storage objects itself and disable or guard pg_cron
+jobs on the copy. Poll helper: `poll-clone.sh`.

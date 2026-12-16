@@ -20,10 +20,10 @@ L11/L12 because this step was skipped.
 
 A "no API route for X" claim covers every Management API spec, v0
 (experimental, `https://api.supabase.com/api/v0-json`, needs an experimental
-PAT) as well as v1 and v2, and is re-checked against the customer's channel
-right before it is reported. 2026-12-15: r2np-workarounds and three earlier
+PAT) as well as v1 and v2, and is re-checked against what the asker was already
+told right before it is reported. 2026-12-15: r2np-workarounds and three earlier
 runs (OB06g, RP01d, dr-reverify) read only v1/v2 and missed
-`POST /v0/database/{ref}/clone`, which support had just sent the customer.
+`POST /v0/database/{ref}/clone`.
 
 When the question comes from a real setup, run the arm on the plans that setup
 uses, source side first: a project for a customer on Team is created in the
@@ -4414,12 +4414,10 @@ because `harness/dist/pvlab` is a linux-x64 build.
   .../restore-point` answer `400` "This endpoint is unavailable at the moment" on
   a fresh Pro project, and the same by a manual call after `pitr_7` was applied
   (RP01). On this org the in-place restore route that ran is `restore-pitr`.
-- **Restore to a new project (clone) was not run.** The OpenAPI document has no
-  clone path and the create-project body no source field; the Dashboard's
-  clone route answers a PAT `401 Unsupported access token` (RP01d). The
-  entitlements `project_cloning` and `backup.restore_to_new_project` are true on
-  the Pro org, so the feature is entitled but its API path is the Dashboard's.
-  Password and Storage behaviour after a clone are unread.
+- **Restore to a new project (clone)** was not run here. Superseded
+  2026-12-16 by r2np-workarounds run 3: the API path is
+  `POST /v0/database/{ref}/clone` with an experimental PAT, and Storage
+  objects (bytes) do not survive a clone.
 - **`restore-pitr` refuses a target past the platform's upper bound and the
   message names the range** ("Recovery time target must be within range:
   <earliest> <= t <= <latest>"); a target 19 to 96 s past that bound was
@@ -7134,7 +7132,7 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
 ## experiments/dr-reverify - key facts (2026-12-10, Team org, Micro, us-west-2; n=1 per row)
 
 - `instances.high_availability` entitlement reads `hasAccess` false on Free, Pro and Team (config value 1000 projects). `POST /v1/projects` with `high_availability:true` on Team in us-west-2 returned 400 "Invalid region: us-west-2" and created nothing. Supabase Multigres is a private alpha (docs + blog 2026-10-29): East US only, no SLA, no PITR, no Realtime. Upstream multigres has one release, v0.1.0 (2026-05-30).
-- Restore to a new project: docs say the data stays in the source region; the start route is Dashboard-only (401 `Unsupported access token` for a PAT) and takes no region. v2 has read-only `database/clone/cloneable-backups` and `database/clone/status`.
+- Restore to a new project: docs say the data stays in the source region; the start route takes no region. With a standard PAT it answers 401 `Unsupported access token`; `POST /v0/database/{ref}/clone` with an experimental PAT works (r2np-workarounds run 3, 2026-12-16). v2 has read-only `database/clone/cloneable-backups` and `database/clone/status`.
 - PITR in place, Micro, 294 MB: restore call 201 in 2.2 s; pooler and Data API down 18 s (20.2 s to 38.3 s); `ACTIVE_HEALTHY` at 73.6 s; checksum matched, the post-target marker gone. `pitr_7` listed at $100/month.
 - Cross-region logical copy us-west-2 -> us-east-1 from a Singapore client: dump 33-43 s, restore 333 s (RTT-bound, about 0.85 MB/s).
 - `backups/restore` and `restore-point` still 400 "unavailable" on Team; `backup.schedule` 402 Enterprise-only. The available-regions API carries a `status: capacity|other` field, null for every region on 2026-12-10; no capacity entitlement or add-on exists.
