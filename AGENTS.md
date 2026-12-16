@@ -3841,7 +3841,7 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   workers.dev hostname was once refused on the first provider create (cause
   not captured); `createProviderWhenResolvable` waits.
 
-## experiments/observability-surface - key facts (2026-10-10, OB03d 2026-10-23, OB06 2026-10-28, OB07 and OB08 2026-10-26, Pro-plan org)
+## experiments/observability-surface - key facts (2026-10-10, OB03d 2026-10-23, OB06 2026-10-28, OB07 and OB08 2026-10-26, Pro-plan org; OB10 and OB11 2026-12-16, Team-plan org)
 
 Self-provisioning (`ob-surface-` projects, ap-southeast-1), no OpenTofu state.
 Modules OB01-OB08 and OB03d; docs claims and measurements are kept apart in RUNLOG.md.
@@ -3982,6 +3982,24 @@ Modules OB01-OB08 and OB03d; docs claims and measurements are kept apart in RUNL
   and `event_message`. Authenticated REST read: the edge row carries the JWT `subject` and
   `session_id`, not the email (email in `auth_logs` and `auth_audit_logs`). Lags (10 s
   poll): edge 13.3 s, postgres 22.4 to 25.7 s. RUNLOG OB09.
+- **One sb-request-id across sources (OB10, 2026-12-16, Team org, one run)**: the
+  id is `log_attributes['request_id']` on `edge_logs` (11 of 12 requests),
+  `auth_logs`, `storage_logs` (also `req.headers.sb_request_id`, `sbReqId`) and
+  `function_edge_logs`; `auth_audit_logs` has it as `auth_audit_event.request_id`.
+  `request.sb.request_id` (Connected Logs blog) matched 0 rows, through the
+  endpoint and the CLI. No `postgrest_logs` or `realtime_logs` row held an id; a
+  `PT500` RPC left only its edge row; a Storage CDN HIT still wrote a
+  `storage_logs` row. A function's own REST call gets its own id. User id on
+  `edge_logs`: `request.sb.auth_user`, `request.sb.jwt.authorization.payload.subject`,
+  `response.headers.sb_auth_user_id`, never `request.sb.jwt.sub`. With
+  `log_statement = all` on `authenticator`, 3 `postgres_logs` rows held an id
+  (field not recorded). RUNLOG OB10.
+- **supabase logs, CLI 3.6.0 (OB11, same run)**: ranges over 24 h and bounds
+  without `Z` exit 1 client-side (`LogsInputError`), so OB03d's silent clip is
+  not reachable through the CLI; `count(*)` runs, `select *` is refused by the
+  API; `--sql` results stop at 1000 rows (LIMIT 2000 -> 1000, no warning);
+  `--limit` 1-1000 (1001 exits 1), default 100; agent env (`CLAUDECODE=1`) prints
+  the same bare JSON array, no untrusted-data envelope. RUNLOG OB11.
 
 ## experiments/logs-volume - key facts (validated 2026-10-15 LV01-LV02 Pro org; 2026-11-09/10 LV03-LV06 Team org; 2026-11-19 LV07 Pro org; LV03-LV07 one run each; ap-southeast-1, one self-provisioned project per module run)
 
