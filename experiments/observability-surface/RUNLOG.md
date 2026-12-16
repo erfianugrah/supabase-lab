@@ -938,3 +938,56 @@ In all three PostgREST arms `parsed.query` is the parameterised `WITH pgrst_sour
 Authenticated user: the email (`marker-<tag>-au@example.com`, from an admin-created user then password sign-in) is in `auth_logs` (2 rows) and `auth_audit_logs` (2 rows) and in no `edge_logs` row; the edge row for a REST read with that user's token carries `request.sb.jwt.authorization.payload.subject` (the `sub` user id, present in the row), `session_id` (present), `amr_methods`, `key_id`, and no email, phone or metadata claim keys (the token itself has `email`, `phone`, `app_metadata`, `user_metadata`, `is_anonymous`). Client address: the address the project saw from this machine is in `edge_logs` (16 rows), `auth_logs` (2) and `function_edge_logs` (1), not in `postgres_logs`, pooler, storage or realtime sources; the machine's own direct address appears in no source (the project never saw it). The Edge Function vantage address is in `edge_logs` only.
 
 Not measured: a client network that is not behind a Cloudflare relay and not an AWS function, IPv6 clients, log drains, the Dashboard Logs Explorer's own schema, other regions, `postgrest_logs` rows (searched, none matched, but no PostgREST error log level was changed), non-default `log_*` settings (cited above).
+
+## OB10 / OB11 - sb-request-id across log sources; supabase logs CLI edges (2026-12-16, run 20261215-235845)
+
+Run `evidence/20261215-235845/OB10/run-2026-12-15T23-58-45-656Z.json` (gitignored). One self-provisioned `ob-surface-ob10-` project in the Team-plan lab org (organization `plan` read as `team`), ap-southeast-1, default compute; created 23:58:57 UTC, deleted 00:03:32 UTC (HTTP 200). Supabase CLI 3.6.0. Vantage: this machine. Module `tests/ob10-request-id-cli-logs.ts`, helpers `lib/ob10.ts` (7 unit tests pass). Claims under test are the 2026-12-15 Launch Week 16 doc reads in `docs/research/raw/2026-12-15-lw16/cli-logs.md` (plan arms OB10/CR1 and OB11). Prior art cited, not re-measured: OB01 (2026-10-10, trace id on `edge_logs` only), OB03d (2026-10-23, the logs endpoint clips over-24 h ranges and caps rows at 1000).
+
+### OB10 - which sources carry one sb-request-id
+
+Every request returned an `sb-request-id` response header (12 of 12: REST GET with and without `traceparent`, REST insert as a signed-in user, RPC raising `PT500` (HTTP 500), Auth password sign-in, Auth `/user`, Storage list, two public Storage GETs (`cf-cache-status` MISS then HIT), an Edge Function, the function's own REST call, a REST Realtime broadcast (202)). The function received `sb-request-id`, `traceparent`, `baggage` and `x-amzn-trace-id`.
+
+Value scan over every source and every `log_attributes` value, 1 h window, after the wait (11 of 12 ids in `edge_logs`; the twelfth, the outer function call, is in `function_edge_logs`):
+
+| request | sources and keys holding its id |
+|---|---|
+| REST GET, REST insert, RPC `PT500`, Realtime broadcast | `edge_logs` `request_id` only |
+| Auth sign-in | `edge_logs` `request_id`; `auth_logs` `request_id` and message; `auth_audit_logs` `auth_audit_event.request_id` and message |
+| Auth `/user` | `edge_logs` `request_id`; `auth_logs` `request_id` and message |
+| Storage list, public GET (MISS and HIT) | `edge_logs` `request_id`; `storage_logs` `request_id`, `req.headers.sb_request_id`, `sbReqId` |
+| Edge Function | `function_edge_logs` `request_id`; `function_logs` message only (the function printed it) |
+| the function's own REST call | `edge_logs` `request_id` (its own id, not the caller's) |
+
+No `postgrest_logs` or `realtime_logs` row held any id, and the `PT500` RPC left no row outside `edge_logs`. A CDN HIT on a public Storage object still wrote a `storage_logs` row with the id (the docs' advanced-log-filtering page says a HIT has no downstream rows).
+
+Attribute spelling, rows matching the 12 ids: `log_attributes['request_id']` auth_logs 2, edge_logs 11, function_edge_logs 1, storage_logs 3; `request.sb.request_id` 0 rows; `request.headers.sb_request_id` 0; `response.headers.sb_request_id` 0. The same two queries through `supabase logs --remote --sql` returned the same counts (`request_id`) and an empty array (`request.sb.request_id`). So the Connected Logs blog's `request.sb.request_id` finds nothing on this project; advanced-log-filtering's `request_id` does.
+
+User id (rows whose attribute equals the signed-in user's id): `auth_logs` under `user_id`, `auth_event.actor_id`, `auth_event.traits.user_id`; `auth_audit_logs` under `auth_audit_event.actor_id`, `auth_audit_event.traits.user_id`; `edge_logs` under `request.sb.auth_user`, `request.sb.jwt.authorization.payload.subject` (2 rows) and `response.headers.sb_auth_user_id` (1 row). No row carried `request.sb.jwt.sub`, the blog's key.
+
+Pass 2, `alter role authenticator set log_statement = 'all'` plus `notify pgrst, 'reload schema'`, three REST GETs (200): 3 `postgres_logs` rows held one of the three ids in an attribute value or the message; the field was not recorded. The search for the statement text by its filter literal found 0 rows (PostgREST sends the filter as a parameter). Inference, not measured: the id arrives in the statement PostgREST runs to set its request GUCs. A re-run should record the key and a clipped message.
+
+### OB11 - supabase logs (CLI 3.6.0) edges
+
+1200 marked REST GETs (1200 returned 200), cells run 2.1 min later, clean environment (PATH, HOME, PAT) from an empty directory:
+
+| cell | result |
+|---|---|
+| `--since 1h --sql count()` | exit 0, 1200 |
+| no bounds | exit 0, 1200 (default window covers the last hour) |
+| `--since 25h`; `--from/--to` 48 h; `--from` without `Z` | exit 1 before any call, `LogsInputError` "Use a valid UTC time range of at most 24 hours, or --since with a duration such as 1h." (OB03d's silent server-side clip is not reachable through the CLI) |
+| `count(*)` | exit 0, 1200 (docs: rejected) |
+| `select *` | exit 1, `LogsApiError` "restricted wildcard (*) in a result column" |
+| `--sql ... limit 1000` / `limit 2000` | 1000 rows / 1000 rows (the 1000-row cap holds; no warning in the JSON) |
+| history `--limit 1000` / default / `--limit 1001` | 1000 rows (one 429, CLI waited 60 s, 62 s total) / 100 rows / exit 1 `InvalidValue` "--limit must be between 1 and 1000" |
+| `--sql` with `--service` | exit 1, "Custom SQL cannot be combined with service, resource, kind, level, search, or stack filters." |
+| `--sql` without `--remote` | exit 1, "Custom log SQL requires --remote." |
+| `--level error`, no `--service` | exit 0, 7 rows |
+| `--file -` from stdin | exit 0, 1200 |
+| `logs sources --remote` | exit 0, 12 selectors |
+| text output, non-TTY | box-drawn table, no browser opened |
+| `--output-format stream-json` | one object `{type, data, timestamp}` |
+| `CLAUDECODE=1`, no format flag | exit 0, the same bare JSON array as `--output-format json`; no untrusted-data envelope |
+
+Errors go to stdout as `{"_tag":"Error","error":{code,message}}` with exit 1; stderr carries `Target: project <name> (<ref>) · production` and progress lines.
+
+Not measured: other regions, Free/Pro/Enterprise orgs, the Studio Timeline/User tabs, MCP `query_logs` on the same ids, Realtime WebSocket traffic (only the REST broadcast), PgBouncer/Supavisor rows, a scoped token without `analytics_logs_read` (CL27).
