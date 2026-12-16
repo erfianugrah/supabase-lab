@@ -991,3 +991,10 @@ Pass 2, `alter role authenticator set log_statement = 'all'` plus `notify pgrst,
 Errors go to stdout as `{"_tag":"Error","error":{code,message}}` with exit 1; stderr carries `Target: project <name> (<ref>) · production` and progress lines.
 
 Not measured: other regions, Free/Pro/Enterprise orgs, the Studio Timeline/User tabs, MCP `query_logs` on the same ids, Realtime WebSocket traffic (only the REST broadcast), PgBouncer/Supavisor rows, a scoped token without `analytics_logs_read` (CL27).
+
+Published lines this run contradicts (checked live 2026-12-16; not reported upstream, kept here for our own use):
+
+- Connected Logs blog (https://supabase.com/blog/connected-logs-find-the-root-cause-faster), table "Find all logs for...": `log_attributes['request.sb.request_id']` and `log_attributes['request.sb.jwt.sub']` matched 0 rows; use `request_id`, and `request.sb.auth_user` or `request.sb.jwt.authorization.payload.subject` on `edge_logs` (`user_id` on `auth_logs`). The session key `request.sb.jwt.authorization.payload.session_id` was not tested. CodeRabbit flagged the request key on the blog PR before merge (https://github.com/supabase/supabase/pull/54916#discussion_r4851207115); the merged post kept it.
+- advanced-log-filtering (https://supabase.com/docs/guides/observability/advanced-log-filtering): a `cf_cache_status` HIT is said to leave no downstream logs, but a public Storage HIT wrote a `storage_logs` row with the id; `count(*)` is said to be rejected, but it ran through the endpoint and the CLI (OB11 and OB03).
+
+Use the measured keys in our own queries and pages; re-read both pages before citing either line as still wrong.
