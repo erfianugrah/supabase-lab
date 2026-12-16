@@ -560,6 +560,9 @@ from the next run on).
   only; connections opened before it kept `2min`, and a new
   transaction-pooler client still read `2min`. `options=-c
   statement_timeout` worked on direct only; both pooler modes ignored it.
+  From a role at 8s (DC23e): connections opened before the ALTER kept 8s
+  and failed 12 s sleeps at ~8.0 s until a `set statement_timeout` on the
+  connection or a reconnect; new connections got 30s on all three paths.
 - **Only the function the Data API calls can lift the timeout** (DC09, n = 3
   per arm, authenticated, 12 s sleeps): a nested function's `set 30s` under a
   plain outer failed 57014 at 8060-8066 ms; an outer `set 30s` with an inner

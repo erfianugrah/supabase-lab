@@ -48,6 +48,8 @@ import { mgmt } from "../../../harness/src/mgmt.js";
 import { ensureProject, errText, redact, skipWithoutPro, sql, type DcProject } from "../lib/dc.js";
 
 const SLEEP_S = Number(process.env.PVLAB_DC23_SLEEP || 10);
+/** Arms to run after setup (a and role creation always run): any of b, c, d, e. */
+const ARMS = process.env.PVLAB_DC23_ARMS || "bcde";
 type Path = "direct" | "session" | "transaction";
 const PATHS: Path[] = ["direct", "session", "transaction"];
 
@@ -154,7 +156,7 @@ const mod: TestModule = {
       if (setup.error) throw new Error(`role setup: ${setup.error}`);
 
       // b. Defaults per role and path.
-      for (const role of ["dc23_app", "dc23_member"]) {
+      if (ARMS.includes("b")) for (const role of ["dc23_app", "dc23_member"]) {
         for (const path of PATHS) {
           let c: PgClient | null = null;
           try {
@@ -183,6 +185,7 @@ const mod: TestModule = {
       }
 
       // c. alter role ... set statement_timeout: old vs new connections.
+      if (ARMS.includes("c")) {
       const before: Partial<Record<Path, PgClient>> = {};
       for (const path of PATHS) before[path] = await open(ctx, p, path, "dc23_app", pass).catch(() => undefined);
       const alt = await sql(ctx, p.ref, `alter role dc23_app set statement_timeout = '30s'`);
@@ -209,8 +212,10 @@ const mod: TestModule = {
         }
       }
 
-      // d. options=-c statement_timeout=4s on the connection (role holds 30s now).
-      for (const path of PATHS) {
+      }
+
+      // d. options=-c statement_timeout=4s on the connection (role holds 30s when c ran).
+      if (ARMS.includes("d")) for (const path of PATHS) {
         let c: PgClient | null = null;
         try {
           c = await open(ctx, p, path, "dc23_app", pass, "-c statement_timeout=4s");
@@ -225,6 +230,86 @@ const mod: TestModule = {
           });
         } catch (e) {
           put({ id: `DC23d-${path}`, title: `options on ${path}`, status: "info", detail: `error: ${redact(errText(e))}`, measurements: { path, error: redact(errText(e)).slice(0, 200) } });
+        } finally {
+          await c?.end().catch(() => undefined);
+        }
+      }
+
+      // e. Start from a role at 8s (the reported setup) and check each lift with a 12 s sleep.
+      if (ARMS.includes("e")) {
+        const r8 = await sql(ctx, p.ref, `alter role dc23_app set statement_timeout = '8s'`);
+        if (r8.error) throw new Error(`alter role 8s: ${r8.error}`);
+        const held: Partial<Record<Path, PgClient>> = {};
+        for (const path of PATHS) {
+          let c: PgClient | null = null;
+          try {
+            c = await open(ctx, p, path, "dc23_app", pass);
+            const v = await show(c);
+            const s = await sleepFor(c, 12);
+            held[path] = c;
+            c = null;
+            put({ id: `DC23e1-${path}`, title: `role at 8s on ${path}: baseline 12 s sleep`, status: "info", detail: `show ${v}; sleep 12 s ${fmt(s)}`, measurements: { path, show: v, ok: s.ok ? 1 : 0, ms: s.ms, code: s.code } });
+          } catch (e) {
+            put({ id: `DC23e1-${path}`, title: `baseline on ${path}`, status: "info", detail: `error: ${redact(errText(e))}`, measurements: { path, error: redact(errText(e)).slice(0, 200) } });
+          } finally {
+            await c?.end().catch(() => undefined);
+          }
+        }
+        const r30 = await sql(ctx, p.ref, `alter role dc23_app set statement_timeout = '30s'`);
+        if (r30.error) throw new Error(`alter role 30s: ${r30.error}`);
+        for (const path of PATHS) {
+          let fresh: PgClient | null = null;
+          try {
+            const old = held[path];
+            const oldShow = old ? await show(old) : "no connection";
+            const oldSleep = old ? await sleepFor(old, 12) : { ok: false, ms: 0, code: "no connection" };
+            let setSleep = { ok: false, ms: 0, code: "no connection" };
+            if (old) {
+              await old.query("set statement_timeout = '30s'");
+              setSleep = await sleepFor(old, 12);
+            }
+            fresh = await open(ctx, p, path, "dc23_app", pass);
+            const freshShow = await show(fresh);
+            const freshSleep = await sleepFor(fresh, 12);
+            put({
+              id: `DC23e2-${path}`,
+              title: `role 8s -> alter 30s on ${path}: old connection, old connection after SET, new connection (12 s sleeps)`,
+              status: "info",
+              detail: `old shows ${oldShow}, sleep ${fmt(oldSleep)}; old after set 30s: sleep ${fmt(setSleep)}; new shows ${freshShow}, sleep ${fmt(freshSleep)}`,
+              measurements: { path, old_show: oldShow, old_ok: oldSleep.ok ? 1 : 0, old_ms: oldSleep.ms, old_code: oldSleep.code, set_ok: setSleep.ok ? 1 : 0, set_ms: setSleep.ms, set_code: setSleep.code, new_show: freshShow, new_ok: freshSleep.ok ? 1 : 0, new_ms: freshSleep.ms, new_code: freshSleep.code },
+            });
+          } catch (e) {
+            put({ id: `DC23e2-${path}`, title: `lift on ${path}`, status: "info", detail: `error: ${redact(errText(e))}`, measurements: { path, error: redact(errText(e)).slice(0, 200) } });
+          } finally {
+            await fresh?.end().catch(() => undefined);
+            await held[path]?.end().catch(() => undefined);
+          }
+        }
+        // options=-c statement_timeout=30s with the role back at 8s.
+        const back8 = await sql(ctx, p.ref, `alter role dc23_app set statement_timeout = '8s'`);
+        if (back8.error) throw new Error(`alter role back to 8s: ${back8.error}`);
+        for (const path of PATHS) {
+          let c: PgClient | null = null;
+          try {
+            c = await open(ctx, p, path, "dc23_app", pass, "-c statement_timeout=30s");
+            const v = await show(c);
+            const s = await sleepFor(c, 12);
+            put({ id: `DC23e3-${path}`, title: `role 8s, options -c statement_timeout=30s on ${path} (12 s sleep)`, status: "info", detail: `show ${v}; sleep 12 s ${fmt(s)}`, measurements: { path, show: v, ok: s.ok ? 1 : 0, ms: s.ms, code: s.code } });
+          } catch (e) {
+            put({ id: `DC23e3-${path}`, title: `options 30s on ${path}`, status: "info", detail: `error: ${redact(errText(e))}`, measurements: { path, error: redact(errText(e)).slice(0, 200) } });
+          } finally {
+            await c?.end().catch(() => undefined);
+          }
+        }
+        // Can a plain login role read the catalog rows a project owner would query?
+        let c: PgClient | null = null;
+        try {
+          c = await open(ctx, p, "session", "dc23_member", pass);
+          const a = await c.query(`select rolname, rolconfig::text as cfg from pg_roles where rolname = 'dc23_app'`);
+          const b = await c.query(`select setrole::regrole::text as r, setdatabase, setconfig::text as cfg from pg_db_role_setting where setrole = 'dc23_app'::regrole`);
+          put({ id: "DC23e4-catalog", title: "The two catalog queries as a plain login role", status: "info", detail: `pg_roles: ${JSON.stringify(a.rows)}; pg_db_role_setting: ${JSON.stringify(b.rows)}`, measurements: { pg_roles: JSON.stringify(a.rows), pg_db_role_setting: JSON.stringify(b.rows) } });
+        } catch (e) {
+          put({ id: "DC23e4-catalog", title: "catalog queries", status: "info", detail: `error: ${redact(errText(e))}`, measurements: { error: redact(errText(e)).slice(0, 200) } });
         } finally {
           await c?.end().catch(() => undefined);
         }
