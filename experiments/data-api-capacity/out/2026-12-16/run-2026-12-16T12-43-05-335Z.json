@@ -1,0 +1,199 @@
+{
+  "startedAt": "2026-12-16T12:43:05.335Z",
+  "finishedAt": "2026-12-16T12:45:48.169Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "data-api-capacity",
+  "labCommit": "34e92934",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "DC23a-settings",
+      "title": "pg_db_role_setting, rolconfig and pg_settings for statement_timeout",
+      "status": "info",
+      "detail": "PostgreSQL 17.12; pg_db_role_setting: (all roles)@postgres={app.settings.jwt_exp=3600} | anon@(all dbs)={statement_timeout=3s} | authenticated@(all dbs)={statement_timeout=8s} | authenticator@(all dbs)={\"session_preload_libraries=supautils, safeupdate\",statement_timeout=8s,lock_timeout=8s} | postgres@(all dbs)={\"search_path=public, extensions\"} | supabase_admin@(all dbs)={\"search_path=\\\"$user\\\", public, auth, extensions\",log_statement=none} | supabase_auth_admin@(all dbs)={search_path=auth,idle_in_transaction_session_timeout=60000,log_statement=none} | supabase_read_only_user@(all dbs)={default_transaction_read_only=on,\"search_path=public, extensions\"} | supabase_storage_admin@(all dbs)={search_path=storage,log_statement=none}; rolconfig: anon={statement_timeout=3s} | authenticated={statement_timeout=8s} | authenticator={\"session_preload_libraries=supautils, safeupdate\",statement_timeout=8s,lock_timeout=8s} | postgres={\"search_path=public, extensions\"} | service_role=null; pg_settings (session of the mgmt query): {\"setting\":\"120000\",\"unit\":\"ms\",\"source\":\"configuration file\",\"boot_val\":\"0\",\"reset_val\":\"120000\"}",
+      "measurements": {
+        "pg_version": "PostgreSQL 17.12",
+        "db_role_setting": "(all roles)@postgres={app.settings.jwt_exp=3600} | anon@(all dbs)={statement_timeout=3s} | authenticated@(all dbs)={statement_timeout=8s} | authenticator@(all dbs)={\"session_preload_libraries=supautils, safeupdate\",statement_timeout=8s,lock_timeout=8s} | postgres@(all dbs)={\"search_path=public, extensions\"} | supabase_admin@(all dbs)={\"search_path=\\\"$user\\\", public, auth, extensions\",log_statement=none} | supabase_auth_admin@(all dbs)={search_path=auth,idle_in_transaction_session_timeout=60000,log_statement=none} | supabase_read_only_user@(all dbs)={default_transaction_read_only=on,\"search_path=public, extensions\"} | supabase_storage_admin@(all dbs)={search_path=storage,log_statement=none}",
+        "rolconfig": "anon={statement_timeout=3s} | authenticated={statement_timeout=8s} | authenticator={\"session_preload_libraries=supautils, safeupdate\",statement_timeout=8s,lock_timeout=8s} | postgres={\"search_path=public, extensions\"} | service_role=null",
+        "pg_settings": "{\"setting\":\"120000\",\"unit\":\"ms\",\"source\":\"configuration file\",\"boot_val\":\"0\",\"reset_val\":\"120000\"}"
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC23e1-direct",
+      "title": "role at 8s on direct: baseline 12 s sleep",
+      "status": "info",
+      "detail": "show 8s; sleep 12 s 57014 at 8009 ms",
+      "measurements": {
+        "path": "direct",
+        "show": "8s",
+        "ok": 0,
+        "ms": 8009,
+        "code": "57014"
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC23e1-session",
+      "title": "role at 8s on session: baseline 12 s sleep",
+      "status": "info",
+      "detail": "show 8s; sleep 12 s 57014 at 8033 ms",
+      "measurements": {
+        "path": "session",
+        "show": "8s",
+        "ok": 0,
+        "ms": 8033,
+        "code": "57014"
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC23e1-transaction",
+      "title": "role at 8s on transaction: baseline 12 s sleep",
+      "status": "info",
+      "detail": "show 8s; sleep 12 s 57014 at 8007 ms",
+      "measurements": {
+        "path": "transaction",
+        "show": "8s",
+        "ok": 0,
+        "ms": 8007,
+        "code": "57014"
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC23e2-direct",
+      "title": "role 8s -> alter 30s on direct: old connection, old connection after SET, new connection (12 s sleeps)",
+      "status": "info",
+      "detail": "old shows 8s, sleep 57014 at 8009 ms; old after set 30s: sleep ok 12015 ms; new shows 30s, sleep ok 12012 ms",
+      "measurements": {
+        "path": "direct",
+        "old_show": "8s",
+        "old_ok": 0,
+        "old_ms": 8009,
+        "old_code": "57014",
+        "set_ok": 1,
+        "set_ms": 12015,
+        "set_code": "",
+        "new_show": "30s",
+        "new_ok": 1,
+        "new_ms": 12012,
+        "new_code": ""
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC23e2-session",
+      "title": "role 8s -> alter 30s on session: old connection, old connection after SET, new connection (12 s sleeps)",
+      "status": "info",
+      "detail": "old shows 8s, sleep 57014 at 8007 ms; old after set 30s: sleep ok 12011 ms; new shows 30s, sleep ok 12010 ms",
+      "measurements": {
+        "path": "session",
+        "old_show": "8s",
+        "old_ok": 0,
+        "old_ms": 8007,
+        "old_code": "57014",
+        "set_ok": 1,
+        "set_ms": 12011,
+        "set_code": "",
+        "new_show": "30s",
+        "new_ok": 1,
+        "new_ms": 12010,
+        "new_code": ""
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC23e2-transaction",
+      "title": "role 8s -> alter 30s on transaction: old connection, old connection after SET, new connection (12 s sleeps)",
+      "status": "info",
+      "detail": "old shows 8s, sleep 57014 at 8007 ms; old after set 30s: sleep ok 12009 ms; new shows 30s, sleep ok 12010 ms",
+      "measurements": {
+        "path": "transaction",
+        "old_show": "8s",
+        "old_ok": 0,
+        "old_ms": 8007,
+        "old_code": "57014",
+        "set_ok": 1,
+        "set_ms": 12009,
+        "set_code": "",
+        "new_show": "30s",
+        "new_ok": 1,
+        "new_ms": 12010,
+        "new_code": ""
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC23e3-direct",
+      "title": "role 8s, options -c statement_timeout=30s on direct (12 s sleep)",
+      "status": "info",
+      "detail": "show 30s; sleep 12 s ok 12012 ms",
+      "measurements": {
+        "path": "direct",
+        "show": "30s",
+        "ok": 1,
+        "ms": 12012,
+        "code": ""
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC23e3-session",
+      "title": "role 8s, options -c statement_timeout=30s on session (12 s sleep)",
+      "status": "info",
+      "detail": "show 8s; sleep 12 s 57014 at 8007 ms",
+      "measurements": {
+        "path": "session",
+        "show": "8s",
+        "ok": 0,
+        "ms": 8007,
+        "code": "57014"
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC23e3-transaction",
+      "title": "role 8s, options -c statement_timeout=30s on transaction (12 s sleep)",
+      "status": "info",
+      "detail": "show 30s; sleep 12 s ok 12095 ms",
+      "measurements": {
+        "path": "transaction",
+        "show": "30s",
+        "ok": 1,
+        "ms": 12095,
+        "code": ""
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC23e4-catalog",
+      "title": "The two catalog queries as a plain login role",
+      "status": "info",
+      "detail": "pg_roles: [{\"rolname\":\"dc23_app\",\"cfg\":\"{statement_timeout=8s}\"}]; pg_db_role_setting: [{\"r\":\"dc23_app\",\"setdatabase\":0,\"cfg\":\"{statement_timeout=8s}\"}]",
+      "measurements": {
+        "pg_roles": "[{\"rolname\":\"dc23_app\",\"cfg\":\"{statement_timeout=8s}\"}]",
+        "pg_db_role_setting": "[{\"r\":\"dc23_app\",\"setdatabase\":0,\"cfg\":\"{statement_timeout=8s}\"}]"
+      },
+      "durationMs": 161418
+    },
+    {
+      "id": "DC99",
+      "title": "DC99: project deleted and gone from the listing",
+      "status": "pass",
+      "detail": "DELETE 200; absent from GET /projects after 0 s",
+      "measurements": {
+        "delete_status": 200,
+        "gone_from_listing_s": 0
+      },
+      "durationMs": 1415
+    }
+  ]
+}

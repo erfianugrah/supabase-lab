@@ -49,6 +49,28 @@ Artifact: `out/2026-12-16/run-2026-12-16T12-18-05-668Z.json` (14 results).
   pooler ignored it (`show 2min`, 6 s sleep returned): the pdf-corpus-graph
   note holds for transaction mode, and session mode ignores it too.
 
+Run 2 (same day, `PVLAB_DC23_ARMS=e`, new Micro project, deleted by DC99,
+`out/2026-12-16/run-2026-12-16T12-43-05-335Z.json`, 12 results) starts the
+role at 8 s and checks each lift with a 12 s sleep, because DC23c's 12 s
+sleeps also fit under 2min:
+
+- DC23e1: role at 8s, 12 s sleep -> 57014 at 8007-8033 ms on all three paths.
+- DC23e2: after `alter role ... set statement_timeout = '30s'`, the
+  connection opened before still showed `8s` and failed at 8007-8009 ms on
+  every path; `set statement_timeout = '30s'` on that same connection then
+  let the 12 s sleep return (12009-12015 ms); a new connection showed `30s`
+  and returned on all three paths, transaction pooler included (DC23c's new
+  transaction client read `2min`, so whether a new transaction-mode client
+  sees the ALTER depends on which pooled backend it gets; inference).
+- DC23e3: role back at 8s, `options=-c statement_timeout=30s`: direct
+  showed `30s` and returned; session showed `8s` and failed at 8007 ms
+  (ignored, as in DC23d); transaction showed `30s` and returned, against
+  DC23d's ignored `4s`. Probable cause: the pooled backend still carried the
+  session-level `set statement_timeout = '30s'` from DC23e2 (a SET outlives
+  the client in transaction mode, LQ01); not isolated.
+- DC23e4: a plain login role read both catalog rows (`pg_roles.rolconfig`
+  and `pg_db_role_setting`, `{statement_timeout=8s}`).
+
 So an 8 s limit on an owner-created role is not a platform default: it comes
 from the role's own `rolconfig`, a database-level setting, a `SET` by the
 client or its driver, or a client-side cancel. Which one applies needs a
