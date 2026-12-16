@@ -552,6 +552,14 @@ from the next run on).
   reading credited Postgres). `alter role authenticated set statement_timeout = '15s'` had
   no effect until `notify pgrst, 'reload config'`; then 10 s sleeps answered
   200.
+- **A custom login role gets 2min, not 8 s** (DC23, 2026-12-16, Micro, PG
+  17.12): a new role with no settings read `2min` (configuration-file
+  default) on direct, session and transaction pooler, also when granted
+  `authenticated` and after `set role authenticated`. `alter role ... set
+  statement_timeout = '30s'` reached new direct and session connections
+  only; connections opened before it kept `2min`, and a new
+  transaction-pooler client still read `2min`. `options=-c
+  statement_timeout` worked on direct only; both pooler modes ignored it.
 - **Only the function the Data API calls can lift the timeout** (DC09, n = 3
   per arm, authenticated, 12 s sleeps): a nested function's `set 30s` under a
   plain outer failed 57014 at 8060-8066 ms; an outer `set 30s` with an inner

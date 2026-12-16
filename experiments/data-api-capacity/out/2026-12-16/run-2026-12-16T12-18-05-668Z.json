@@ -1,0 +1,230 @@
+{
+  "startedAt": "2026-12-16T12:18:05.668Z",
+  "finishedAt": "2026-12-16T12:20:09.413Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "data-api-capacity",
+  "labCommit": "841eee80",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "DC23a-settings",
+      "title": "pg_db_role_setting, rolconfig and pg_settings for statement_timeout",
+      "status": "info",
+      "detail": "PostgreSQL 17.12; pg_db_role_setting: (all roles)@postgres={app.settings.jwt_exp=3600} | anon@(all dbs)={statement_timeout=3s} | authenticated@(all dbs)={statement_timeout=8s} | authenticator@(all dbs)={\"session_preload_libraries=supautils, safeupdate\",statement_timeout=8s,lock_timeout=8s} | postgres@(all dbs)={\"search_path=\\\"\\\\$user\\\", public, extensions\"} | supabase_admin@(all dbs)={\"search_path=\\\"$user\\\", public, auth, extensions\",log_statement=none} | supabase_auth_admin@(all dbs)={search_path=auth,idle_in_transaction_session_timeout=60000,log_statement=none} | supabase_read_only_user@(all dbs)={default_transaction_read_only=on} | supabase_realtime_admin@(all dbs)={\"search_path=public, extensions, realtime\"} | supabase_storage_admin@(all dbs)={search_path=storage,log_statement=none}; rolconfig: anon={statement_timeout=3s} | authenticated={statement_timeout=8s} | authenticator={\"session_preload_libraries=supautils, safeupdate\",statement_timeout=8s,lock_timeout=8s} | postgres={\"search_path=\\\"\\\\$user\\\", public, extensions\"} | service_role=null; pg_settings (session of the mgmt query): {\"setting\":\"120000\",\"unit\":\"ms\",\"source\":\"configuration file\",\"boot_val\":\"0\",\"reset_val\":\"120000\"}",
+      "measurements": {
+        "pg_version": "PostgreSQL 17.12",
+        "db_role_setting": "(all roles)@postgres={app.settings.jwt_exp=3600} | anon@(all dbs)={statement_timeout=3s} | authenticated@(all dbs)={statement_timeout=8s} | authenticator@(all dbs)={\"session_preload_libraries=supautils, safeupdate\",statement_timeout=8s,lock_timeout=8s} | postgres@(all dbs)={\"search_path=\\\"\\\\$user\\\", public, extensions\"} | supabase_admin@(all dbs)={\"search_path=\\\"$user\\\", public, auth, extensions\",log_statement=none} | supabase_auth_admin@(all dbs)={search_path=auth,idle_in_transaction_session_timeout=60000,log_statement=none} | supabase_read_only_user@(all dbs)={default_transaction_read_only=on} | supabase_realtime_admin@(all dbs)={\"search_path=public, extensions, realtime\"} | supabase_storage_admin@(all dbs)={search_path=storage,log_statement=none}",
+        "rolconfig": "anon={statement_timeout=3s} | authenticated={statement_timeout=8s} | authenticator={\"session_preload_libraries=supautils, safeupdate\",statement_timeout=8s,lock_timeout=8s} | postgres={\"search_path=\\\"\\\\$user\\\", public, extensions\"} | service_role=null",
+        "pg_settings": "{\"setting\":\"120000\",\"unit\":\"ms\",\"source\":\"configuration file\",\"boot_val\":\"0\",\"reset_val\":\"120000\"}"
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23b-dc23_app-direct",
+      "title": "dc23_app on direct: default statement_timeout, sleep 10 s",
+      "status": "info",
+      "detail": "show 2min; sleep ok 10010 ms",
+      "measurements": {
+        "role": "dc23_app",
+        "path": "direct",
+        "show": "2min",
+        "sleep_s": 10,
+        "ok": 1,
+        "ms": 10010,
+        "code": "",
+        "after_set_role": ""
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23b-dc23_app-session",
+      "title": "dc23_app on session: default statement_timeout, sleep 10 s",
+      "status": "info",
+      "detail": "show 2min; sleep ok 10071 ms",
+      "measurements": {
+        "role": "dc23_app",
+        "path": "session",
+        "show": "2min",
+        "sleep_s": 10,
+        "ok": 1,
+        "ms": 10071,
+        "code": "",
+        "after_set_role": ""
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23b-dc23_app-transaction",
+      "title": "dc23_app on transaction: default statement_timeout, sleep 10 s",
+      "status": "info",
+      "detail": "show 2min; sleep ok 10009 ms",
+      "measurements": {
+        "role": "dc23_app",
+        "path": "transaction",
+        "show": "2min",
+        "sleep_s": 10,
+        "ok": 1,
+        "ms": 10009,
+        "code": "",
+        "after_set_role": ""
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23b-dc23_member-direct",
+      "title": "dc23_member on direct: default statement_timeout, sleep 10 s",
+      "status": "info",
+      "detail": "show 2min; sleep ok 10009 ms; after set role authenticated: 2min",
+      "measurements": {
+        "role": "dc23_member",
+        "path": "direct",
+        "show": "2min",
+        "sleep_s": 10,
+        "ok": 1,
+        "ms": 10009,
+        "code": "",
+        "after_set_role": "2min"
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23b-dc23_member-session",
+      "title": "dc23_member on session: default statement_timeout, sleep 10 s",
+      "status": "info",
+      "detail": "show 2min; sleep ok 10009 ms; after set role authenticated: 2min",
+      "measurements": {
+        "role": "dc23_member",
+        "path": "session",
+        "show": "2min",
+        "sleep_s": 10,
+        "ok": 1,
+        "ms": 10009,
+        "code": "",
+        "after_set_role": "2min"
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23b-dc23_member-transaction",
+      "title": "dc23_member on transaction: default statement_timeout, sleep 10 s",
+      "status": "info",
+      "detail": "show 2min; sleep ok 10009 ms; after set role authenticated: 2min",
+      "measurements": {
+        "role": "dc23_member",
+        "path": "transaction",
+        "show": "2min",
+        "sleep_s": 10,
+        "ok": 1,
+        "ms": 10009,
+        "code": "",
+        "after_set_role": "2min"
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23c-direct",
+      "title": "alter role dc23_app set statement_timeout = '30s' on direct",
+      "status": "info",
+      "detail": "connection opened before ALTER shows 2min; new connection shows 30s; sleep 12 s ok 12012 ms",
+      "measurements": {
+        "path": "direct",
+        "old_conn_show": "2min",
+        "new_conn_show": "30s",
+        "ok": 1,
+        "ms": 12012,
+        "code": ""
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23c-session",
+      "title": "alter role dc23_app set statement_timeout = '30s' on session",
+      "status": "info",
+      "detail": "connection opened before ALTER shows 2min; new connection shows 30s; sleep 12 s ok 12134 ms",
+      "measurements": {
+        "path": "session",
+        "old_conn_show": "2min",
+        "new_conn_show": "30s",
+        "ok": 1,
+        "ms": 12134,
+        "code": ""
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23c-transaction",
+      "title": "alter role dc23_app set statement_timeout = '30s' on transaction",
+      "status": "info",
+      "detail": "connection opened before ALTER shows 2min; new connection shows 2min; sleep 12 s ok 12009 ms",
+      "measurements": {
+        "path": "transaction",
+        "old_conn_show": "2min",
+        "new_conn_show": "2min",
+        "ok": 1,
+        "ms": 12009,
+        "code": ""
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23d-direct",
+      "title": "options -c statement_timeout=4s on direct (role setting 30s)",
+      "status": "info",
+      "detail": "show 4s; sleep 6 s 57014 at 4052 ms",
+      "measurements": {
+        "path": "direct",
+        "show": "4s",
+        "ok": 0,
+        "ms": 4052,
+        "code": "57014"
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23d-session",
+      "title": "options -c statement_timeout=4s on session (role setting 30s)",
+      "status": "info",
+      "detail": "show 2min; sleep 6 s ok 6014 ms",
+      "measurements": {
+        "path": "session",
+        "show": "2min",
+        "ok": 1,
+        "ms": 6014,
+        "code": ""
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC23d-transaction",
+      "title": "options -c statement_timeout=4s on transaction (role setting 30s)",
+      "status": "info",
+      "detail": "show 2min; sleep 6 s ok 6013 ms",
+      "measurements": {
+        "path": "transaction",
+        "show": "2min",
+        "ok": 1,
+        "ms": 6013,
+        "code": ""
+      },
+      "durationMs": 122362
+    },
+    {
+      "id": "DC99",
+      "title": "DC99: project deleted and gone from the listing",
+      "status": "pass",
+      "detail": "DELETE 200; absent from GET /projects after 0 s",
+      "measurements": {
+        "delete_status": 200,
+        "gone_from_listing_s": 0
+      },
+      "durationMs": 1382
+    }
+  ]
+}

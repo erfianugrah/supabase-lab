@@ -12,6 +12,48 @@ means the source named in the module header; "measured" means the artifact.
 DC08 is the exception to that vantage: its clients run in the project's
 region (section below).
 
+## 2026-12-16 - DC23, statement_timeout of a custom login role per connection path (one run)
+
+Why: which statement timeout applies once a backend moves from the Data API
+to its own Postgres login role, and which change lifts it. Prior art read
+first: DC03 (Data API roles), RM01b (`postgres` 2min), pdf-corpus-graph
+method notes via lexicanum (`options=` dropped by the transaction pooler).
+No earlier run measured a role created by the project owner.
+
+Harness: lab commit 841eee80 plus the DC23 module, `make run
+ONLY=DC23,DC99 PVLAB_DC_SIZE=micro`, Team-plan org through
+`PVLAB_ORG_PRO`, ap-southeast-1, one Micro project, deleted by DC99
+(DELETE 200). Postgres 17.12. Vantage: this lab's Mac in Singapore. Not
+measured: Enterprise plan and large compute.
+Artifact: `out/2026-12-16/run-2026-12-16T12-18-05-668Z.json` (14 results).
+
+- DC23a: `statement_timeout` comes from the configuration file
+  (`pg_settings`: setting 120000, unit ms, source configuration file,
+  boot_val 0). Role settings: `anon` 3s, `authenticated` 8s, `authenticator`
+  8s plus `lock_timeout` 8s; `postgres` and `service_role` set none. No
+  database-level `statement_timeout` in `pg_db_role_setting`.
+- DC23b: a new login role with no settings (`dc23_app`) read `2min` on
+  direct, session pooler and transaction pooler, and a 10 s sleep returned on
+  all three (10009-10071 ms). A login role granted `authenticated`
+  (`dc23_member`) also read `2min`, before and after `set role
+  authenticated`: membership does not pass on the 8 s.
+- DC23c: after `alter role dc23_app set statement_timeout = '30s'`, a
+  connection opened before the ALTER still read `2min` on every path. New
+  connections read `30s` on direct and session pooler; a new
+  transaction-pooler client read `2min` (inference, not checked: it was
+  handed a pooled backend opened before the ALTER). 12 s sleeps returned
+  on all three, which 2min also allows, so this arm does not show the 30 s
+  cutting anything off.
+- DC23d: `options=-c statement_timeout=4s` took effect on direct only
+  (`show 4s`, 6 s sleep -> 57014 at 4052 ms). Session and transaction
+  pooler ignored it (`show 2min`, 6 s sleep returned): the pdf-corpus-graph
+  note holds for transaction mode, and session mode ignores it too.
+
+So an 8 s limit on an owner-created role is not a platform default: it comes
+from the role's own `rolconfig`, a database-level setting, a `SET` by the
+client or its driver, or a client-side cancel. Which one applies needs a
+catalog read on that project.
+
 ## 2026-11-03/04 - DC22, requests for missing tables and functions against other Data API requests (three runs)
 
 Harness: lab commit 69ea595 plus the uncommitted DC22 module (runs 2 and
