@@ -2,6 +2,7 @@
   "name": "realtime-surface-old-sdk",
   "private": true,
   "dependencies": {
-    "supabase-js-2-90": "npm:@supabase/supabase-js@2.90.0"
+    "supabase-js-2-90": "npm:@supabase/supabase-js@2.90.0",
+    "supabase-js-gl": "npm:@supabase/supabase-js@2.120.1"
   }
 }

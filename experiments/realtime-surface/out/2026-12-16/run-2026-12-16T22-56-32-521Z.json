@@ -1,0 +1,122 @@
+{
+  "startedAt": "2026-12-16T22:56:32.521Z",
+  "finishedAt": "2026-12-16T22:57:16.712Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "realtime-surface",
+  "labCommit": "c7d890a1",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "RT11-setup",
+      "title": "RT11-setup: client versions",
+      "status": "pass",
+      "detail": "supabase-js 2.120.1, realtime-js 2.120.1",
+      "measurements": {
+        "supabase_js": "2.120.1",
+        "realtime_js": "2.120.1"
+      },
+      "durationMs": 44191
+    },
+    {
+      "id": "RT11a",
+      "title": "RT11a: realtime.messages ownership, RLS and table privileges",
+      "status": "info",
+      "detail": "owner supabase_realtime_admin, RLS true, forced false; session user postgres; postgres DELETE true UPDATE true; authenticated SELECT true INSERT true DELETE false UPDATE true",
+      "measurements": {
+        "owner": "supabase_realtime_admin",
+        "rls": "true",
+        "session_user": "postgres",
+        "postgres_delete": "true",
+        "postgres_update": "true",
+        "authenticated_delete": "false",
+        "authenticated_update": "true"
+      },
+      "durationMs": 44191
+    },
+    {
+      "id": "RT11-seed",
+      "title": "RT11-seed: 5 persisted by WebSocket send, 2 by realtime.send",
+      "status": "pass",
+      "detail": "send results [ok,ok,ok,ok,ok]; rows 7; payload of row 1 {\"c\": \"m\", \"i\": 1}; payload of row 6 {\"c\": \"m\", \"i\": 6, \"id\": \"61ded771-ac76-4a45-9096-e3090d85936d\"}; extension by row [broadcast,broadcast,broadcast,broadcast,broadcast,broadcast,broadcast]; expires_at set by row [1,1,1,1,1,0,0]",
+      "measurements": {
+        "rows": 7,
+        "persisted_ok": 5
+      },
+      "durationMs": 44191
+    },
+    {
+      "id": "RT11b-baseline",
+      "title": "RT11b: baseline replay of the 7 messages",
+      "status": "pass",
+      "detail": "join SUBSCRIBED; replayed [1,2,3,4,5,6,7]",
+      "measurements": {
+        "replayed": 7
+      },
+      "durationMs": 44191
+    },
+    {
+      "id": "RT11b-postgres",
+      "title": "RT11b: as postgres, delete message 2 (persisted), edit the payload of 4 (persisted) and 6 (database-sent)",
+      "status": "info",
+      "detail": "delete rowCount 1; update 4 rowCount 1; update 6 rowCount 1; fresh replay [1,3,4,5,6,7] (message 2 gone); message 4 replayed with edit: true; message 6 with edit: true; the client already connected received 0 message(s) after the moderation",
+      "measurements": {
+        "delete_rows": 1,
+        "update4_rows": 1,
+        "update6_rows": 1,
+        "replayed_after": 6,
+        "msg2_in_replay": 0,
+        "msg4_edit_replayed": 1,
+        "msg6_edit_replayed": 1,
+        "connected_client_events": 0
+      },
+      "evidence": "replay after: {\"event\":\"evt\",\"meta\":{\"id\":\"ce316590-9976-42e9-9164-90f69584aff6\",\"replayed\":true},\"payload\":{\"c\":\"m\",\"i\":1},\"type\":\"broadcast\"}\n{\"event\":\"evt\",\"meta\":{\"id\":\"12b78ac3-cabb-418b-858f-24c4fbb0d132\",\"replayed\":true},\"payload\":{\"c\":\"m\",\"i\":3},\"type\":\"broadcast\"}\n{\"event\":\"evt\",\"meta\":{\"id\":\"caa18b35-7b67-4b72-86b8-0949a642e42d\",\"replayed\":true},\"payload\":{\"c\":\"m\",\"edited\":true,\"i\":4,\"note\":\"moderated\"},\"type\":\"broadcast\"}\n{\"event\":\"evt\",\"meta\":{\"id\":\"dc16428a-5046-43b5-a2d3-7d2111fd6c10\",\"replayed\":true},\"payload\":{\"c\":\"m\",\"i\":5},\"type\":\"broadcast\"}\n{\"event\":\"evt\",\"meta\":{\"id\":\"61ded771-ac76-4a45-9096-e3090d85936d\",\"replayed\":true},\"payload\":{\"c\":\"m\",\"edited\":true,\"i\":6,\"id\":\"61ded771-ac76-4a45-9096-e3090d85936d\"},\"type\":\"broadcast\"}\n{\"event\":\"evt\",\"meta\":{\"id\":\"481e003f-8710-41a5-9be4-e15eb9c45910\",\"replayed\":true},\"payload\":{\"c\":\"m\",\"i\":7,\"id\":\"481e003f-8710-41a5-9be4-e15eb9c45910\"},\"type\":\"broadcast\"}",
+      "durationMs": 44191
+    },
+    {
+      "id": "RT11c",
+      "title": "RT11c: delete and update as the authenticated role, without and with delete/update policies",
+      "status": "info",
+      "detail": "no policy: delete permission denied for table messages; update rowCount 0. With policies: update rowCount 1; delete permission denied for table messages; replay afterwards [1,3,4,5,6,7] (message 3 still there)",
+      "measurements": {
+        "nopolicy_delete": "permission denied for table messages",
+        "nopolicy_update": "rows 0",
+        "policy_update_rows": 1,
+        "policy_delete_rows": -1,
+        "msg3_in_replay_after": 1
+      },
+      "durationMs": 44191
+    },
+    {
+      "id": "RT11d",
+      "title": "RT11d: expires_at set into the past on a persisted row (101) and on a database-sent row (7)",
+      "status": "info",
+      "detail": "before the edit a replay of the last 8 s returned [101,102]; update 101 rowCount 1; update 7 rowCount 1; replay since the start now returns [1,3,4,5,6,102] (101 dropped, 102 returned, 7 dropped)",
+      "measurements": {
+        "update_persisted_rows": 1,
+        "update_dbsent_rows": 1,
+        "persisted_expired_dropped": 1,
+        "persisted_other_kept": 1,
+        "dbsent_expired_dropped": 1
+      },
+      "durationMs": 44191
+    },
+    {
+      "id": "RT11-lifecycle",
+      "title": "RT11-lifecycle: throwaway project created and deleted",
+      "status": "pass",
+      "detail": "rt-lw16-rt11-1797461792521: created 2026-12-16T22:56:34.317Z, deleted 2026-12-16T22:57:16.711Z HTTP 200",
+      "measurements": {
+        "projects": 1,
+        "deleted_ok": 1
+      },
+      "durationMs": 44191
+    }
+  ]
+}

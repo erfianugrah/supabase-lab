@@ -1,0 +1,157 @@
+{
+  "startedAt": "2026-12-16T22:57:33.996Z",
+  "finishedAt": "2026-12-16T22:59:22.256Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "realtime-surface",
+  "labCommit": "c7d890a1",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "RT14-setup",
+      "title": "RT14-setup: client versions",
+      "status": "pass",
+      "detail": "supabase-js 2.120.1, realtime-js 2.120.1",
+      "measurements": {
+        "supabase_js": "2.120.1",
+        "realtime_js": "2.120.1"
+      },
+      "durationMs": 108257
+    },
+    {
+      "id": "RT14-s1",
+      "title": "RT14-s1: limit 10, 25 messages stored while the receiver was away (socket drop)",
+      "status": "info",
+      "detail": "live before the drop [1,2,3,4,5] (send results ok 5/5; gap sends ok 25/25); rejoin after 7318 ms; arrived after the drop: 10 [21,22,23,24,25,26,27,28,29,30] all replayed true; duplicates of the 5 already seen 0; of the 25 stored while away 10 arrived (missing 15: 6,7,8,9,10,11,...); ascending true; since before {\"since\":1797461866707,\"limit\":10} | n/a, after {\"since\":1797461866707,\"limit\":10} | n/a",
+      "measurements": {
+        "limit": 10,
+        "gap": 25,
+        "live_before": 5,
+        "rejoin_ms": 7318,
+        "arrived_after": 10,
+        "duplicates_of_seen": 0,
+        "gap_delivered": 10,
+        "gap_missing": 15,
+        "newest_first_i": 21,
+        "last_i": 30,
+        "since_changed": 0
+      },
+      "evidence": "join since: before {\"since\":1797461866707,\"limit\":10} | n/a; after {\"since\":1797461866707,\"limit\":10} | n/a\narrived: 21,22,23,24,25,26,27,28,29,30",
+      "durationMs": 108257
+    },
+    {
+      "id": "RT14-s2",
+      "title": "RT14-s2: limit 100, 25 messages stored while the receiver was away (socket drop)",
+      "status": "info",
+      "detail": "live before the drop [1,2,3,4,5] (send results ok 5/5; gap sends ok 25/25); rejoin after 7317 ms; arrived after the drop: 30 [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30] all replayed true; duplicates of the 5 already seen 5; of the 25 stored while away 25 arrived (missing 0: ); ascending true; since before {\"since\":1797461882738,\"limit\":100} | n/a, after {\"since\":1797461882738,\"limit\":100} | n/a",
+      "measurements": {
+        "limit": 100,
+        "gap": 25,
+        "live_before": 5,
+        "rejoin_ms": 7317,
+        "arrived_after": 30,
+        "duplicates_of_seen": 5,
+        "gap_delivered": 25,
+        "gap_missing": 0,
+        "newest_first_i": 1,
+        "last_i": 30,
+        "since_changed": 0
+      },
+      "evidence": "join since: before {\"since\":1797461882738,\"limit\":100} | n/a; after {\"since\":1797461882738,\"limit\":100} | n/a\narrived: 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30",
+      "durationMs": 108257
+    },
+    {
+      "id": "RT14-s2-drop2",
+      "title": "RT14-s2-drop2: a second drop of the same receiver, 3 more stored while away",
+      "status": "info",
+      "detail": "rejoin after 7570 ms; arrived 33 [1,2,3,4,5,...,29,30,31,32,33]; messages seen before this drop that arrived again 30 of 30; new ones delivered 3 of 3; total received over the run 68 (live 5, replayed 63; before this drop 35, before the first 5)",
+      "measurements": {
+        "arrived_after": 33,
+        "seen_again": 30,
+        "new_delivered": 3,
+        "total_received": 68
+      },
+      "durationMs": 108257
+    },
+    {
+      "id": "RT14-s3",
+      "title": "RT14-s3: limit 10, 3 messages stored while the receiver was away (socket drop)",
+      "status": "info",
+      "detail": "live before the drop [1,2,3,4,5] (send results ok 5/5; gap sends ok 3/3); rejoin after 7567 ms; arrived after the drop: 8 [1,2,3,4,5,6,7,8] all replayed true; duplicates of the 5 already seen 5; of the 3 stored while away 3 arrived (missing 0: ); ascending true; since before {\"since\":1797461910960,\"limit\":10} | n/a, after {\"since\":1797461910960,\"limit\":10} | n/a",
+      "measurements": {
+        "limit": 10,
+        "gap": 3,
+        "live_before": 5,
+        "rejoin_ms": 7567,
+        "arrived_after": 8,
+        "duplicates_of_seen": 5,
+        "gap_delivered": 3,
+        "gap_missing": 0,
+        "newest_first_i": 1,
+        "last_i": 8,
+        "since_changed": 0
+      },
+      "evidence": "join since: before {\"since\":1797461910960,\"limit\":10} | n/a; after {\"since\":1797461910960,\"limit\":10} | n/a\narrived: 1,2,3,4,5,6,7,8",
+      "durationMs": 108257
+    },
+    {
+      "id": "RT14-s4",
+      "title": "RT14-s4: limit 100, 0 messages stored while the receiver was away (socket drop)",
+      "status": "info",
+      "detail": "live before the drop [1,2,3,4,5] (send results ok 5/5; gap sends ok 0/0); rejoin after 7813 ms; arrived after the drop: 5 [1,2,3,4,5] all replayed true; duplicates of the 5 already seen 5; of the 0 stored while away 0 arrived; ascending true; since before {\"since\":1797461926987,\"limit\":100} | n/a, after {\"since\":1797461926987,\"limit\":100} | n/a",
+      "measurements": {
+        "limit": 100,
+        "gap": 0,
+        "live_before": 5,
+        "rejoin_ms": 7813,
+        "arrived_after": 5,
+        "duplicates_of_seen": 5,
+        "gap_delivered": 0,
+        "gap_missing": 0,
+        "newest_first_i": 1,
+        "last_i": 5,
+        "since_changed": 0
+      },
+      "evidence": "join since: before {\"since\":1797461926987,\"limit\":100} | n/a; after {\"since\":1797461926987,\"limit\":100} | n/a\narrived: 1,2,3,4,5",
+      "durationMs": 108257
+    },
+    {
+      "id": "RT14-s5",
+      "title": "RT14-s5: limit 100, 5 messages stored while the receiver was away (manual drop)",
+      "status": "info",
+      "detail": "live before the drop [1,2,3,4,5] (send results ok 5/5; gap sends ok 5/5); rejoin after 252 ms; arrived after the drop: 10 [1,2,3,4,5,6,7,8,9,10] all replayed true; duplicates of the 5 already seen 5; of the 5 stored while away 5 arrived (missing 0: ); ascending true; since before {\"since\":1797461943222,\"limit\":100} | n/a, after {\"since\":1797461943222,\"limit\":100} | n/a",
+      "measurements": {
+        "limit": 100,
+        "gap": 5,
+        "live_before": 5,
+        "rejoin_ms": 252,
+        "arrived_after": 10,
+        "duplicates_of_seen": 5,
+        "gap_delivered": 5,
+        "gap_missing": 0,
+        "newest_first_i": 1,
+        "last_i": 10,
+        "since_changed": 0
+      },
+      "evidence": "join since: before {\"since\":1797461943222,\"limit\":100} | n/a; after {\"since\":1797461943222,\"limit\":100} | n/a\narrived: 1,2,3,4,5,6,7,8,9,10",
+      "durationMs": 108257
+    },
+    {
+      "id": "RT14-lifecycle",
+      "title": "RT14-lifecycle: throwaway project created and deleted",
+      "status": "pass",
+      "detail": "rt-lw16-rt14-1797461853997: created 2026-12-16T22:57:36.570Z, deleted 2026-12-16T22:59:22.255Z HTTP 200",
+      "measurements": {
+        "projects": 1,
+        "deleted_ok": 1
+      },
+      "durationMs": 108257
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+{
+  "startedAt": "2026-12-16T22:59:38.774Z",
+  "finishedAt": "2026-12-16T23:05:33.047Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "realtime-surface",
+  "labCommit": "c7d890a1",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "RT10-setup",
+      "title": "RT10-setup: versions, anonymous sign-ins enabled",
+      "status": "pass",
+      "detail": "supabase-js 2.120.1, realtime-js 2.120.1; PATCH external_anonymous_users_enabled -> 200",
+      "measurements": {
+        "supabase_js": "2.120.1",
+        "realtime_js": "2.120.1",
+        "anonymous_enable_http": 200
+      },
+      "durationMs": 354273
+    },
+    {
+      "id": "RT10-seed",
+      "title": "RT10-seed: users and stored rows",
+      "status": "pass",
+      "detail": "user_metadata PUT 200/200; rows seeded: room:1 6 (tenant a on i 1,3,5; b on 2,4,6), room:2 3",
+      "measurements": {
+        "meta_put_u1": 200,
+        "meta_put_u2": 200
+      },
+      "durationMs": 354273
+    },
+    {
+      "id": "RT10-a",
+      "title": "RT10-a: no policy on realtime.messages",
+      "status": "info",
+      "detail": "joins and replay with every principal. U1 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | U1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | U2 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | U2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-USER room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "measurements": {
+        "U1_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "U1_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "U2_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "U2_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-USER_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-USER_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-KEY_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-KEY_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)"
+      },
+      "evidence": "U1 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nU1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nU2 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nU2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-USER room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "durationMs": 354273
+    },
+    {
+      "id": "RT10-b",
+      "title": "RT10-b: select policy: topic = room:1, to authenticated",
+      "status": "info",
+      "detail": "expect room:1 allowed to U1 U2 ANON-USER and not ANON-KEY, room:2 denied. U1 room:1: ok:6[1,2,3,4,5,6] | U1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | U2 room:1: ok:6[1,2,3,4,5,6] | U2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-USER room:1: ok:6[1,2,3,4,5,6] | ANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "measurements": {
+        "U1_room1": "ok:6[1,2,3,4,5,6]",
+        "U1_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "U2_room1": "ok:6[1,2,3,4,5,6]",
+        "U2_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-USER_room1": "ok:6[1,2,3,4,5,6]",
+        "ANON-USER_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-KEY_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-KEY_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)"
+      },
+      "evidence": "U1 room:1: ok:6[1,2,3,4,5,6]\nU1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nU2 room:1: ok:6[1,2,3,4,5,6]\nU2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-USER room:1: ok:6[1,2,3,4,5,6]\nANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "durationMs": 354273
+    },
+    {
+      "id": "RT10-c",
+      "title": "RT10-c: select policy with a per-row predicate: payload tenant = the JWT tenant",
+      "status": "info",
+      "detail": "U1 is tenant a (rows 1,3,5), U2 tenant b (2,4,6), the anonymous user has no tenant. U1 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | U1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | U2 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | U2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-USER room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "measurements": {
+        "U1_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "U1_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "U2_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "U2_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-USER_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-USER_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-KEY_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-KEY_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)"
+      },
+      "evidence": "U1 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nU1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nU2 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nU2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-USER room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "durationMs": 354273
+    },
+    {
+      "id": "RT10-c2",
+      "title": "RT10-c2: select policy with extension = 'broadcast' (the stored rows are broadcast)",
+      "status": "info",
+      "detail": "a predicate every stored row satisfies. U1 room:1: ok:6[1,2,3,4,5,6] | U1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | U2 room:1: ok:6[1,2,3,4,5,6] | U2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-USER room:1: ok:6[1,2,3,4,5,6] | ANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "measurements": {
+        "U1_room1": "ok:6[1,2,3,4,5,6]",
+        "U1_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "U2_room1": "ok:6[1,2,3,4,5,6]",
+        "U2_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-USER_room1": "ok:6[1,2,3,4,5,6]",
+        "ANON-USER_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-KEY_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-KEY_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)"
+      },
+      "evidence": "U1 room:1: ok:6[1,2,3,4,5,6]\nU1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nU2 room:1: ok:6[1,2,3,4,5,6]\nU2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-USER room:1: ok:6[1,2,3,4,5,6]\nANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "durationMs": 354273
+    },
+    {
+      "id": "RT10-c3",
+      "title": "RT10-c3: select policy with extension = 'persistence' (no stored row has it)",
+      "status": "info",
+      "detail": "a predicate no stored row satisfies. U1 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | U1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | U2 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | U2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-USER room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "measurements": {
+        "U1_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "U1_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "U2_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "U2_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-USER_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-USER_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-KEY_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-KEY_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)"
+      },
+      "evidence": "U1 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nU1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nU2 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nU2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-USER room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "durationMs": 354273
+    },
+    {
+      "id": "RT10-c4",
+      "title": "RT10-c4: select policy with a row predicate the join passes: payload tenant is distinct from 'b'",
+      "status": "info",
+      "detail": "6 replayed = join-only check, 3 (ids 1,3,5) = per-row check. U1 room:1: ok:6[1,2,3,4,5,6] | U1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | U2 room:1: ok:6[1,2,3,4,5,6] | U2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-USER room:1: ok:6[1,2,3,4,5,6] | ANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "measurements": {
+        "U1_room1": "ok:6[1,2,3,4,5,6]",
+        "U1_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "U2_room1": "ok:6[1,2,3,4,5,6]",
+        "U2_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-USER_room1": "ok:6[1,2,3,4,5,6]",
+        "ANON-USER_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-KEY_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-KEY_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)"
+      },
+      "evidence": "U1 room:1: ok:6[1,2,3,4,5,6]\nU1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nU2 room:1: ok:6[1,2,3,4,5,6]\nU2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-USER room:1: ok:6[1,2,3,4,5,6]\nANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "durationMs": 354273
+    },
+    {
+      "id": "RT10-d",
+      "title": "RT10-d: select policy to anon only",
+      "status": "info",
+      "detail": "the anon-key client in, authenticated users out. U1 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | U1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | U2 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | U2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-USER room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-KEY room:1: ok:6[1,2,3,4,5,6] | ANON-KEY room:2: ok:3[1,2,3]",
+      "measurements": {
+        "U1_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "U1_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "U2_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "U2_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-USER_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-USER_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-KEY_room1": "ok:6[1,2,3,4,5,6]",
+        "ANON-KEY_room2": "ok:3[1,2,3]"
+      },
+      "evidence": "U1 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nU1 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nU2 room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nU2 room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-USER room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-KEY room:1: ok:6[1,2,3,4,5,6]\nANON-KEY room:2: ok:3[1,2,3]",
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-e",
+      "title": "RT10-e: select policy excluding the is_anonymous claim",
+      "status": "info",
+      "detail": "the anonymous sign-in user out, password users in. U1 room:1: ok:6[1,2,3,4,5,6] | U1 room:2: ok:3[1,2,3] | U2 room:1: ok:6[1,2,3,4,5,6] | U2 room:2: ok:3[1,2,3] | ANON-USER room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2) | ANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1) | ANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "measurements": {
+        "U1_room1": "ok:6[1,2,3,4,5,6]",
+        "U1_room2": "ok:3[1,2,3]",
+        "U2_room1": "ok:6[1,2,3,4,5,6]",
+        "U2_room2": "ok:3[1,2,3]",
+        "ANON-USER_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-USER_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+        "ANON-KEY_room1": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+        "ANON-KEY_room2": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)"
+      },
+      "evidence": "U1 room:1: ok:6[1,2,3,4,5,6]\nU1 room:2: ok:3[1,2,3]\nU2 room:1: ok:6[1,2,3,4,5,6]\nU2 room:2: ok:3[1,2,3]\nANON-USER room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-USER room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)\nANON-KEY room:1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)\nANON-KEY room:2: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:2)",
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-f",
+      "title": "RT10-f: policy dropped while U1 is connected, then a new send and a new join",
+      "status": "info",
+      "detail": "U1 replayed 6 before the drop; after dropping every policy a new database message reached the still-connected U1: 1 of 1; a new join by U1: CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)",
+      "measurements": {
+        "replayed_before": 6,
+        "live_after_revoke": 1,
+        "new_join": "CHANNEL_ERROR(Unauthorized: You do not have permissions to read from this Channel topic: room:1)"
+      },
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-g1",
+      "title": "RT10-g1: insert policy allows only broadcast, U1 sends persist:true ack:true",
+      "status": "info",
+      "detail": "sender join SUBSCRIBED; send persist true -> persistence_unauthorized; stored rows 0; live receiver (U2) got 1; a fresh U2 replay of the last 15 s returned 1 (99)",
+      "measurements": {
+        "send_result": "persistence_unauthorized",
+        "stored": 0,
+        "live": 1,
+        "replay_contains_tag": 0
+      },
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-g2",
+      "title": "RT10-g2: insert policy allows broadcast and persistence, U1 persist:true",
+      "status": "info",
+      "detail": "sender join SUBSCRIBED; send persist true -> ok; stored rows 1; live receiver (U2) got 1; a fresh U2 replay of the last 15 s returned 1 (500)",
+      "measurements": {
+        "send_result": "ok",
+        "stored": 1,
+        "live": 1,
+        "replay_contains_tag": 1
+      },
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-g3",
+      "title": "RT10-g3: same policy, the anonymous sign-in user persist:true",
+      "status": "info",
+      "detail": "sender join SUBSCRIBED; send persist true -> ok; stored rows 1; live receiver (U2) got 1; a fresh U2 replay of the last 15 s returned 2 (500,500)",
+      "measurements": {
+        "send_result": "ok",
+        "stored": 1,
+        "live": 1,
+        "replay_contains_tag": 1
+      },
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-g4",
+      "title": "RT10-g4: insert policy excludes is_anonymous, the anonymous user sends persist:true",
+      "status": "info",
+      "detail": "sender join SUBSCRIBED; send persist true -> unauthorized; stored rows 0; live receiver (U2) got 0; a fresh U2 replay of the last 15 s returned 1 (500)",
+      "measurements": {
+        "send_result": "unauthorized",
+        "stored": 0,
+        "live": 0,
+        "replay_contains_tag": 1
+      },
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-g5",
+      "title": "RT10-g5: same policy, the anonymous user sends without persist",
+      "status": "info",
+      "detail": "sender join SUBSCRIBED; send persist undefined -> error; stored rows 0; live receiver (U2) got 0; a fresh U2 replay of the last 15 s returned 0 ()",
+      "measurements": {
+        "send_result": "error",
+        "stored": 0,
+        "live": 0,
+        "replay_contains_tag": 0
+      },
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-g6",
+      "title": "RT10-g6: same policy, U1 (password user) persist:true",
+      "status": "info",
+      "detail": "sender join SUBSCRIBED; send persist true -> ok; stored rows 1; live receiver (U2) got 1; a fresh U2 replay of the last 15 s returned 1 (500)",
+      "measurements": {
+        "send_result": "ok",
+        "stored": 1,
+        "live": 1,
+        "replay_contains_tag": 1
+      },
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-g7",
+      "title": "RT10-g7: insert and select policy `to anon`: the anon-key client sends persist:true",
+      "status": "info",
+      "detail": "sender join SUBSCRIBED; send persist true -> ok; stored rows 1; live receiver (U2) got 1; a fresh U2 replay of the last 15 s returned 2 (500,500)",
+      "measurements": {
+        "send_result": "ok",
+        "stored": 1,
+        "live": 1,
+        "replay_contains_tag": 1
+      },
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-g8",
+      "title": "RT10-g8: same policies: U1 (authenticated, no insert policy) sends persist:true",
+      "status": "info",
+      "detail": "sender join SUBSCRIBED; send persist true -> unauthorized; stored rows 0; live receiver (U2) got 0; a fresh U2 replay of the last 15 s returned 1 (500)",
+      "measurements": {
+        "send_result": "unauthorized",
+        "stored": 0,
+        "live": 0,
+        "replay_contains_tag": 1
+      },
+      "durationMs": 354274
+    },
+    {
+      "id": "RT10-lifecycle",
+      "title": "RT10-lifecycle: throwaway project created and deleted",
+      "status": "pass",
+      "detail": "rt-lw16-rt10-1797461978774: created 2026-12-16T22:59:40.285Z, deleted 2026-12-16T23:05:33.046Z HTTP 200",
+      "measurements": {
+        "projects": 1,
+        "deleted_ok": 1
+      },
+      "durationMs": 354274
+    }
+  ]
+}
