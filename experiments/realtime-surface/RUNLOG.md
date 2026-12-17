@@ -651,6 +651,252 @@ next (the raw client never retries); more than one client address; Realtime's
 own CPU; a statement or trigger per message; payloads above a few dozen
 bytes; sizes other than Small and Large.
 
+## 2026-12-17 - LW16 Realtime lane (RT07, RT08, RT10, RT11, RT12, RT14)
+
+Run 2026-12-17 local time (the artifacts are stamped 2026-12-16T22:49 to
+23:06 UTC and sit in `out/2026-12-16/`). Unlike the entries above these
+projects were created in the Team-plan lab org, ap-southeast-1, default
+compute, from the same local vantage; one throwaway project per module,
+deleted by the module (every `lifecycle` row shows HTTP 200). Client for every
+arm: supabase-js 2.120.1 with realtime-js 2.120.1 (`supabase-js-gl`);
+RT08 also drives the pinned supabase-js 2.90.0. Every count is n=1 on one
+project. Claims come from the Broadcast page
+(https://supabase.com/docs/guides/realtime/broadcast, Replay and Store
+messages sections) and the Replay GA post
+(https://supabase.com/blog/realtime-replay-generally-available). RT09
+(retention, two-phase) and RT13 (billing meter, dashboard only) are not in
+this entry.
+
+Artifacts (redacted, `.facts.md` beside each), all in `out/2026-12-16/`:
+RT08 `run-2026-12-16T22-49-51-069Z`, RT07 `run-2026-12-16T22-49-59-961Z`,
+RT11 `run-2026-12-16T22-56-32-521Z`, RT14 `run-2026-12-16T22-57-33-996Z`,
+RT12 `run-2026-12-16T22-59-09-530Z`, RT10 `run-2026-12-16T22-59-38-774Z`.
+
+Module bugs against platform findings. One module bug, in RT08: the first run
+(2026-12-16, not published) read the live receiver's count after a fixed 2.5 s
+and several messages the receiver did get were counted 0 (they were in its final
+list); the rest of that run agreed with the one below. The module now polls up
+to 8 s for the first arrival and re-checks, at the end of each variant, every
+tag that read 0. In the published run all 37 cases where the receiver got the message saw it on the
+first poll (0 to 1 ms after the row check) and the end-of-variant re-check found
+no late arrival in either variant. I did not find what made the first run's reads
+late (a slower first run is a guess; not tested). RT10 got one added variant (c4,
+below) after its first run; that run's other rows are unchanged in the rerun.
+Everything else below is a platform measurement.
+
+### RT08 - `persist` on WebSocket send, httpSend and REST
+
+Claim: a client or REST message with `persist` is stored when an insert policy
+allows the extension `persistence`; with only `broadcast` allowed it is
+delivered but not stored; `ack: true` returns an error code; REST answers 422 on
+a public channel or a bad ttl; the batch endpoint ignores `persist`.
+Verdict: confirmed; the observations marked below are not in the docs text.
+Policy A = insert check `extension in ('broadcast','persistence')`,
+policy B = `extension = 'broadcast'`; select true on both.
+
+- Under A, `persist: true` stored 1 row for WebSocket `send`, `httpSend` and
+  REST (`ok`, `{"success":true}`, HTTP 202), also `ttl` 5, 1, 259200 and
+  `"60"` (a string, accepted: `expires_at - inserted_at` 59.999 s). Stored
+  `expires_at - inserted_at` was 259199.999 s for `true` and 4.9995, 0.9999 s
+  for ttl 5 and 1 (to within 1 ms below the value). `ack: false` with
+  `persist: true` stored too (the call returned in 1 ms). Observation: the stored `extension` column reads `broadcast` on every stored
+  row, never `persistence`; the policy sees `persistence` for the check only.
+- Invalid ttl: WebSocket `send` with ttl 0, 259201, 1.5 or -1 returned
+  `persistence_invalid_ttl`, stored 0 rows and delivered 0 (the docs say the
+  last part: invalid ttl blocks delivery); `ack: false` with ttl 0 returned `ok`
+  and also delivered 0. `httpSend` ttl 0 and 259201 returned `{"success":false,
+  "error":"persist ttl must be a positive integer of seconds from 1 to
+  259200"}`; the REST endpoint answered HTTP 422 with the same message for ttl
+  0, 259201, 1.5 and `abc`. `persist=false` and no `persist` returned ok, stored
+  0 and delivered (control: 3 WebSocket sends and 3 `httpSend` without `persist`,
+  6 of 6 delivered, 0 rows, as RT03e).
+- Policy B: `persist: true` and every valid ttl returned `persistence_unauthorized`
+  on `ack: true`, stored 0 rows, and the live receiver still got the message
+  (5 of 5 valid-ttl sends delivered). `httpSend` and REST with `persist` under
+  B returned success/202, stored 0 rows and delivered: those two callers are told nothing when the policy refuses storage (the
+  WebSocket `ack: true` path returns a code). `ack: false` under B returned `ok`, stored 0,
+  delivered.
+- Public channel and REST: REST `persist=true` with `private=false` or with no
+  `private` returned 422 `{"errors":{"persist":["can only be used on private
+  channels"]}}`; `httpSend` on a public channel returned `success:false`, "cannot
+  store a message on a public channel"; a WebSocket `send` with `persist` on a
+  public channel returned `error`. In none of the three was the message
+  delivered (0 live).
+- Batch endpoint: `persist` as a query parameter, as a field on the message and
+  both returned 202, stored 0 rows, delivered 1 (ignored, as documented).
+- Protocol 1.0.0 (`vsn: "1.0.0"`): `send` returned `error` with the client
+  warning "Realtime send() cannot store a message with protocol 1.0.0. Use
+  httpSend() or connect with vsn 2.0.0." and delivered 0. A `send` on a channel
+  never subscribed returned `error` ("fell back to REST and cannot store this
+  message"), delivered 0.
+- supabase-js 2.90.0 (no `persist` support in its `send`): `send` with
+  `persist: true` returned `ok`, stored 0 rows, delivered 1 (the field was
+  ignored; delivery without storage and no error).
+- Replay after variant A: a fresh subscriber with `since` at the start and
+  `limit` 100 got 5 messages (`ws-true`, `ws-ttlmax`, `wsnoack-true`,
+  `http-true`, `rest-true`) while the table held 10 rows. The 5 missing are the
+  rows with a ttl of 60 s or less (ttl 5, 1, `"60"`, `httpSend` 60, REST 60),
+  whose `expires_at` had passed when the subscriber joined; their rows stay in
+  the table (see RT09, run by another session, for ttl against retention).
+  Variant B replayed 0, table 0.
+- Not measured: `persistence_rate_limit` (RT12), `persistence_timeout` (needs a
+  slow database), the dashboard.
+
+### RT07 - Replay at the GA ceilings (re-run of RT03)
+
+Claim: `limit` 1 to 100, default 25, the newest N oldest first; messages in one
+transaction keep send order. Verdict: confirmed for the range; differs from RT03
+(2026-10-10) on `limit` 26 and on the over-range values. 120 database-sent
+messages, `since` before the first.
+
+- `limit` omitted, `null` or `replay: {}` (no limit): 25 messages, ids 96 to 120.
+  `limit` 1: 1 (id 120). 25: 25. **100: 100 (ids 21 to 120). 101 and 1000: 100,
+  no error, clamped.** `limit` 26: **26 messages (ids 95 to 120)**; RT03b (the
+  same call at the 25 cap) returned 25. Replayed messages all carry
+  `meta.replayed`.
+- Out of range: `limit` 0 and -1 each returned 1 message (id 120), no error: they
+  are coerced, not refused. `limit` `"25"` (string) and 1.5 returned
+  `CHANNEL_ERROR(UnableToReplayMessages: Replay params are not valid)` with 0
+  messages (same on a raw WebSocket join, 0 broadcast frames).
+- `since`: missing returned the newest 10 (with `limit` 10); a string value
+  errored with the same "Replay params are not valid"; a future `since` returned
+  0 with status ok; `since: 0` and a `since` in seconds (about 1.8e9, read as
+  milliseconds in January 1970) both returned the newest 10.
+- Order: 50 messages sent in 5 transactions of 10 gave 50 distinct
+  `inserted_at` values (so one timestamp per message, not per transaction); three
+  fresh subscribers each got ids 1 to 50 ascending and equal to the send order.
+- `since` boundary (settles RT03c's open point): for messages 30, 60 and 90
+  (microsecond remainders of `inserted_at` 886, 537, 819) a `since` equal to the
+  floor of its milliseconds, and one millisecond less, returned the message;
+  one millisecond more excluded it, on three subscribers each. `since` is compared
+  inclusively against `inserted_at`.
+
+### RT10 - Replay and Broadcast authorization policies
+
+Claim: the select policy that lets a user join also lets them replay; storing
+needs an insert policy that allows `persistence`; a revoked user keeps receiving
+until the token expires. Verdict: confirmed; the open question (does replay
+apply a policy per stored row) is answered: no, the policy is evaluated at the
+join. Principals: U1 (tenant a), U2 (tenant b), an anonymous-sign-in user (role
+`authenticated`, `is_anonymous` true), the anon-key client. 6 stored rows on
+`room:1` (tenant alternating a, b), 3 on `room:2`; each cell is a fresh join with
+`replay {since, limit 100}`.
+
+- No policy: every principal refused on both rooms (`Unauthorized: You do not
+  have permissions to read from this Channel topic`). `select ... topic =
+  'room:1'` `to authenticated`: U1, U2 and the anonymous user got 6 of 6 on
+  `room:1`; all refused on `room:2`; the anon-key client refused on both.
+- Payload predicate (`payload->>'tenant'` = the JWT's `user_metadata.tenant`):
+  every principal, including the tenant-a user, was refused at the join on both
+  rooms: the join check runs the policy with no stored row, so a predicate on
+  the payload fails it. A predicate that the join passes and tenant-b rows fail
+  (`payload->>'tenant' is distinct from 'b'`, variant c4, added for this) returned
+  all 6 to U1, U2 and the anonymous user, including the three tenant-b rows to
+  everyone: the policy is not applied per stored row. `extension = 'broadcast'`
+  returned 6 (all rows are broadcast); `extension = 'persistence'` refused every
+  principal at the join.
+- `to anon` only: the anon-key client in, authenticated users out. Excluding
+  `is_anonymous` (policy `... ::boolean is not true`): U1 and U2 got 6 on
+  `room:1` and 3 on `room:2`, the anonymous user was refused.
+- Revocation: with U1 connected (6 replayed), dropping every policy and then
+  sending a database message: U1 received it (1 of 1, the still-connected channel
+  is not re-authorised per message, consistent with RT06c); a new join by U1 was
+  refused.
+- Insert policies, WebSocket `send` with `persist: true`, `ack: true`, live
+  receiver U2: broadcast only: `persistence_unauthorized`, 0 rows stored, delivered
+  (1). Both extensions: `ok`, 1 row, delivered; the anonymous user the same (it is
+  `authenticated`). Policy excluding `is_anonymous`: the anonymous user got
+  `unauthorized` (not `persistence_unauthorized`), 0 rows and delivered 0: the
+  whole send is refused, unlike under the broadcast-only policy; without `persist` it got `error` (0 delivered); U1
+  `ok`, stored. `to anon` insert policy: the anon-key client `ok`, stored and
+  delivered; U1 (no authenticated insert policy) `unauthorized`, 0 rows, delivered 0. The
+  per-case replay counts in the artifact (rows labelled 99 and 500) include
+  earlier cases' rows; only the stored-row and delivery columns are used here.
+
+### RT11 - Moderation by SQL
+
+Claim: deleting a row in `realtime.messages` removes the message from later
+replay; updating the `payload` of a JSON message edits it. Verdict: confirmed
+as `postgres`; blocked for `authenticated` (no DELETE privilege). Seven messages
+(5 persisted by `send`, 2 by `realtime.send`).
+
+- Table owner `supabase_realtime_admin`, RLS on, not forced; `postgres` holds
+  DELETE and UPDATE, `authenticated` holds SELECT, INSERT and UPDATE but not DELETE.
+- As `postgres`: `delete` of message 2 (1 row) and `update payload || {...}` of
+  message 4 (persisted) and message 6 (database-sent) (1 row each); a fresh
+  replay returned ids 1,3,4,5,6,7 (2 gone) with the edited payloads on 4 and 6. A
+  client already connected before the change received 0 messages from the
+  moderation (history only changes for later joiners).
+- As `authenticated`: with no update policy the update matched 0 rows
+  (rowCount 0, no error); `delete` returned `permission denied for table
+  messages` with or without a delete policy (the privilege is missing, so the
+  policy never runs); with an update policy the update changed 1 row.
+- `expires_at` into the past (set as `postgres`): on a persisted row it dropped
+  the row from replay while the other persisted row stayed; on a database-sent
+  row (no `expires_at`) the update returned rowCount 1 and the row dropped from
+  replay too, so setting `expires_at` is a third way to hide a message.
+
+### RT14 - Replay on reconnect
+
+Claim: the client re-sends the same `since` on rejoin so it receives messages it
+already has; at most `limit` of the newest come back. Compare RT02 (Postgres
+Changes recovered 0 of 25). Verdict: confirmed. Socket closed with code 4000
+(the RT02 method), `reconnectAfterMs` fixed at 8 s (rejoin after 7.3 to 7.8 s);
+a second client sent the gap with `persist: true`, 5 messages live before the drop.
+
+- S1 limit 10, gap 25: 10 arrived, ids 21 to 30, all `replayed`, 15 of the 25
+  missed (6 to 20 never delivered), 0 duplicates of the 5 seen (the limit was
+  filled by newer ones), ascending.
+- S2 limit 100, gap 25: 30 arrived, ids 1 to 30: 25 of 25 missed ones recovered
+  and the 5 already seen again (5 duplicates). A second drop with gap 3: 33
+  arrived, all 30 earlier messages again plus 3 new (the `since` is the original
+  start, not advanced).
+- S3 limit 10, gap 3: 8 arrived (1 to 8), 5 duplicates. S4 limit 100, no gap: the
+  5 seen messages arrived again (5 duplicates, 0 new). S5 limit 100, gap 5, manual
+  `disconnect()` then `connect()`: 10 arrived (1 to 10) after 252 ms, 5 duplicates.
+- Reading the channel's `since` from the client object returned nothing usable
+  (`n/a` before and after); that it is not advanced is inferred from the arrivals.
+  The gap messages were client-sent with `persist`; database-sent ones were not
+  run.
+
+### RT12 - Persist load, rate cap, payload size
+
+Claim: Realtime caps stored messages per connection per second, writes in
+batches, and `PersistenceLimitReached` appears in logs; payload up to 3000 KB on
+Pro and Team. Verdict: the cap exists and returns `persistence_rate_limit`; its
+value is not a single per-second number in this data; the log line was not
+observed (blocked); the payload ceiling is confirmed at 3000 KB. One sender
+connection, `persist: true`, `ack: true` unless noted; counts are acks, rows in
+`realtime.messages` and deliveries to a second client.
+
+- 20, 50 and 100 messages per second for 6 s (120, 300, 600): all `ok`, all
+  stored, all delivered. 200 per second (1200 sent, 6 s): 800 `ok`, 400
+  `persistence_rate_limit`, 800 stored, **1200 delivered**. 500 per second (2000
+  sent in 4 s, last ack at 10 s): 1000 `ok`, 1000 `persistence_rate_limit`, 1000
+  stored, 2000 delivered. 1000 per second (3000 sent in 3 s): 605 `ok`, 1111
+  `persistence_rate_limit`, 1284 ack timeouts, 1399 stored, 2799 delivered of
+  3000.
+- `ack: false`: 200 per second (1000 sent): all `ok`, 749 stored, 1000 delivered;
+  1000 per second (3000 sent): 900 stored, 1801 delivered. Messages over the cap
+  were delivered but not stored; with `ack: false` the sender is not told.
+- The sender's channel logged no status change in any phase, including 1000 per
+  second. The comparison with client-sent 1000+ messages per second closing the
+  channel (realtime-ceilings) was not repeated; whether `ack` timeouts at 1000
+  per second came from the cap or from load on the connection is not separated.
+- Logs: the management logs endpoint answered HTTP 200 with "Table
+  \"realtime_logs\" does not exist." for the query used, so `PersistenceLimitReached`
+  lines were neither found nor ruled out (blocked; the query form is the module's
+  to fix).
+- Payload (one `persist: true` message each): 1, 100, 256, 1000, 2000, 2900 and
+  3000 KB all `ok`, stored 1 row, delivered 1 (text length of the stored payload
+  1033 up to 3,000,036 bytes). 3100 KB returned `payload_size_exceeded`, 0 rows, 0
+  delivered. The 256 KB Free ceiling was not run (Team org).
+- Replay of large messages: 100 messages of 1 MB persisted (100 `ok`, rows stored 100, 95 MB as
+  the module's table-size read reports it);
+  a fresh subscriber with `limit` 100 received all 100 (100 MB as JSON text),
+  first after 2.1 s, last after 3.4 s, ascending.
+- Not tested: the pause when the database fails to accept writes.
+
 ## Harness lessons (2026-10-10, unpublished iterations)
 
 - A client given only an `Authorization` header and `realtime.setAuth(token)`

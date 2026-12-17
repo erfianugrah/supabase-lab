@@ -1,0 +1,621 @@
+{
+  "startedAt": "2026-12-16T22:49:59.961Z",
+  "finishedAt": "2026-12-16T22:53:16.248Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "realtime-surface",
+  "labCommit": "c7d890a1",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "RT07-setup",
+      "title": "RT07-setup: client versions",
+      "status": "pass",
+      "detail": "supabase-js 2.120.1, realtime-js 2.120.1; partition 5207 ms after the first join",
+      "measurements": {
+        "supabase_js": "2.120.1",
+        "realtime_js": "2.120.1"
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07a",
+      "title": "RT07a: 120 realtime.send messages persisted",
+      "status": "pass",
+      "detail": "rows 120, distinct inserted_at 120",
+      "measurements": {
+        "persisted": 120,
+        "distinct_inserted_at": 120
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07b",
+      "title": "RT07b: 5 transactions of 10 realtime.send",
+      "status": "pass",
+      "detail": "rows 50, distinct inserted_at 50 (one per transaction would be 5)",
+      "measurements": {
+        "persisted": 50,
+        "distinct_inserted_at": 50
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-omitted",
+      "title": "RT07c: replay since before message 1, limit omitted",
+      "status": "info",
+      "detail": "join SUBSCRIBED; received 25, replayed 25; first 96 last 120",
+      "measurements": {
+        "limit": "omitted",
+        "join": "SUBSCRIBED",
+        "received": 25,
+        "replayed": 25,
+        "first_i": 96,
+        "last_i": 120,
+        "ascending": 1
+      },
+      "evidence": "order [96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120]",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-1",
+      "title": "RT07c: replay since before message 1, limit 1",
+      "status": "info",
+      "detail": "join SUBSCRIBED; received 1, replayed 1; first 120 last 120",
+      "measurements": {
+        "limit": "1",
+        "join": "SUBSCRIBED",
+        "received": 1,
+        "replayed": 1,
+        "first_i": 120,
+        "last_i": 120,
+        "ascending": 1
+      },
+      "evidence": "order [120]",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-25",
+      "title": "RT07c: replay since before message 1, limit 25",
+      "status": "info",
+      "detail": "join SUBSCRIBED; received 25, replayed 25; first 96 last 120",
+      "measurements": {
+        "limit": "25",
+        "join": "SUBSCRIBED",
+        "received": 25,
+        "replayed": 25,
+        "first_i": 96,
+        "last_i": 120,
+        "ascending": 1
+      },
+      "evidence": "order [96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120]",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-26",
+      "title": "RT07c: replay since before message 1, limit 26",
+      "status": "info",
+      "detail": "join SUBSCRIBED; received 26, replayed 26; first 95 last 120",
+      "measurements": {
+        "limit": "26",
+        "join": "SUBSCRIBED",
+        "received": 26,
+        "replayed": 26,
+        "first_i": 95,
+        "last_i": 120,
+        "ascending": 1
+      },
+      "evidence": "order [95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120]",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-100",
+      "title": "RT07c: replay since before message 1, limit 100",
+      "status": "info",
+      "detail": "join SUBSCRIBED; received 100, replayed 100; first 21 last 120",
+      "measurements": {
+        "limit": "100",
+        "join": "SUBSCRIBED",
+        "received": 100,
+        "replayed": 100,
+        "first_i": 21,
+        "last_i": 120,
+        "ascending": 1
+      },
+      "evidence": "order [21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120]",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-101",
+      "title": "RT07c: replay since before message 1, limit 101",
+      "status": "info",
+      "detail": "join SUBSCRIBED; received 100, replayed 100; first 21 last 120",
+      "measurements": {
+        "limit": "101",
+        "join": "SUBSCRIBED",
+        "received": 100,
+        "replayed": 100,
+        "first_i": 21,
+        "last_i": 120,
+        "ascending": 1
+      },
+      "evidence": "order [21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120]",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-0",
+      "title": "RT07c: replay since before message 1, limit 0",
+      "status": "info",
+      "detail": "join SUBSCRIBED; received 1, replayed 1; first 120 last 120",
+      "measurements": {
+        "limit": "0",
+        "join": "SUBSCRIBED",
+        "received": 1,
+        "replayed": 1,
+        "first_i": 120,
+        "last_i": 120,
+        "ascending": 1
+      },
+      "evidence": "order [120]",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c--1",
+      "title": "RT07c: replay since before message 1, limit -1",
+      "status": "info",
+      "detail": "join SUBSCRIBED; received 1, replayed 1; first 120 last 120",
+      "measurements": {
+        "limit": "-1",
+        "join": "SUBSCRIBED",
+        "received": 1,
+        "replayed": 1,
+        "first_i": 120,
+        "last_i": 120,
+        "ascending": 1
+      },
+      "evidence": "order [120]",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-str25",
+      "title": "RT07c: replay since before message 1, limit str25",
+      "status": "info",
+      "detail": "join CHANNEL_ERROR(UnableToReplayMessages: Replay params are not valid); received 0, replayed 0; first - last -",
+      "measurements": {
+        "limit": "str25",
+        "join": "CHANNEL_ERROR(UnableToReplayMessages: Replay params are not valid)",
+        "received": 0,
+        "replayed": 0,
+        "first_i": -1,
+        "last_i": -1,
+        "ascending": 1
+      },
+      "evidence": "order []",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-1.5",
+      "title": "RT07c: replay since before message 1, limit 1.5",
+      "status": "info",
+      "detail": "join CHANNEL_ERROR(UnableToReplayMessages: Replay params are not valid); received 0, replayed 0; first - last -",
+      "measurements": {
+        "limit": "1.5",
+        "join": "CHANNEL_ERROR(UnableToReplayMessages: Replay params are not valid)",
+        "received": 0,
+        "replayed": 0,
+        "first_i": -1,
+        "last_i": -1,
+        "ascending": 1
+      },
+      "evidence": "order []",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-1000",
+      "title": "RT07c: replay since before message 1, limit 1000",
+      "status": "info",
+      "detail": "join SUBSCRIBED; received 100, replayed 100; first 21 last 120",
+      "measurements": {
+        "limit": "1000",
+        "join": "SUBSCRIBED",
+        "received": 100,
+        "replayed": 100,
+        "first_i": 21,
+        "last_i": 120,
+        "ascending": 1
+      },
+      "evidence": "order [21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120]",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07c-null",
+      "title": "RT07c: replay since before message 1, limit null",
+      "status": "info",
+      "detail": "join SUBSCRIBED; received 25, replayed 25; first 96 last 120",
+      "measurements": {
+        "limit": "null",
+        "join": "SUBSCRIBED",
+        "received": 25,
+        "replayed": 25,
+        "first_i": 96,
+        "last_i": 120,
+        "ascending": 1
+      },
+      "evidence": "order [96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120]",
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-limit101",
+      "title": "RT07d: raw join limit101",
+      "status": "info",
+      "detail": "reply {\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}; broadcast frames 100 (replayed flag on 100); first 21 last 120",
+      "measurements": {
+        "join_status": "ok",
+        "reason": "-",
+        "frames": 100,
+        "first_i": 21,
+        "last_i": 120
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-limit0",
+      "title": "RT07d: raw join limit0",
+      "status": "info",
+      "detail": "reply {\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}; broadcast frames 1 (replayed flag on 1); first 120 last 120",
+      "measurements": {
+        "join_status": "ok",
+        "reason": "-",
+        "frames": 1,
+        "first_i": 120,
+        "last_i": 120
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-limitneg1",
+      "title": "RT07d: raw join limitneg1",
+      "status": "info",
+      "detail": "reply {\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}; broadcast frames 1 (replayed flag on 1); first 120 last 120",
+      "measurements": {
+        "join_status": "ok",
+        "reason": "-",
+        "frames": 1,
+        "first_i": 120,
+        "last_i": 120
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-limitstr25",
+      "title": "RT07d: raw join limitstr25",
+      "status": "info",
+      "detail": "reply {\"status\":\"error\",\"response\":{\"reason\":\"UnableToReplayMessages: Replay params are not valid\"}}; broadcast frames 0 (replayed flag on 0); first - last -",
+      "measurements": {
+        "join_status": "error",
+        "reason": "UnableToReplayMessages: Replay params are not valid",
+        "frames": 0,
+        "first_i": -1,
+        "last_i": -1
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-limitfrac",
+      "title": "RT07d: raw join limitfrac",
+      "status": "info",
+      "detail": "reply {\"status\":\"error\",\"response\":{\"reason\":\"UnableToReplayMessages: Replay params are not valid\"}}; broadcast frames 0 (replayed flag on 0); first - last -",
+      "measurements": {
+        "join_status": "error",
+        "reason": "UnableToReplayMessages: Replay params are not valid",
+        "frames": 0,
+        "first_i": -1,
+        "last_i": -1
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-limitnull",
+      "title": "RT07d: raw join limitnull",
+      "status": "info",
+      "detail": "reply {\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}; broadcast frames 25 (replayed flag on 25); first 96 last 120",
+      "measurements": {
+        "join_status": "ok",
+        "reason": "-",
+        "frames": 25,
+        "first_i": 96,
+        "last_i": 120
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-limit100",
+      "title": "RT07d: raw join limit100",
+      "status": "info",
+      "detail": "reply {\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}; broadcast frames 100 (replayed flag on 100); first 21 last 120",
+      "measurements": {
+        "join_status": "ok",
+        "reason": "-",
+        "frames": 100,
+        "first_i": 21,
+        "last_i": 120
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-since-missing",
+      "title": "RT07d: raw join since-missing",
+      "status": "info",
+      "detail": "reply {\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}; broadcast frames 10 (replayed flag on 10); first 111 last 120",
+      "measurements": {
+        "join_status": "ok",
+        "reason": "-",
+        "frames": 10,
+        "first_i": 111,
+        "last_i": 120
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-since-string",
+      "title": "RT07d: raw join since-string",
+      "status": "info",
+      "detail": "reply {\"status\":\"error\",\"response\":{\"reason\":\"UnableToReplayMessages: Replay params are not valid\"}}; broadcast frames 0 (replayed flag on 0); first - last -",
+      "measurements": {
+        "join_status": "error",
+        "reason": "UnableToReplayMessages: Replay params are not valid",
+        "frames": 0,
+        "first_i": -1,
+        "last_i": -1
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-since-future",
+      "title": "RT07d: raw join since-future",
+      "status": "info",
+      "detail": "reply {\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}; broadcast frames 0 (replayed flag on 0); first - last -",
+      "measurements": {
+        "join_status": "ok",
+        "reason": "-",
+        "frames": 0,
+        "first_i": -1,
+        "last_i": -1
+      },
+      "durationMs": 196286
+    },
+    {
+      "id": "RT07d-since-zero",
+      "title": "RT07d: raw join since-zero",
+      "status": "info",
+      "detail": "reply {\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}; broadcast frames 10 (replayed flag on 10); first 111 last 120",
+      "measurements": {
+        "join_status": "ok",
+        "reason": "-",
+        "frames": 10,
+        "first_i": 111,
+        "last_i": 120
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07d-since-seconds",
+      "title": "RT07d: raw join since-seconds",
+      "status": "info",
+      "detail": "reply {\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}; broadcast frames 10 (replayed flag on 10); first 111 last 120",
+      "measurements": {
+        "join_status": "ok",
+        "reason": "-",
+        "frames": 10,
+        "first_i": 111,
+        "last_i": 120
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07d-replay-empty",
+      "title": "RT07d: raw join replay-empty",
+      "status": "info",
+      "detail": "reply {\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}; broadcast frames 25 (replayed flag on 25); first 96 last 120",
+      "measurements": {
+        "join_status": "ok",
+        "reason": "-",
+        "frames": 25,
+        "first_i": 96,
+        "last_i": 120
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07e-rep1",
+      "title": "RT07e: replay of the 50 same-transaction messages, subscriber 1",
+      "status": "pass",
+      "detail": "join SUBSCRIBED; received 50; sent order 1..50 reproduced: true; ascending true",
+      "measurements": {
+        "received": 50,
+        "exact_send_order": 1,
+        "ascending": 1
+      },
+      "evidence": "order [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50]",
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07e-rep2",
+      "title": "RT07e: replay of the 50 same-transaction messages, subscriber 2",
+      "status": "pass",
+      "detail": "join SUBSCRIBED; received 50; sent order 1..50 reproduced: true; ascending true",
+      "measurements": {
+        "received": 50,
+        "exact_send_order": 1,
+        "ascending": 1
+      },
+      "evidence": "order [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50]",
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07e-rep3",
+      "title": "RT07e: replay of the 50 same-transaction messages, subscriber 3",
+      "status": "pass",
+      "detail": "join SUBSCRIBED; received 50; sent order 1..50 reproduced: true; ascending true",
+      "measurements": {
+        "received": 50,
+        "exact_send_order": 1,
+        "ascending": 1
+      },
+      "evidence": "order [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50]",
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07f-m30-m1",
+      "title": "RT07f: since = floor(ms of message 30's inserted_at) - 1, limit 100",
+      "status": "info",
+      "detail": "microsecond remainder 886; 3 subscribers: first i [30,30,30], received [91,91,91]; message 30 included",
+      "measurements": {
+        "message": 30,
+        "delta_ms": -1,
+        "remainder_us": 886,
+        "first_i": "30/30/30",
+        "received": "91/91/91",
+        "included": 1
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07f-m30-p0",
+      "title": "RT07f: since = floor(ms of message 30's inserted_at) + 0, limit 100",
+      "status": "info",
+      "detail": "microsecond remainder 886; 3 subscribers: first i [30,30,30], received [91,91,91]; message 30 included",
+      "measurements": {
+        "message": 30,
+        "delta_ms": 0,
+        "remainder_us": 886,
+        "first_i": "30/30/30",
+        "received": "91/91/91",
+        "included": 1
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07f-m30-p1",
+      "title": "RT07f: since = floor(ms of message 30's inserted_at) + 1, limit 100",
+      "status": "info",
+      "detail": "microsecond remainder 886; 3 subscribers: first i [31,31,31], received [90,90,90]; message 30 excluded",
+      "measurements": {
+        "message": 30,
+        "delta_ms": 1,
+        "remainder_us": 886,
+        "first_i": "31/31/31",
+        "received": "90/90/90",
+        "included": 0
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07f-m60-m1",
+      "title": "RT07f: since = floor(ms of message 60's inserted_at) - 1, limit 100",
+      "status": "info",
+      "detail": "microsecond remainder 537; 3 subscribers: first i [60,60,60], received [61,61,61]; message 60 included",
+      "measurements": {
+        "message": 60,
+        "delta_ms": -1,
+        "remainder_us": 537,
+        "first_i": "60/60/60",
+        "received": "61/61/61",
+        "included": 1
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07f-m60-p0",
+      "title": "RT07f: since = floor(ms of message 60's inserted_at) + 0, limit 100",
+      "status": "info",
+      "detail": "microsecond remainder 537; 3 subscribers: first i [60,60,60], received [61,61,61]; message 60 included",
+      "measurements": {
+        "message": 60,
+        "delta_ms": 0,
+        "remainder_us": 537,
+        "first_i": "60/60/60",
+        "received": "61/61/61",
+        "included": 1
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07f-m60-p1",
+      "title": "RT07f: since = floor(ms of message 60's inserted_at) + 1, limit 100",
+      "status": "info",
+      "detail": "microsecond remainder 537; 3 subscribers: first i [61,61,61], received [60,60,60]; message 60 excluded",
+      "measurements": {
+        "message": 60,
+        "delta_ms": 1,
+        "remainder_us": 537,
+        "first_i": "61/61/61",
+        "received": "60/60/60",
+        "included": 0
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07f-m90-m1",
+      "title": "RT07f: since = floor(ms of message 90's inserted_at) - 1, limit 100",
+      "status": "info",
+      "detail": "microsecond remainder 819; 3 subscribers: first i [90,90,90], received [31,31,31]; message 90 included",
+      "measurements": {
+        "message": 90,
+        "delta_ms": -1,
+        "remainder_us": 819,
+        "first_i": "90/90/90",
+        "received": "31/31/31",
+        "included": 1
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07f-m90-p0",
+      "title": "RT07f: since = floor(ms of message 90's inserted_at) + 0, limit 100",
+      "status": "info",
+      "detail": "microsecond remainder 819; 3 subscribers: first i [90,90,90], received [31,31,31]; message 90 included",
+      "measurements": {
+        "message": 90,
+        "delta_ms": 0,
+        "remainder_us": 819,
+        "first_i": "90/90/90",
+        "received": "31/31/31",
+        "included": 1
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07f-m90-p1",
+      "title": "RT07f: since = floor(ms of message 90's inserted_at) + 1, limit 100",
+      "status": "info",
+      "detail": "microsecond remainder 819; 3 subscribers: first i [91,91,91], received [30,30,30]; message 90 excluded",
+      "measurements": {
+        "message": 90,
+        "delta_ms": 1,
+        "remainder_us": 819,
+        "first_i": "91/91/91",
+        "received": "30/30/30",
+        "included": 0
+      },
+      "durationMs": 196287
+    },
+    {
+      "id": "RT07-lifecycle",
+      "title": "RT07-lifecycle: throwaway project created and deleted",
+      "status": "pass",
+      "detail": "rt-lw16-rt07-1797461399961: created 2026-12-16T22:50:01.478Z, deleted 2026-12-16T22:53:16.245Z HTTP 200",
+      "measurements": {
+        "projects": 1,
+        "deleted_ok": 1
+      },
+      "durationMs": 196287
+    }
+  ]
+}

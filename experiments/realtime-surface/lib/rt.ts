@@ -61,18 +61,31 @@ export function skipWithoutOrg(ctx: Ctx, id: string, title: string): TestResult[
   return [{ id, title, status: "skip", detail: "PVLAB_ORG_PRO not set (and no PVLAB_PEER_RT project to reuse)" }];
 }
 
+/** Project lifecycle of every project `withProject` created in this process (UTC times, delete HTTP status); the LW16 modules (RT07+) publish it with their results. */
+export interface Lifecycle {
+  label: string;
+  name: string;
+  createdAt: string;
+  deletedAt?: string;
+  deleteStatus?: number;
+  kept?: boolean;
+}
+export const projectLifecycle: Lifecycle[] = [];
+
 /** `size` is passed as `desired_instance_size` at creation (RT06): settings that Realtime derives from the size are fixed at creation (data-api-capacity DC16), so a resize afterwards is not the same project. */
-export async function withProject<T>(ctx: Ctx, label: string, fn: (p: Proj) => Promise<T>, opts: { size?: string } = {}): Promise<T> {
+export async function withProject<T>(ctx: Ctx, label: string, fn: (p: Proj) => Promise<T>, opts: { size?: string; keep?: boolean } = {}): Promise<T> {
   const org = ctx.orgs.pro ?? "";
   if (!org) throw new Error("PVLAB_ORG_PRO not set");
   let ref = ctx.peers.rt ?? "";
   const dbPass = process.env.PVLAB_RT_DBPASS || `${crypto.randomUUID()}Aa1!`;
   let owned = false;
+  let life: Lifecycle | undefined;
   try {
     if (!ref) {
+      const name = `rt-${label}-${Date.now()}`;
       const create = await mg(ctx, "POST", "/projects", {
         organization_slug: org,
-        name: `rt-${label}-${Date.now()}`,
+        name,
         db_pass: dbPass,
         region: "ap-southeast-1",
         ...(opts.size ? { desired_instance_size: opts.size } : {}),
@@ -80,7 +93,9 @@ export async function withProject<T>(ctx: Ctx, label: string, fn: (p: Proj) => P
       ref = String((create.json as { ref?: string } | undefined)?.ref ?? "");
       if (create.status !== 201 || !ref) throw new Error(`create HTTP ${create.status}: ${create.text.slice(0, 200)}`);
       owned = true;
-      ctx.log(`[${label}] created project`);
+      life = { label, name, createdAt: new Date().toISOString(), ...(opts.keep ? { kept: true } : {}) };
+      projectLifecycle.push(life);
+      ctx.log(`[${label}] created project ${name} at ${life.createdAt}`);
       const st = await waitHealthy(ctx, ref);
       if (st !== "ACTIVE_HEALTHY") throw new Error(`project not healthy: ${st}`);
     }
@@ -98,10 +113,14 @@ export async function withProject<T>(ctx: Ctx, label: string, fn: (p: Proj) => P
     const proj: Proj = { ref, url: `https://${host}`, host, anon: keys.anon, service: keys.service, ctx: pctx, owned, dbPass };
     return await fn(proj);
   } finally {
-    if (ref && owned) {
+    if (ref && owned && !opts.keep) {
       const d = await mg(ctx, "DELETE", `/projects/${ref}`);
-      ctx.log(`[${label}] delete project HTTP ${d.status}`);
-    }
+      if (life) {
+        life.deletedAt = new Date().toISOString();
+        life.deleteStatus = d.status;
+      }
+      ctx.log(`[${label}] delete project HTTP ${d.status} at ${new Date().toISOString()}`);
+    } else if (ref && owned) ctx.log(`[${label}] project kept (keep: true)`);
   }
 }
 

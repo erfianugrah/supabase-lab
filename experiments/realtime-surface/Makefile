@@ -7,6 +7,8 @@
 #   SUPABASE_ACCESS_TOKEN=... PVLAB_ORG_PRO=<slug> make run ONLY=RT03  # one module
 #   ... make run ONLY=RT05 RT05_LEVELS=100,500 RT05_REPS=1             # a shorter burst battery
 #   ... make run ONLY=RT06                                           # filter vs shared-topic joins, per-user Broadcast (about 10 to 16 min)
+#   ... make run ONLY=RT08                                           # LW16: persist (send ack, httpSend, REST), error codes; RT07, RT10, RT11, RT12, RT14 likewise
+#   ... PHASE=start make run ONLY=RT09                               # LW16 two-phase: kept project, then PHASE=check at intervals (FINAL=1 deletes it)
 #
 # Reuse a project while iterating (never deleted): PVLAB_PEER_RT=<ref>, with
 # PVLAB_RT_DBPASS=<its db password> for the modules that open a pooler session.
@@ -16,6 +18,7 @@
 ROOT := $(abspath ../..)
 ONLY ?= RT01,RT02,RT03,RT04
 export RT05_LEVELS RT05_REPS RT05_POOLS RT05_KINDS RT05_CONNECT_RATE RT05_SETTLE_MS RT05_COMPUTE RT05_BOUNDS RT05_BC_LEVELS
+export PHASE FINAL
 export RT06_COMPUTE RT06_N RT06_REPS RT06_SHAPES RT06_ROWS RT06_CONNECT_RATE RT06_SETTLE_MS RT06_BC_N RT06_BC_RATES RT06_BC_SECS
 TS := $(shell date +%Y%m%d-%H%M%S)
 

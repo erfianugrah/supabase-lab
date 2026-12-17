@@ -1,0 +1,1107 @@
+{
+  "startedAt": "2026-12-16T22:49:51.069Z",
+  "finishedAt": "2026-12-16T22:56:17.435Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "realtime-surface",
+  "labCommit": "c7d890a1",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "RT08-setup",
+      "title": "RT08-setup: client versions and realtime.messages columns",
+      "status": "pass",
+      "detail": "supabase-js 2.120.1, realtime-js 2.120.1; realtime.messages columns topic:text, extension:text, payload:jsonb, event:text, private:boolean, updated_at:timestamp without time zone, inserted_at:timestamp without time zone, id:uuid, binary_payload:bytea, skip_broadcast:boolean, expires_at:timestamp without time zone",
+      "measurements": {
+        "supabase_js": "2.120.1",
+        "realtime_js": "2.120.1",
+        "partition_after_connect_ms": 5228
+      },
+      "durationMs": 386364
+    },
+    {
+      "id": "RT08-A-policy",
+      "title": "RT08-A-policy: receiver joined under variant A",
+      "status": "pass",
+      "detail": "receiver SUBSCRIBED",
+      "measurements": {
+        "receiver_join": "SUBSCRIBED"
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-true",
+      "title": "RT08-A-ws-true: WebSocket send ack:true persist true (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result ok; stored rows 1 (extension broadcast, expires_at - inserted_at 259199.999160 s, event evt, private true); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok",
+        "stored": 1,
+        "extension": "broadcast",
+        "ttl_s": "259199.999160",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-ttl5",
+      "title": "RT08-A-ws-ttl5: WebSocket send ack:true persist {\"ttl\":5} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result ok; stored rows 1 (extension broadcast, expires_at - inserted_at 4.999523 s, event evt, private true); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok",
+        "stored": 1,
+        "extension": "broadcast",
+        "ttl_s": "4.999523",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-ttl1",
+      "title": "RT08-A-ws-ttl1: WebSocket send ack:true persist {\"ttl\":1} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result ok; stored rows 1 (extension broadcast, expires_at - inserted_at 0.999881 s, event evt, private true); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok",
+        "stored": 1,
+        "extension": "broadcast",
+        "ttl_s": "0.999881",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-ttlmax",
+      "title": "RT08-A-ws-ttlmax: WebSocket send ack:true persist {\"ttl\":259200} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result ok; stored rows 1 (extension broadcast, expires_at - inserted_at 259199.999353 s, event evt, private true); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok",
+        "stored": 1,
+        "extension": "broadcast",
+        "ttl_s": "259199.999353",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-ttl0",
+      "title": "RT08-A-ws-ttl0: WebSocket send ack:true persist {\"ttl\":0} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_invalid_ttl; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "persistence_invalid_ttl",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-ttlover",
+      "title": "RT08-A-ws-ttlover: WebSocket send ack:true persist {\"ttl\":259201} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_invalid_ttl; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "persistence_invalid_ttl",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-ttlfrac",
+      "title": "RT08-A-ws-ttlfrac: WebSocket send ack:true persist {\"ttl\":1.5} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_invalid_ttl; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "persistence_invalid_ttl",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-ttlneg",
+      "title": "RT08-A-ws-ttlneg: WebSocket send ack:true persist {\"ttl\":-1} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_invalid_ttl; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "persistence_invalid_ttl",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-ttlstr",
+      "title": "RT08-A-ws-ttlstr: WebSocket send ack:true persist {\"ttl\":\"60\"} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result ok; stored rows 1 (extension broadcast, expires_at - inserted_at 59.999319 s, event evt, private true); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok",
+        "stored": 1,
+        "extension": "broadcast",
+        "ttl_s": "59.999319",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-false",
+      "title": "RT08-A-ws-false: WebSocket send ack:true persist false (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result ok; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-ws-none",
+      "title": "RT08-A-ws-none: WebSocket send ack:true persist \"absent\" (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result ok; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-wsnoack-true",
+      "title": "RT08-A-wsnoack-true: WebSocket send ack:false persist true",
+      "status": "info",
+      "detail": "result ok (1 ms); stored rows 1 (extension broadcast, expires_at - inserted_at 259199.999513 s, event evt, private true); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok (1 ms)",
+        "stored": 1,
+        "extension": "broadcast",
+        "ttl_s": "259199.999513",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-wsnoack-ttl0",
+      "title": "RT08-A-wsnoack-ttl0: WebSocket send ack:false persist {\"ttl\":0}",
+      "status": "info",
+      "detail": "result ok (0 ms); stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "ok (0 ms)",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-http-true",
+      "title": "RT08-A-http-true: httpSend persist true",
+      "status": "info",
+      "detail": "result {\"success\":true}; stored rows 1 (extension broadcast, expires_at - inserted_at 259199.999497 s, event evt, private true); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "{\"success\":true}",
+        "stored": 1,
+        "extension": "broadcast",
+        "ttl_s": "259199.999497",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-http-ttl60",
+      "title": "RT08-A-http-ttl60: httpSend persist {\"ttl\":60}",
+      "status": "info",
+      "detail": "result {\"success\":true}; stored rows 1 (extension broadcast, expires_at - inserted_at 59.999437 s, event evt, private true); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "{\"success\":true}",
+        "stored": 1,
+        "extension": "broadcast",
+        "ttl_s": "59.999437",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-http-ttl0",
+      "title": "RT08-A-http-ttl0: httpSend persist {\"ttl\":0}",
+      "status": "info",
+      "detail": "result {\"success\":false,\"error\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "{\"success\":false,\"error\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-http-ttlover",
+      "title": "RT08-A-http-ttlover: httpSend persist {\"ttl\":259201}",
+      "status": "info",
+      "detail": "result {\"success\":false,\"error\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "{\"success\":false,\"error\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-http-none",
+      "title": "RT08-A-http-none: httpSend persist \"absent\"",
+      "status": "info",
+      "detail": "result {\"success\":true}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "{\"success\":true}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-rest-true",
+      "title": "RT08-A-rest-true: REST single endpoint ?private=true&persist=true",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 1 (extension broadcast, expires_at - inserted_at 259199.999325 s, event evt, private true); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 1,
+        "extension": "broadcast",
+        "ttl_s": "259199.999325",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-rest-ttl60",
+      "title": "RT08-A-rest-ttl60: REST single endpoint ?private=true&persist[ttl]=60",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 1 (extension broadcast, expires_at - inserted_at 59.999733 s, event evt, private true); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 1,
+        "extension": "broadcast",
+        "ttl_s": "59.999733",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-rest-ttl0",
+      "title": "RT08-A-rest-ttl0: REST single endpoint ?private=true&persist[ttl]=0",
+      "status": "info",
+      "detail": "result HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-rest-ttlover",
+      "title": "RT08-A-rest-ttlover: REST single endpoint ?private=true&persist[ttl]=259201",
+      "status": "info",
+      "detail": "result HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-rest-ttlfrac",
+      "title": "RT08-A-rest-ttlfrac: REST single endpoint ?private=true&persist[ttl]=1.5",
+      "status": "info",
+      "detail": "result HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-rest-ttlabc",
+      "title": "RT08-A-rest-ttlabc: REST single endpoint ?private=true&persist[ttl]=abc",
+      "status": "info",
+      "detail": "result HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-rest-false",
+      "title": "RT08-A-rest-false: REST single endpoint ?private=true&persist=false",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-rest-none",
+      "title": "RT08-A-rest-none: REST single endpoint ?private=true",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-rest-public",
+      "title": "RT08-A-rest-public: REST single endpoint ?private=false&persist=true",
+      "status": "info",
+      "detail": "result HTTP 422 {\"errors\":{\"persist\":[\"can only be used on private channels\"]}}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"errors\":{\"persist\":[\"can only be used on private channels\"]}}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-rest-noprivate",
+      "title": "RT08-A-rest-noprivate: REST single endpoint ?persist=true",
+      "status": "info",
+      "detail": "result HTTP 422 {\"errors\":{\"persist\":[\"can only be used on private channels\"]}}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"errors\":{\"persist\":[\"can only be used on private channels\"]}}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386365
+    },
+    {
+      "id": "RT08-A-batch-query",
+      "title": "RT08-A-batch-query: REST batch endpoint persist=true",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-A-batch-field",
+      "title": "RT08-A-batch-field: REST batch endpoint (no query) + persist field on the message",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-A-batch-both",
+      "title": "RT08-A-batch-both: REST batch endpoint persist=true + persist field on the message",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-A-pub-ws",
+      "title": "RT08-A-pub-ws: WebSocket send persist:true on a public channel (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result error; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "error",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-A-pub-http",
+      "title": "RT08-A-pub-http: httpSend persist:true on a public channel",
+      "status": "info",
+      "detail": "result {\"success\":false,\"error\":\"Realtime httpSend() cannot store a message on a public channel.\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "{\"success\":false,\"error\":\"Realtime httpSend() cannot store a message on a public channel.\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-A-vsn1-ws",
+      "title": "RT08-A-vsn1-ws: supabase-js 2.120.1 with realtime vsn 1.0.0 (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result error; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "error",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-A-old-ws",
+      "title": "RT08-A-old-ws: supabase-js 2.90.0 (pinned old client, no persist support) send with persist:true",
+      "status": "info",
+      "detail": "result ok; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-A-unsub-ws",
+      "title": "RT08-A-unsub-ws: send persist:true on a channel never subscribed",
+      "status": "info",
+      "detail": "result error; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "error",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-A-control",
+      "title": "RT08-A-control: RT03e again, 3 WebSocket send and 3 httpSend without persist",
+      "status": "pass",
+      "detail": "send results [ok,ok,ok]; httpSend results [{\"success\":true},{\"success\":true},{\"success\":true}]; stored rows 0; live receiver got 6 of 6",
+      "measurements": {
+        "stored": 0,
+        "ws_ok": 3,
+        "http_ok": 3
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-A-replay",
+      "title": "RT08-A-replay: a fresh subscriber with replay since the start of the variant, limit 100",
+      "status": "info",
+      "detail": "join SUBSCRIBED; replayed 5 (ws-true,ws-ttlmax,wsnoack-true,http-true,rest-true); rows in the table 10 (ws-true,ws-ttl5,ws-ttl1,ws-ttlmax,ws-ttlstr,wsnoack-true,http-true,http-ttl60,rest-true,rest-ttl60); live receiver got 25; tags that read 0 live within 8000 ms but arrived later: none",
+      "measurements": {
+        "late_live": 0,
+        "replayed": 5,
+        "rows_in_table": 10,
+        "live_received": 25,
+        "replay_equals_table": 0
+      },
+      "evidence": "table rows (oldest first): ws-true,ws-ttl5,ws-ttl1,ws-ttlmax,ws-ttlstr,wsnoack-true,http-true,http-ttl60,rest-true,rest-ttl60\nreplayed: ws-true,ws-ttlmax,wsnoack-true,http-true,rest-true\nlive: ws-true,ws-ttl5,ws-ttl1,ws-ttlmax,ws-ttlstr,ws-false,ws-none,wsnoack-true,http-true,http-ttl60,http-none,rest-true,rest-ttl60,rest-false,rest-none,batch-query,batch-field,batch-both,old-ws,ctl-ws1,ctl-ws2,ctl-ws3,ctl-http1,ctl-http2,ctl-http3\nfirst replayed raw: {\"event\":\"evt\",\"meta\":{\"id\":\"7ea23063-6cf0-42c9-979b-3c23f83d4764\",\"replayed\":true},\"payload\":{\"c\":\"ws-true\",\"i\":1},\"type\":\"broadcast\"}",
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-policy",
+      "title": "RT08-B-policy: receiver joined under variant B",
+      "status": "pass",
+      "detail": "receiver SUBSCRIBED",
+      "measurements": {
+        "receiver_join": "SUBSCRIBED"
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-true",
+      "title": "RT08-B-ws-true: WebSocket send ack:true persist true (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_unauthorized; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "persistence_unauthorized",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-ttl5",
+      "title": "RT08-B-ws-ttl5: WebSocket send ack:true persist {\"ttl\":5} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_unauthorized; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 1 ms after the row check)",
+      "measurements": {
+        "result": "persistence_unauthorized",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-ttl1",
+      "title": "RT08-B-ws-ttl1: WebSocket send ack:true persist {\"ttl\":1} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_unauthorized; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "persistence_unauthorized",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-ttlmax",
+      "title": "RT08-B-ws-ttlmax: WebSocket send ack:true persist {\"ttl\":259200} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_unauthorized; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "persistence_unauthorized",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-ttl0",
+      "title": "RT08-B-ws-ttl0: WebSocket send ack:true persist {\"ttl\":0} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_invalid_ttl; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "persistence_invalid_ttl",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-ttlover",
+      "title": "RT08-B-ws-ttlover: WebSocket send ack:true persist {\"ttl\":259201} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_invalid_ttl; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "persistence_invalid_ttl",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-ttlfrac",
+      "title": "RT08-B-ws-ttlfrac: WebSocket send ack:true persist {\"ttl\":1.5} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_invalid_ttl; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "persistence_invalid_ttl",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-ttlneg",
+      "title": "RT08-B-ws-ttlneg: WebSocket send ack:true persist {\"ttl\":-1} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_invalid_ttl; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "persistence_invalid_ttl",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-ttlstr",
+      "title": "RT08-B-ws-ttlstr: WebSocket send ack:true persist {\"ttl\":\"60\"} (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result persistence_unauthorized; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "persistence_unauthorized",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-false",
+      "title": "RT08-B-ws-false: WebSocket send ack:true persist false (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result ok; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 1 ms after the row check)",
+      "measurements": {
+        "result": "ok",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-ws-none",
+      "title": "RT08-B-ws-none: WebSocket send ack:true persist \"absent\" (sender SUBSCRIBED)",
+      "status": "info",
+      "detail": "result ok; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-wsnoack-true",
+      "title": "RT08-B-wsnoack-true: WebSocket send ack:false persist true",
+      "status": "info",
+      "detail": "result ok (1 ms); stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "ok (1 ms)",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-wsnoack-ttl0",
+      "title": "RT08-B-wsnoack-ttl0: WebSocket send ack:false persist {\"ttl\":0}",
+      "status": "info",
+      "detail": "result ok (0 ms); stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "ok (0 ms)",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-http-true",
+      "title": "RT08-B-http-true: httpSend persist true",
+      "status": "info",
+      "detail": "result {\"success\":true}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "{\"success\":true}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-http-ttl60",
+      "title": "RT08-B-http-ttl60: httpSend persist {\"ttl\":60}",
+      "status": "info",
+      "detail": "result {\"success\":true}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "{\"success\":true}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-http-ttl0",
+      "title": "RT08-B-http-ttl0: httpSend persist {\"ttl\":0}",
+      "status": "info",
+      "detail": "result {\"success\":false,\"error\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "{\"success\":false,\"error\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-http-ttlover",
+      "title": "RT08-B-http-ttlover: httpSend persist {\"ttl\":259201}",
+      "status": "info",
+      "detail": "result {\"success\":false,\"error\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "{\"success\":false,\"error\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-http-none",
+      "title": "RT08-B-http-none: httpSend persist \"absent\"",
+      "status": "info",
+      "detail": "result {\"success\":true}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "{\"success\":true}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-rest-true",
+      "title": "RT08-B-rest-true: REST single endpoint ?private=true&persist=true",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-rest-ttl60",
+      "title": "RT08-B-rest-ttl60: REST single endpoint ?private=true&persist[ttl]=60",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-rest-ttl0",
+      "title": "RT08-B-rest-ttl0: REST single endpoint ?private=true&persist[ttl]=0",
+      "status": "info",
+      "detail": "result HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386366
+    },
+    {
+      "id": "RT08-B-rest-ttlover",
+      "title": "RT08-B-rest-ttlover: REST single endpoint ?private=true&persist[ttl]=259201",
+      "status": "info",
+      "detail": "result HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-B-rest-ttlfrac",
+      "title": "RT08-B-rest-ttlfrac: REST single endpoint ?private=true&persist[ttl]=1.5",
+      "status": "info",
+      "detail": "result HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-B-rest-ttlabc",
+      "title": "RT08-B-rest-ttlabc: REST single endpoint ?private=true&persist[ttl]=abc",
+      "status": "info",
+      "detail": "result HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"message\":\"persist ttl must be a positive integer of seconds from 1 to 259200\"}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-B-rest-false",
+      "title": "RT08-B-rest-false: REST single endpoint ?private=true&persist=false",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-B-rest-none",
+      "title": "RT08-B-rest-none: REST single endpoint ?private=true",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-B-rest-public",
+      "title": "RT08-B-rest-public: REST single endpoint ?private=false&persist=true",
+      "status": "info",
+      "detail": "result HTTP 422 {\"errors\":{\"persist\":[\"can only be used on private channels\"]}}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"errors\":{\"persist\":[\"can only be used on private channels\"]}}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-B-rest-noprivate",
+      "title": "RT08-B-rest-noprivate: REST single endpoint ?persist=true",
+      "status": "info",
+      "detail": "result HTTP 422 {\"errors\":{\"persist\":[\"can only be used on private channels\"]}}; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 0 (none within 8000 ms)",
+      "measurements": {
+        "result": "HTTP 422 {\"errors\":{\"persist\":[\"can only be used on private channels\"]}}",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 0,
+        "live_wait_ms": -1
+      },
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-B-batch-query",
+      "title": "RT08-B-batch-query: REST batch endpoint persist=true",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-B-batch-field",
+      "title": "RT08-B-batch-field: REST batch endpoint (no query) + persist field on the message",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-B-batch-both",
+      "title": "RT08-B-batch-both: REST batch endpoint persist=true + persist field on the message",
+      "status": "info",
+      "detail": "result HTTP 202 ; stored rows 0 (extension -, expires_at - inserted_at null s, event -, private -); live receiver got 1 (first seen 0 ms after the row check)",
+      "measurements": {
+        "result": "HTTP 202 ",
+        "stored": 0,
+        "extension": "-",
+        "ttl_s": "null",
+        "live": 1,
+        "live_wait_ms": 0
+      },
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-B-replay",
+      "title": "RT08-B-replay: a fresh subscriber with replay since the start of the variant, limit 100",
+      "status": "info",
+      "detail": "join SUBSCRIBED; replayed 0 (); rows in the table 0 (); live receiver got 18; tags that read 0 live within 8000 ms but arrived later: none",
+      "measurements": {
+        "late_live": 0,
+        "replayed": 0,
+        "rows_in_table": 0,
+        "live_received": 18,
+        "replay_equals_table": 1
+      },
+      "evidence": "table rows (oldest first): \nreplayed: \nlive: ws-true,ws-ttl5,ws-ttl1,ws-ttlmax,ws-ttlstr,ws-false,ws-none,wsnoack-true,http-true,http-ttl60,http-none,rest-true,rest-ttl60,rest-false,rest-none,batch-query,batch-field,batch-both\nfirst replayed raw: -",
+      "durationMs": 386367
+    },
+    {
+      "id": "RT08-lifecycle",
+      "title": "RT08-lifecycle: throwaway project created and deleted",
+      "status": "pass",
+      "detail": "rt-lw16-rt08-1797461391069: created 2026-12-16T22:49:52.854Z, deleted 2026-12-16T22:56:17.432Z HTTP 200",
+      "measurements": {
+        "projects": 1,
+        "deleted_ok": 1
+      },
+      "durationMs": 386367
+    }
+  ]
+}
