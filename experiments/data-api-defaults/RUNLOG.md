@@ -316,3 +316,81 @@ every row, so real rows would likely compress less; treat these sizes as a
 best case (real rows not measured). Not run: other keys, RPC and Storage
 responses, direct or pooler Postgres traffic, and whether metered egress
 counts compressed or uncompressed bytes.
+
+## 2026-12-17 - GQ01: GraphQL as a developer API (lab plan lw16, card work-supabase-lab#403)
+
+Why: DD02 (2026-10-10) measured only pg_graphql's absent / enabled / opt-in
+introspection states for anon, and K12 (governed-starter-kit, 2026-12-15) the
+RLS read half over one revoked table. Nothing measured mutations, paging, a
+nested relation, REST/GraphQL row parity or the role-dependent schema. Prior
+art read first: DD02, DA01/DA03 (iap-lockdown, `/graphql/v1` 406 with the
+schema dropped), L02, RR02f/k, K12; none of them is repeated here.
+
+Shape: `PVLAB_DD_PREFIX=gq-lw16- make run ONLY=GQ01`, one fresh Team-org
+project per run (ap-southeast-1, PostgreSQL 17.12), created through
+`POST /v1/projects` and deleted by the module in a `finally` (GQ01z). Fixture,
+all in `public`, created as `postgres` over the Management API SQL route:
+`gq_note` (RLS, owner = `auth.uid()`, anon SELECT only, authenticated all),
+`gq_comment` (FK to `gq_note`, authenticated only), `gq_nogrant` (RLS on, every
+privilege revoked from anon and authenticated), `gq_nopk` (no primary key,
+authenticated SELECT), `gq_default` (no GRANT or REVOKE of mine). Two
+password users (admin-created, signed in through `/auth/v1/token`) own 5 and 35
+`gq_note` rows. Requests carry the publishable key, plus the user's JWT for
+signed-in calls; anon is the publishable key alone. Introspection is off by
+default on this project (created after 2026-06-29), so "absent from the
+schema" is observed as the error `Unknown field "<name>" on type Query` /
+`... on type Mutation` for that role, and, after the opt-in, as the type's
+absence from `__schema { types }`.
+
+Runs (artifacts in `out/2026-12-16/`, UTC stamp; later runs not published):
+
+- Run 0, `run-2026-12-16T12-54-31-836Z`: 10 pass, 1 fail (GQ01h). Bob's
+  GraphQL read without `first` returned 0 rows in 0 pages: the first call
+  returned no `gq_noteCollection`, and the module did not record the error, so
+  the cause is not known. The module now writes the error into GQ01h's detail
+  and measurements.
+- An interrupted run on the same day (log header only, no artifact) left no
+  project behind (sweep below).
+- Runs 1 to 4, after the error-capture edit: 11 pass, 0 fail each.
+  Published: `run-2026-12-16T22-49-18-775Z` and `run-2026-12-16T22-49-42-401Z`;
+  the other two (22-50-26, 22-50-41) have the same pass count and are kept in
+  local evidence only. The failure in run 0 did not recur in 4 runs; it is an
+  unexplained single failure, not a fixed bug. The two later runs finished in
+  about 14 s end to end including project creation and deletion, against about
+  3 min from run start to the first probe in run 0; whether that difference
+  mattered to run 0's failure is untested.
+
+| sub-claim | result (runs 1-4 unless stated) |
+|---|---|
+| GQ01a extension absent, then enabled | before: HTTP 200 `pg_graphql extension is not enabled.`; `create extension pg_graphql` 201, version 1.6.3 (DD02 recorded 1.6.2 on 2026-10-10); after: anon `{ __typename }` 200 `Query`, `__schema` 200 `Unknown field "__schema" on type Query` |
+| GQ01c RLS read, two users + anon | alice 5 rows of her own 5; bob `first: 5` returned 5 rows, all his; anon 200 with the collection field present and 0 rows (anon has SELECT on `gq_note`, the policy is `to authenticated`) |
+| GQ01d absent per role | `gq_nogrant` absent for authenticated and anon; `gq_nopk` (no primary key) absent for authenticated; `gq_comment` (authenticated-only grant) absent for anon, present for authenticated. `gq_default`, with no GRANT or REVOKE of mine, present for anon and authenticated: this new project's `pg_default_acl` for `public` still gives anon, authenticated and service_role `arwdDxtm` on tables (GQ01a measurement) |
+| GQ01e mutations | alice insert of 2 rows: affected 2, `owner` defaulted to `auth.uid()`; insert with `owner` = bob: GraphQL `new row violates row-level security policy for table "gq_note"`, REST 403 `42501` with the same message; update / delete of one of bob's rows by alice: affected 0 each, row unchanged (read back through SQL); update / delete of her own row: affected 1 each; an update matching 2 rows with the default `atMost`: `update impacts too many records`; anon: `insertIntogq_noteCollection` and `deleteFromgq_noteCollection` are `Unknown field` on type Mutation (no INSERT/DELETE grant) |
+| GQ01f `first`/`after` paging | `first: 2` ordered by title over alice's 6 rows: 3 pages, `hasNextPage` true, true, false, every title once, in order |
+| GQ01g nested relation | introspection enabled for field names: the many-to-one field on `gq_comment` is `gq_note`, the one-to-many field on `gq_note` is `gq_commentCollection`. Alice sees her own comment through the nesting and not bob's comment on the same note (inserted through SQL); `gq_comment -> gq_note { title }` resolves |
+| GQ01h REST vs GraphQL | alice REST 6 / GraphQL 6 (same ids); bob REST 35 / GraphQL 35 over 2 pages without `first`; anon REST HTTP 200 with 0 rows / GraphQL 0 (run 0: bob paged 0, see above) |
+| GQ01i page size | bob owns 35: no `first` -> 30 rows (`hasNextPage` true); `first: 100` -> 30 rows (`hasNextPage` true); REST 35. The cap at 30 is the docs' default page size (`max_rows`, `graphql-configuration`, read 2026-12-16 into local evidence); `first` above it is clamped without an error |
+| GQ01j introspection | default (no `@graphql` directive on the schema comment, which reads `standard public schema` on this project): `__schema` and `__type` return HTTP 200 `Unknown field ... on type Query` for anon and authenticated; a query with both `__schema` and `gq_noteCollection` returns the error and still resolves the collection (docs describe the same, `graphql-configuration`). After `comment on schema public is e'@graphql({"introspection": true})'`: `__schema` served within the first poll (0 s). Schema contents by role: anon 65 types, authenticated 80; anon has `gq_note` and `gq_default`, not `gq_comment`; authenticated has `gq_comment` and `gq_default`, neither `gq_nogrant` nor `gq_nopk` |
+
+What this settles, for one project shape (Team org, ap-southeast-1, created
+2026-12-16, pg_graphql 1.6.3) and four runs: after `create extension
+pg_graphql`, `/graphql/v1` enforces the same grants and RLS as `/rest/v1` for
+reads and writes, and the schema is built per role from table privileges. The
+schema a role sees follows its SELECT grant; a table with SELECT but no
+primary key is also left out.
+
+What it does not settle:
+
+- One run (run 0) failed GQ01h and its cause was not recorded; four later runs
+  passed. Rare or load-dependent failure is not excluded.
+- Column-level grants, views, functions exposed as `Query`/`Mutation` fields,
+  `max_rows` overrides, inflection and the `@graphql` directives other than
+  `introspection` were not run.
+- Introspection as opt-in was measured on `public` only; the multi-schema
+  partial-introspection behaviour in the docs was not tested.
+- Anon sees `gq_note` through GraphQL with 0 rows because of its policy; a
+  table with anon SELECT and no RLS was not part of the fixture.
+- GraphQL role switching over the `service_role` or `sb_secret_` key was not
+  tested.
+- The `__schema` opt-in changes were read back after a poll of the same
+  endpoint; propagation time under load was not measured (all 0 s here).
