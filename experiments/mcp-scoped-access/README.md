@@ -43,19 +43,52 @@ M09: the MCP server advertises dynamic client registration and no metadata
 field offers project selection; an unauthenticated `GET /mcp` answers 401 with
 a `resource_metadata` challenge.
 
-## Arms with no module (owner-gated, not run)
+## Owner-gated arms (modules written 2026-12-17, not run)
 
-| id | blocked on |
-|---|---|
-| M01 project boundary, account mode | a staging OAuth app with project selection on (dashboard), two projects, one consent click by the org owner |
-| M02 project mode and branch parentage | same app as M01, plus one branch on each project |
-| M03 `project_ref` is tool exposure only | an OAuth app (any), authorized for all projects; consent click |
-| M04 read-only enforcement path | an OAuth app with `database:read` only; consent click |
-| M05 role cap | the same app and three members (Owner, Developer, Read-only); the Team-plan lab org has Owner and Administrator only (M00e) |
-| M06 live role change and removal | a Developer member and the operator clicking the role change in the dashboard (no member-role route in the PAT-reachable API: M00a) |
-| M07 app revoke | consent for Owner and Developer, then the operator revokes the app in Organization settings |
-| M08 elicitation re-run | a staging OAuth token; the K07 harness in `governed-starter-kit` for the PAT half |
-| M10 scoped PAT as limiter | a dashboard-created scoped PAT (`PVLAB_SCOPED_PAT_*`, as scoped-pats) |
+Each skips with the missing input named until the sitting supplies it. Nothing
+secret is in the repo: the client secret, refresh tokens, project refs and
+marker values live in one local store,
+`~/.local/state/agent-work/mcp-scoped-access/oauth.env` (mode 0600, local only,
+see `lib/oauth.ts`). A refresh rotates the refresh token; the lib writes the new
+one back, so run modules one at a time.
+
+| id | needs | claim |
+|---|---|---|
+| M01 | client, Owner consent with A only, A and B | account-mode MCP and the Management API cannot reach B; `list_projects` names A only; token `project_refs` is `[A]` |
+| M02 | M01, plus branches for the branch row | `?project_ref=B` 403 at connect with no `insufficient_scope`; project mode on A hides account tools; A's branch follows A, B's branch 403 and the error does not name B |
+| M03 | Developer consent, all projects | on `?project_ref=A`, tools absent from `tools/list` called by name (recorded); the same token reaches B on `/mcp` and `?project_ref=B` |
+| M04 | Owner consent; `readgrant` consent for arm a | `database:read`-only grant refuses writes without the flag; `read_only=true` refuses writes, escape attempts and write-class tools by name |
+| M05 | Owner and Developer consents (Read-only if one was approved) | same battery per role, response class per call (tool error vs 403 + WWW-Authenticate) |
+| M06 | Developer consent, operator clicks | polled allowed call across lower / restore / remove; seconds to effect against typed click times |
+| M07 | Owner and Developer consents, operator revoke | held access tokens via MCP and the Management API across the revoke, then refresh; kills the stored grants, run last |
+| M10 | `PVLAB_SCOPED_PAT_A` (dashboard PAT, A, database read) | M01's battery with the PAT as Bearer, plus a refused write |
+| M08 | not written | elicitation re-run on an OAuth token: reuse K07 (`governed-starter-kit`) with the bearer swapped |
 
 M09's other half (what the default Claude Code login can reach) needs one
 interactive login through the default flow on the lab org.
+
+## Batch 2 sitting
+
+Order from the 2026-12-17 checklist (card work-supabase-lab#404). Every command
+runs from this directory under `sx SUPABASE_ACCESS_TOKEN -- env PVLAB_ORG_PRO=<team slug>`.
+
+1. Owner invites a Developer and a Read-only member to the Team lab org.
+2. Owner creates a STAGING OAuth app (settings are one-way): scopes
+   `projects:read database:read database:write edge_functions:write secrets:read environment:write`,
+   callback `http://localhost:54321/callback`. Record whether "Who approves
+   access?" and "Which projects can it reach?" render. Absent: support ticket
+   with the client id, M01-M07 stop. Present: "Each member, for themselves" and
+   "Let them choose". Put the client id and secret into the store without
+   printing them: `secretctl set dotenv:<store>#PVLAB_MCPOA_CLIENT_SECRET --from <src>`
+   (and `#PVLAB_MCPOA_CLIENT_ID`).
+3. `make projects-up` (A and B with marker tables), `make projects-branches` (paid).
+4. Consents, each in that member's browser: `make consent ROLE=owner` (select A
+   only), `make consent ROLE=dev` (all projects), `make consent ROLE=readonly
+   NOSTORE=1` (expected blocked at consent: record the screen),
+   optionally `make consent ROLE=readgrant` (a second app or scope set with
+   `database:read` only, for M04a).
+5. `make batch2` (M01-M05, M10).
+6. `make m06` (Developer polled; lower, restore, remove; type UTC times).
+7. Scoped PATs for M10 / T arms; dashboard reads for T06, SS19, RT13.
+8. `make m07` last (revoke the app; type the UTC time).
+9. `make projects-down`; delete the store's refresh tokens.
