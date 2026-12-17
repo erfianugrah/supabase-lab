@@ -3253,7 +3253,7 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
   text; `badCertificateCallback` receives the served leaf each time, so the
   leaf is the only way to tell the causes apart.
 
-## experiments/governed-starter-kit - key facts (validated 2026-10-07; K06 and K07 2026-10-10; K08 2026-11-06; micro, ap-southeast-1, Team org)
+## experiments/governed-starter-kit - key facts (validated 2026-10-07; K06 and K07 2026-10-10; K08 2026-11-06; micro, ap-southeast-1, Team org; CL24 and CL25 2026-12-17, CLI 3.6.0, Team-plan org)
 
 - UPDATE 2026-12-15: Edge Functions now skip a deploy of unchanged source unless `?forceBundle=true`, so K10 (identical-source redeploy) no longer rebundles on that method; CLI >= 3.4.0 `init` writes `config.jsonc`, which breaks lib/local-stack.ts and K08 helpers that read `config.toml` (changelog, not re-measured). Arms EF15, K11. Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
 
@@ -3434,6 +3434,36 @@ README.md, RUNLOG.md and docs/.
   no hook, `-p` cancels. A hook with the answer nested under `decision`
   made every run report `cancelled`. Interactive dialog, other clients and
   `create_project` not run.
+- **`db diff` exits 0 with and without drift on CLI 3.6.0 (CL24, 2026-12-17, Team org, 2 runs, n = 2 per cell)**:
+  default (pg-delta) engine, 6 of 6 cells, 12 of 12 runs: exit 0 in plain
+  non-TTY, with `CLAUDECODE=1` and with `--output-format json`; drift shows only
+  in stdout (diff SQL, or the `diff` field of a JSON object that `CLAUDECODE=1`
+  alone selects). K08's finding holds. `--use-migra --remote=<ref>` exited 1 in
+  all 12 runs, clean or drifted (`getaddrinfo ENOTFOUND` on the direct database
+  host from this machine; cause not established), so it is not a drift result.
+  `--use-migra` through a pooler URL exits 0 in both states (and prints `drop
+  extension if exists "pg_net"` in both, the shadow database lacking pg_net).
+  `db schema declarative sync --exit-code --no-apply` (local schema tree only)
+  is the one diff-shaped command with an exit-code contract here: 0 no changes,
+  2 changes, in plain and agent env. Plain-mode stdout carries a pg-delta
+  "parameter ACL" notice (all 376 no-drift bytes), so "non-empty stdout means
+  drift" gives a false positive. Not run: `--strict-coverage`, local `db diff`,
+  a TTY. RUNLOG CL24.
+- **Hosted writes need `--yes` or `SUPABASE_YES` in the shell (CL25, 2026-12-17, CLI 3.6.0, Team org, run 2)**:
+  `db push`, `secrets set` and `config push` without consent exit 1 and apply
+  nothing (plain, stdin `echo y`, `--output-format json`, `CLAUDECODE=1`); with
+  `--yes` or a shell `SUPABASE_YES=1` they exit 0 and apply. `SUPABASE_YES` in
+  `supabase/.env`, a cwd `.env` or `.env.local` does not confirm (`.env.local`
+  also voids a shell export). `HostedMutationConsentRequiredError` is printed
+  only in JSON or agent mode; plain mode prints "Confirmation required ...
+  stdout is not a terminal" with no tag. `db query --read-only`: inserts (also
+  in a CTE), `set transaction read write`, `set_config` plus insert and `commit`
+  plus insert all exit 1 with 0 rows written; `pg_advisory_lock(1)` exits 0, not
+  refused (run 1 only; whether the lock outlives the connection not checked).
+  Decline (`HostedMutationDeclinedError`) is not scored: run 2's pty cells timed
+  out and no summary.json was written; run 1's pty decline (`n`) ended exit 1
+  with "context canceled" (worker notes only). Follow-ups: work-supabase-lab#413.
+  RUNLOG CL25.
 
 ## experiments/static-hosting - key facts (validated 2026-10-06, micro, ap-southeast-1)
 
@@ -3585,7 +3615,7 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
 - `drop_caches` in the Docker VM does not drop the macOS cache under it; a
   "cold" read here is not a disk read.
 
-## experiments/data-api-defaults - key facts (validated 2026-10-10, one API-created Pro project, Postgres 17.11; DD06 2026-11-17, Postgres version not recorded)
+## experiments/data-api-defaults - key facts (validated 2026-10-10, one API-created Pro project, Postgres 17.11; DD06 2026-11-17, Postgres version not recorded; GQ01 2026-12-17, Team-plan org, Postgres 17.12)
 
 - A project created through `POST /v1/projects` on 2026-10-10 still carried the
   legacy default privileges: `pg_default_acl` for `postgres` in `public` grants
@@ -3663,8 +3693,31 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   DD99 skips and the project is left; in run 1
   (`run-2026-11-17T09-07-35-363Z`) DD99 skipped (`missing capability: org`) and
   the project was removed with `make clean DELETE=1`.
+- **GraphQL applies the REST grants and RLS; the schema is built per role (GQ01, 2026-12-17, Team org, ap-southeast-1, pg_graphql 1.6.3, 4 passing runs)**:
+  DD02 recorded 1.6.2 on 2026-10-10. After `create extension pg_graphql`, alice
+  saw 5 own rows, bob 35 (REST 35, GraphQL 35 over 2 pages), anon 0 (policy is
+  `to authenticated`). Insert with another user's `owner`: GraphQL and REST both
+  an RLS violation (REST 403 `42501`); update or delete of another user's row
+  affects 0; an update matching 2 rows with the default `atMost` returns "update
+  impacts too many records". A table with no SELECT grant is absent for that
+  role, a table with no primary key is absent for authenticated, an
+  authenticated-only table is absent for anon; a table with no GRANT or REVOKE
+  of mine is present, because a new project's `public` default ACL still gives
+  anon, authenticated and service_role `arwdDxtm`. Page cap 30: no `first` and
+  `first: 100` both return 30 (clamped, no error; REST returned 35); `first: 2`
+  paged 3 times with `hasNextPage` true, true, false. Introspection is off by
+  default (`__schema` is `Unknown field` for anon and authenticated, the
+  collection query in the same document still resolves); `comment on schema
+  public is e'@graphql({"introspection": true})'` took effect on the first poll
+  (anon 65 types, authenticated 80). Nested fields: many-to-one `gq_note`,
+  one-to-many `gq_commentCollection`, RLS applies through the nesting. RUNLOG
+  GQ01.
+- **One unexplained GQ01 failure (run 0, same date)**: GQ01h returned 0 rows for
+  bob with no `first` and the module did not record the error; 4 later runs passed
+  11 of 11. Not run: column grants, views, functions as `Query`/`Mutation`
+  fields, `max_rows` overrides, multi-schema introspection, the secret-key role.
 
-## experiments/realtime-surface - key facts (validated 2026-10-10, Pro org, n = 1 per row; RT05 2026-10-22 on Small and 2026-10-26 on 2XL, two reps per burst row; data-api-capacity DC13 2026-10-26, one 100-join burst per size; RT06 2026-10-28, three projects created Small, Large, Small)
+## experiments/realtime-surface - key facts (validated 2026-10-10, Pro org, n = 1 per row; RT05 2026-10-22 on Small and 2026-10-26 on 2XL, two reps per burst row; data-api-capacity DC13 2026-10-26, one 100-join burst per size; RT06 2026-10-28, three projects created Small, Large, Small; RT07, RT08, RT10-RT12 and RT14 2026-12-17, Team-plan org, default compute, n = 1 each, supabase-js 2.120.1)
 
 - **Postgres Changes filters and `select` against Postgres's own evaluation**
   (RT01): 19 filters (AND over two and three columns, two conditions on one
@@ -3779,6 +3832,53 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   ms per message on Small and 0.09 to 0.148 on Large (batched per 50 ms tick;
   a statement per message not run); `realtime.messages` one row per message,
   about 400 bytes each.
+- **Replay at the GA ceilings, and what a policy covers (RT07, RT10, RT11, RT14, 2026-12-17, Team org, n = 1 each)**:
+  `limit` omitted or null returns 25 (newest, oldest first); 100 returns 100;
+  101 and 1000 return 100, clamped; 26 returns 26 (RT03b at 25 returned 25);
+  0 and -1 return 1, coerced; `"25"` and 1.5 give `CHANNEL_ERROR` "Replay params
+  are not valid". `since` is compared inclusively against `inserted_at` (one
+  ms later excludes the message); a future `since` returns 0; one timestamp per
+  message, not per transaction. The select policy that lets a user join also
+  allows replay, evaluated at the join and not per stored row: a predicate on
+  `payload` refuses everyone at the join, and a predicate the join passes does
+  not hide the other tenant's rows. A connected user keeps receiving after the
+  policy is dropped (consistent with RT06c); a new join is refused. As
+  `postgres`, `delete` and `update payload` on `realtime.messages` edit later
+  replays (connected clients are not told); `authenticated` has no DELETE
+  privilege and an update with no policy matches 0 rows; setting `expires_at`
+  into the past hides a row from replay too. Reconnect (RT14, socket closed with
+  4000): the client re-sends its original `since`, so replay returns up to
+  `limit` of the newest, with duplicates of messages already seen (limit 100,
+  gap 25: 30 arrived, 5 duplicates; limit 10, gap 25: 15 never delivered). The
+  channel's `since` is not advanced (inferred from arrivals). RUNLOG RT07,
+  RT10, RT11, RT14.
+- **`persist` is stored only if the insert policy allows the `persistence` extension (RT08, 2026-12-17, Team org)**:
+  with `broadcast` only allowed, WebSocket `ack: true` returns
+  `persistence_unauthorized`, 0 rows stored, still delivered; `httpSend` and
+  REST under the same policy return success/202, 0 rows, delivered (the caller
+  is told nothing). Valid `ttl` 1 to 259200 s (a string `"60"` accepted);
+  invalid ttl returns `persistence_invalid_ttl` on WebSocket and 422 on REST,
+  nothing stored or delivered (`ack: false` with ttl 0 returns `ok`, delivers 0).
+  `persist` on a public channel: refused on all three paths, 0 delivered; the
+  batch endpoint ignores it. Stored `extension` always reads `broadcast`.
+  `vsn: "1.0.0"` cannot store; supabase-js 2.90.0 ignores `persist` and returns
+  `ok` with 0 rows stored. Replay skips rows whose `expires_at` has passed
+  (the 5 rows with ttl 60 s or less were not replayed once expired, though they
+  stay in the table). The first RT08 run was a module bug (receiver read after a fixed 2.5
+  s); the published run polls. RUNLOG RT08.
+- **Persist rate cap and payload ceiling (RT12, 2026-12-17, Team org, one sender connection)**:
+  20, 50 and 100 messages per s for 6 s all stored; 200 per s: 800 `ok`, 400
+  `persistence_rate_limit`, 800 stored, 1200 of 1200 delivered; 500 per s: 1000
+  stored of 2000; 1000 per s: 1399 stored, 1284 ack timeouts (cap versus
+  connection load not separated). Messages over the cap are delivered, not
+  stored; with `ack: false` the sender is told nothing. No channel status
+  change in any phase. Payload: 3000 KB `ok`, 3100 KB `payload_size_exceeded`
+  (the 256 KB Free ceiling was not run); 100 stored 1 MB messages replayed in
+  full to one subscriber in 3.4 s. The `PersistenceLimitReached` log check
+  failed (the logs endpoint answered "Table realtime_logs does not exist" for
+  the module's query), so that line is neither found nor ruled out. Not run:
+  RT09 (retention, two-phase, results pending, work-supabase-lab#405), RT13
+  (billing meter, dashboard only). RUNLOG RT12.
 
 ## experiments/auth-providers - key facts (AU01-AU04 2026-10-10, self-provisioned throwaway projects)
 
@@ -4842,6 +4942,60 @@ and https://supabase.com/docs/guides/platform/temporary-access.
   requests; a revoked session returned the original 401 after a failed refresh; 5 parallel 401s
   made 1 refresh call (CR02h; the last is one trial).
 
+## experiments/sdk-clients - key facts (SDK01 2026-12-17, Team-plan org, ap-southeast-1, one throwaway project per run, supabase-go v0.1.0-alpha.9, supabase-py 2.34.1/2.34.2/3.0.0a3-a5)
+
+Setup: `make probe ARMS=GO01,PY01,GO02` (module `SDK01`) from a local Mac over
+the public internet; Go go1.27.5, Python 3.13 with one venv per supabase-py
+version. Final run 10 pass, 0 fail after 5 earlier runs fixed harness bugs
+(runs 4 and 5 gave the same answers); n = 1 project, one trial per probe except
+the 25 `GetClaims` calls and the expiry probes.
+
+- **Go `GetClaims` verifies locally and refuses every byte-changing tamper (GO01, 2026-12-17)**:
+  25 calls on one valid ES256 token sent 1 request (the JWKS fetch), 0 to
+  `/auth/v1/user`. Swapped payload or a flipped signature char gives
+  `ErrInvalidSignature`, stripped signature, `alg: none` and `abc.def` give
+  `ErrMalformedJWT`, empty gives `ErrMissingJWT`, all with 0 requests; PostgREST
+  returned 401 `PGRST301` for the same strings. An HS256 header with a garbage
+  signature has no local sentinel: it went to the server (403 `bad_jwt`). A
+  change to only the trailing padding bits of the signature is accepted by both,
+  not a forgery. RLS through `postgrest.Collect`: user A 2 rows, user B 1,
+  A filtering for B's rows 0, publishable key alone 401 `42501`, secret key 3.
+  Go `Update()` and `Delete()` with no filter send the request and get 400
+  `21000` from the server (reading it as safeupdate is inferred from the role
+  setting). RUNLOG GO01.
+- **PostgREST accepted an expired JWT 30 s past `exp` (GO01 expiry probes, 2026-12-17, `jwt_exp` 10 s)**:
+  `GetClaims` gave `ErrExpiredJWT` locally and `/auth/v1/user` 403 `bad_jwt` at
+  every probe (3 to 70 s); PostgREST returned 200 at 3, 10, 20 and 30 s past
+  expiry and 401 `PGRST303` at 44-45 and 69-70 s; tokens first presented after
+  expiry split the same way, so a verification cache does not explain it. Runs
+  4 to 6 agree (run 5 accepted at 29 s). Only `jwt_exp` 10 s was run; the
+  window at 3600 s and the mechanism are unmeasured (clock-skew allowance or
+  cache are inferences, not checked). Open: work-supabase-lab#412. Signing-key
+  rotation against a cached JWKS was not run.
+- **Go SDK alpha.9 has no Storage, Functions or Realtime client (GO02, 2026-12-17)**:
+  `client.Storage()`, `Functions()` and `Realtime()` fail `go build`
+  (undefined); 15 public packages over 4 modules, none for them. A plain
+  `net/http` call to Storage with a user token under RLS: owner upload and
+  download 200; another user uploading into the owner's folder gets HTTP 400
+  with body `statusCode` 403, downloading gets 400 with body 404, listing gets
+  200 `[]` (Storage puts its own status in the body of a 400).
+- **supabase-py 3.0 changes (PY01, 3.0.0a3 against 2.34.1, a4/a5 and 2.34.2 as columns)**:
+  v3 `update()`/`delete()` with no filter raise `ValueError` before any request;
+  v2 sends them and gets 400 `21000` (v3 `.all()` sends on purpose; `order` plus
+  `limit`, `range` only and an embedded-resource filter alone do not count as
+  filters). v3 writes send `Prefer: return=minimal` and return `None` until
+  `.select()`; v2 returns rows. v3 builders do not mutate: a dropped `q.eq()`
+  result sends no filter (v2 applied it), and a reused base builder with two
+  `in_` calls sends separate filters (v2 accumulated). `maybe_single` on 3 rows:
+  v2 raised after changing all three rows, v3 raised and changed nothing. v3
+  refuses a non-loopback `http://` URL without `allow_insecure_http=True`; the
+  default session followed the 301 to https on 2.34.1, 2.34.2 and 3.0.0a3 and
+  returned it as an error on a4 and a5 (the cross-origin redirect case and the
+  source reading behind it were not run). v3 `client.auth` has no `admin`,
+  user ids are `UUID`, `create_client(options=...)` and
+  `supabase.lib.client_options` are gone. No case separated 2.34.1 from 2.34.2
+  or a4 from a5. RUNLOG PY01. Follow-ups: work-supabase-lab#413.
+
 ## experiments/hostname-path - key facts (validated 2026-10-10, ap-southeast-1, Pro org, n=1 per row)
 
 Self-provisioning (project `hp-<ms>`, deleted by HP09; run state in
@@ -4894,7 +5048,7 @@ not list the zone). Details: RUNLOG.md.
   `identity_data.custom_claims`. Docker container IPs are not routable from
   macOS, so resolver probes run `dig` inside the Unbound container.
 
-## experiments/storage-surface - key facts (SS01-SS02 2026-10-10, n = 3; SS03-SS07 2026-10-12; SS11-SS12 2026-10-23; Pro org, ap-southeast-1, plus the local self-hosted rig)
+## experiments/storage-surface - key facts (SS01-SS02 2026-10-10, n = 3; SS03-SS07 2026-10-12; SS11-SS12 2026-10-23; Pro org, ap-southeast-1, plus the local self-hosted rig; SS13-SS17, SS20a-c and SS21 2026-12-17, Team-plan org, storage server 1.109.3 then 1.112.1, storage-js 2.118.0)
 
 - storage-surface (SS01, SS02; 2026-10-10, Pro org, ap-southeast-1, n = 3 runs
   each; `experiments/storage-surface/RUNLOG.md`). Self-provisioning, projects
@@ -5046,6 +5200,57 @@ not list the zone). Details: RUNLOG.md.
   until a TUS DELETE / AbortMultipartUpload. The file backend on the default
   macOS bind mount still fails the 1 KiB preflight (xattrs), so nothing past it
   runs there.
+- **Object versioning status machine and version ids (SS13-SS15, 2026-12-17, Team org, ap-southeast-1)**:
+  server 1.109.3 in SS13, SS14 and SS16 run 1, 1.112.1 from 22:49 UTC; SS16
+  matrices identical on both; n = 1 per arm except SS16 (2). `config/storage`
+  reports `capabilities.object_versioning` true on a fresh Team project; it read
+  false once in an early SS17 run (arm skipped, not reproduced in 8 projects
+  since, cause unknown). Bucket `versioning_status`: omitted creates DISABLED;
+  DISABLED to ENABLED and ENABLED to and from SUSPENDED accepted; DISABLED to
+  SUSPENDED `400 InvalidParameter`; anything to DISABLED `400` (not in the
+  enum). `PATCH config/storage` with `features.objectVersioning` returns 200 and
+  changes nothing (no project toggle; unknown `features.*` keys accepted
+  silently). Docs' status x write/delete table: 8 of 8 scored cells match
+  (SUSPENDED replaces an unversioned current in place, ENABLED keeps every
+  version, DISABLED keeps none). After a plain delete `download`, `info` and
+  `createSignedUrl` give 404 and `exists` gives 400 (a marker is not
+  distinguishable by `exists`). Read, restore, copy and delete by `versionId`
+  work as documented: `move(p, p, { sourceVersionId })` restores with a new id
+  and the source id is gone; removing the marker by id undoes the delete;
+  removing a noncurrent id is permanent; `remove` of an unknown id returns ok
+  with `data=[]`. RUNLOG SS13, SS14, SS15.
+- **RLS on versions follows the select policy; public buckets expose old versions by id (SS16, SS17, 2026-12-17, Team org)**:
+  an owner-scoped select policy covers noncurrent versions and markers;
+  `archived_at is null` blocks reads and `move`/`copy` restore of old versions
+  but a plain delete still works; no delete policy denies deletes and the
+  `move` restore (403) while `copy` needs only select and insert; an open select
+  policy lets another user list and read every version and marker but not
+  restore or delete. Differs from the delete-objects page at one cell: with a
+  delete policy and no select policy, `remove` (plain, by id, of a marker)
+  returns `ok data=[]` and changes nothing in both runs, matching the storage-js
+  2.116.0 docstring (delete and select); mechanism inferred. Public bucket: an
+  anonymous `GET /object/public/...?versionId=<old>` returns 200 and the bytes
+  after an overwrite and after a plain delete (CDN HIT), until the version is
+  removed by id (400 from the first poll, n = 1); the current URL after a plain
+  delete stayed 200 HIT to 56 s and 400 BYPASS from 61 s (the docs' 60 s CDN
+  figure). Anonymous `info` by id answers with the size. RUNLOG SS16, SS17.
+- **Lifecycle policy validation and the S3 protocol on versioned buckets (SS20a-c, SS21, 2026-12-17, Team org)**:
+  `PUT /bucket/{id}/lifecycle`: 9 accept and 19 scored refusal cases match the
+  docs (1000 rules ok, 1001 refused; id up to 255 chars; `newerNoncurrentVersions`
+  1 to 100; `noncurrentDays` 3650 and 2147483647 accepted, 0 and -1 refused; prefix, tag and size filters
+  `not supported in v1`; an `expiration` action refused); a PUT replaces the
+  whole rule set; GET with no policy returns HTTP 400 with body `404
+  NoSuchLifecycleConfiguration`; a policy can be set on DISABLED and SUSPENDED
+  buckets and survives enabling. Expiry itself (SS20b, ~72 h) and SS18 are not
+  run, pending work-supabase-lab#405. S3: `PutObject`, multipart overwrite and
+  `CopyObject` over a key each add a version (responses carry no `VersionId`);
+  `DeleteObject` adds a marker; every call with a version id (`GetObject`,
+  `HeadObject`, `CopyObject` source, `DeleteObject` `VersionId`) answers `409
+  NotSupported`; `ListObjectVersions` returns 0 versions while REST holds the
+  rows; `PutBucketVersioning` changes the status the REST API guards; `aws s3
+  sync --delete` over 3 keys exited 0 and left a marker plus all versions on each
+  (`ListObjectsV2` empty). Not measured: a Free-org project, SS16 on DISABLED or
+  SUSPENDED buckets. RUNLOG SS20, SS21.
 
 ## experiments/pipelines - key facts (validated 2026-10-10)
 
@@ -5544,6 +5749,77 @@ against the Management API. Self-provisioning, no OpenTofu state.
   Database read-write, the project boundary, creator-role tracking (needs a
   second human), revocation latency, immutability and expiry (dashboard-only).
 
+## experiments/mcp-scoped-access - key facts (M00 and M09 2026-12-17, n = 1, local, read-only, no project created, Team-plan lab org)
+
+Setup: the OAuth-app and MCP scoped-access toggles from LW16 (docs say private
+beta, the launch blog says public alpha), probed through specs and metadata
+only. M01-M08 and M10 (project selection, branch parentage, read-only mode, role
+caps, revocation, elicitation) need an OAuth app with the settings, a consent
+click and Developer and Read-only members: owner-gated, not run
+(work-supabase-lab#404).
+
+- **No OAuth-app management operation in any spec (M00a-M00d)**: v0 (129
+  paths), v1 (118) and v2 (67) hold 0 operations that list, create, update or
+  delete an OAuth app. The only scoped-access field is `project_refs` on
+  `OAuthTokenResponse_Output` (returned with the token, nothing sets it);
+  `/v1/oauth/authorize` takes `organization_slug`, `project_ref` and
+  `resource`. `GET /platform/oauth/apps` answers 401 to a PAT. The OpenAPI
+  scope list has 26 entries including `database_token_access:read` and
+  `:write`; the MCP server's protected-resource metadata advertises 13 and
+  neither of those (metadata only, no token requested). 4 orgs, 64 entitlement
+  keys each, none shaped like scoped access (a flag outside `/entitlements` is
+  not excluded). v1 grew +2 paths against the 2026-12-15 list, including a Beta
+  RFC 8693 token exchange at `/v1/projects/{ref}/oauth/token`. Verdict on
+  whether the toggles are reachable by API: unresolved, one look at the OAuth
+  Apps tab decides it.
+- **MCP default-connection metadata (M09)**: the authorization-server metadata
+  advertises a `registration_endpoint` (dynamic client registration) and no key
+  for project selection or member permissions. `GET /mcp` without a token
+  answers 401 with a `resource_metadata` challenge with or without
+  `?project_ref=`; the protected-resource document echoes a made-up
+  `project_ref` into `resource` before authentication (reflected, not
+  validated at that step; whether the token step enforces the pin is M01,
+  not measured). The Team lab org has 1 Owner and 1 Administrator, so the
+  role-cap arms (M05, M06) cannot run. RUNLOG M00, M09.
+
+## experiments/trusted-partner-token - key facts (T00-T03 2026-12-17, n = 1 per probe, local, Team-plan lab org, ap-southeast-1; run 2 published)
+
+Setup: the Trusted Partner database-access route (guide says private alpha,
+partners Supabase approves). The lab has only a PAT, no partner or OAuth token,
+so the success path, the 409 rows and token expiry are blocked, not guessed.
+T01 and T02 are proxies (the read-only route and the query route's `postgres`
+session), not the partner path. Run 2: 13 pass, 2 fail, 1 skip; 3 projects
+created and deleted. Not measured: role creation, SSL and JIT state change on
+success, OAuth-token-as-password, pooler variants, the 24 h boundary, consent
+and revocation screens (work-supabase-lab#404).
+
+- **Refusal contract for a non-partner caller (T00, 7 of 9 doc rows match)**:
+  the route appears in no v0, v1 or v2 path. A PAT on a real project, with or
+  without an empty body, gets 403 `Database role setup requires an OAuth access
+  token`; a nonexistent well-formed ref 404; a short or upper-case ref 400
+  `Invalid project ref: <ref>`; no Authorization header 401 `No access token
+  provided`; a PAT on a branch ref the same 403, so the doc's 409 branch row sits
+  behind the credential check, and the 409 `Postgres 17 or later is required`
+  row is unreachable too (a Postgres 15 project got the same 403). Differs
+  from the doc: a non-JWT bearer gets 401 `JWT could not be decoded` (doc:
+  `Invalid access token`) and a JWT-shaped bearer with a bad signature gets
+  401 `JWT failed verification` (doc: `JWT could not be decoded`). GET and
+  DELETE, and POST on the `/v1/partners/...` spelling, answer 404; refused
+  calls left SSL enforcement, JIT state and the 30-role list unchanged.
+- **Read-level role proxy (T01, through `POST /database/query/read-only`)**:
+  `supabase_read_only_user` has `rolbypassrls`, is a member of `pg_monitor` and
+  `pg_read_all_data`, and read 17 of 17 existing relations including
+  `auth.users`, `vault.decrypted_secrets`, `cron.job` and `pg_authid` (row
+  counts only); on a forced-RLS table with 3 rows it sees 3, `authenticated` 0.
+  It sees other backends' query text. Of 16 write and server-operation cells
+  none succeed (DDL/DML 25006 from the read-only transaction, which confounds
+  the privilege reading; file, program and replication operations 42501). The
+  query route's own `postgres` session allowed 13 of 16 (refused:
+  `pg_read_file`, `lo_import`, `COPY ... TO PROGRAM`). Whether a partner
+  write-level session maps to `postgres` is the doc's claim, not measured.
+  Run 1's T01 numbers are void (the query route's session cannot `set role`
+  to that role). T03 (24 h expiry) skipped. RUNLOG T00-T02.
+
 ## experiments/free-email-templates - key facts (validated 2026-10-10)
 
 Source claim: changelog 2026-06-03, https://github.com/orgs/supabase/discussions/46599.
@@ -5995,6 +6271,55 @@ partitions, other durability policies, a contended pool.
 - Not measured: other provider versions, Terraform, other regions or sizes,
   whether unlisted functions list later than +299 s, how long a destroyed
   function keeps answering.
+
+## experiments/terraform-provider - key facts (2026-12-17, Team-plan org, ap-southeast-1, OpenTofu 1.13.11, provider supabase/supabase 1.12.1 and 1.11.0; TP05 2026-12-16)
+
+Setup: two legs, each creating and destroying one throwaway project per session
+(leg a 1.12.1 with a branch, leg b 1.11.0). n = 1 per case per version.
+
+- **Network restriction drift (TP02, provider issue 491 cases, both versions identical)**:
+  the re-plan exit code is the verdict. `["203.0.113.1/32"]`, two IPv4 entries
+  and `["0.0.0.0/0","::/0"]` re-plan clean (0). A config listing an IPv6 CIDR
+  before an IPv4 one re-plans as a reorder on every plan (exit 2), because the
+  API returns IPv4 first and the setting is a `jsonencode`d string. `[]` applies
+  (the API read back both lists empty) but state holds `null` against `[]` in
+  config, so every plan shows `null -> []` (exit 2). A workaround (IPv4 first,
+  omit `restrictions` instead of `[]`) is untested beyond the clean cases. Drift
+  is measured, not diagnosed in provider code.
+- **Write-only database password (TP03, 1.12.1)**: with `database_password_wo`
+  plus `database_password_wo_version`, 0 matches of the old or new password in
+  state; the inline `database_password` on 1.11.0 puts 1 in state. A saved plan
+  of the rotation holds the new password once (never publish a plan file).
+  Rotation needs the version bump 1 to 2: plan 1 to change, apply exit 0, and a
+  login through the transaction pooler works with the new password and fails
+  with the old at once. The inline field rotates by value alone. Not tested: a
+  bump with an unchanged password, `tofu import` of a write-only attribute.
+- **Create round-trip and version gaps (TP01)**: leg a applied project, settings,
+  2 API keys and a branch in one apply (exit 0, second plan empty). Leg b on
+  1.11.0: first apply exit 1 with `supabase_apikey` "inconsistent result" (the
+  `description` came back null; the changelog attributes the fix to 1.11.1,
+  recalled, not re-read, and 1.11.1 was not run) and one `supabase_settings`
+  "Postgrest config update did not succeed" error that did not recur on the
+  second apply (cause not isolated). `supabase_branch` has `timeouts { create }`
+  with a documented 5 m default; the 2026-12-16 run failed with "Branch Not
+  Ready" at 5 m, the 2026-12-17 branch was healthy in 2 s with a 20 m timeout
+  set, so the two days are not a test of the knob.
+- **Spec and provider coverage sweep (TP05, 2026-12-16, spec text, not a probe of every route)**:
+  v0 / v1 / v2 documents list 167 / 175 / 87 operations. Log drains: v0 and v2
+  only. Org member write: v2 (and v0); v1 has `GET` members only. SSO: v1 has
+  per-project SSO provider CRUD (5 ops), so "no SSO operation in v1" needs that
+  qualifier (an org-level SSO operation was not found). PrivateLink: v2 only.
+  Provider 1.12.1 resources: apikey, branch, edge_function,
+  edge_function_secrets, project, settings, third_party_auth; none covers log
+  drains, members, SSO or PrivateLink. A PAT gets 401 "Unsupported access token"
+  on v0 member and role routes; v2 invitations return 402 "requires the
+  Enterprise organization plan" on the Team org. Entitlements (64 keys on each
+  of 4 orgs, pro/team/free/free): `log_drains` true on pro and team,
+  `audit_log_drains`, `auth.platform.sso` and `security.private_link` true on
+  team only, `api.members.invitations` and `api.members.roles` false on all
+  four; defaults on these orgs, no Enterprise org, overrides not excluded.
+  TP04 (24 edge functions) has logs and is not written up. Follow-ups:
+  work-supabase-lab#413. RUNLOG TP01-TP03, TP05.
 
 ## experiments/client-keyed-objects - key facts (validated 2026-10-12, local self-hosted stack + two Pro-org micro projects, ap-southeast-1 and eu-central-1; region-b CK04/CK06 re-run 2026-10-23 and twice on 2026-10-26)
 
