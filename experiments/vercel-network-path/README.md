@@ -62,5 +62,7 @@ Makefile only reads them); the guard token is a `x-vnp-token` header the functio
 - Billing: egress is read from the docs, not measured.
 - Vercel Static IPs, Secure Compute, Advanced Networking PrivateLink (Pro or
   Enterprise features; the lab account is Hobby).
-- A Supabase project with the IPv4 add-on (direct host over IPv4).
-- A second Supabase region, a larger compute size, a dedicated pooler.
+- A second Supabase region, a larger compute size. (The IPv4 add-on, with the
+  direct host and the dedicated pooler from `pdx1`, was measured on 2026-12-10
+  through `op=dbhost`, which `lib/run-all.sh` does not call: see the RUNLOG
+  "IPv4 add-on arm".)

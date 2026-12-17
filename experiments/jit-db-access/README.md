@@ -8,7 +8,7 @@ https://supabase.com/changelog/46346-feature-preview-temporary-token-based-datab
 and https://supabase.com/docs/guides/platform/temporary-access.
 
 Self-provisioning, no OpenTofu state: the module creates one Pro-org project
-(Postgres 17, ap-southeast-1), runs every row on it and deletes it in
+(ap-southeast-1, default Postgres version; every run got 17.11.0.003), runs every row on it and deletes it in
 `finally`. Sibling context: `sfp-platforms` S15 (the invite route, which is the
 call that answered 500 on Pro), `audit-integrity` (CLI login roles, no platform
 audit log on Pro), `pooler-semantics`.
@@ -17,7 +17,7 @@ audit log on Pro), `pooler-semantics`.
 
 | id | claim |
 |---|---|
-| JA01a | create a Pro project on Postgres 17; version against the docs floor `17.6.1.081` |
+| JA01a | create a Pro project (default version, Postgres 17 observed); version against the docs floor `17.6.1.081` |
 | JA01b | gates before enabling: `GET /jit-access` reason code, `PUT enabled` without SSL enforcement, `PUT /ssl-enforcement` |
 | JA01c | `PUT /jit-access {state: enabled}` and the read-back |
 | JA01d | `PUT /database/jit` body (`roles` vs the docs key `user_roles`), replace vs merge, read routes, the authorise check |
@@ -48,7 +48,7 @@ JA01g, the log ingest wait in JA01k).
 Failed logins through the shared pooler trip a circuit breaker
 (`ECIRCUITBREAKER`) that refuses valid credentials too; the module classifies
 every refusal, never retries a breaker answer every few seconds, and reads
-`POST /network-bans/retrieve` after each phase. Keep that in mind before adding
+`POST /network-bans/retrieve` after the refusal phases (JA01e, g, i, j). Keep that in mind before adding
 a polling loop.
 
 ## Measured (Pro org, 2026-10-10; five runs, one project each)
@@ -64,7 +64,7 @@ a polling loop.
 | Expiry unit | epoch SECONDS: refused at +0 to +1 s; a MILLISECOND value (the docs example) is accepted and was not refused within 70 s | JA01g |
 | Open sessions at expiry | not closed; alive 300 s after expiry (runs 4, 5) | JA01g |
 | Extension | later `expires_at` restores login in 0.3-0.5 s | JA01h |
-| `DELETE` mapping | new logins refused in 0.2-2.9 s; open sessions survive | JA01i |
+| `DELETE` mapping | new logins refused in 0.3-2.9 s in runs 2-5 (0.2 s in the exploratory run); open sessions survive | JA01i |
 | `PUT disabled` | new logins refused in 0.7-4.6 s; open pooler session closed, direct kept; `PUT enabled` restores login without a re-grant | JA01i |
 | `allowed_networks` | documentation-range CIDR refused; direct with the `/128` the database saw was ok in runs 2, 4, 5 and refused in run 3; the pooler path is judged on an IPv6 address (the pooler's), `::/0` let it in in runs 3-5 but not run 2, and the IPv4-only verdict varied between runs; per-client scoping is unproven | JA01j |
 | Logs | direct login: `method=pam`, identity = the Postgres role; pooler login: `supavisor_logs` `user`/`peer_ip`; no row from the logins carries the user id, email or a token (one `postgres_logs` row, the Management API statement tag from creating the `ja_reader` role, carries the user id) | JA01k |

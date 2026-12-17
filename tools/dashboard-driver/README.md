@@ -6,12 +6,12 @@ picker, uninstall dialogs). Node + `playwright-core` only: Bun's WebSocket times
 `connectOverCDP`, and the Mac has no uv/Python Playwright.
 
 ```bash
-cd tools/dashboard-driver && bun install        # installs playwright-core 1.65.2 (install only; run with node)
-S="node tools/dashboard-driver/driver.mjs"
+(cd tools/dashboard-driver && bun install)      # installs playwright-core 1.65.2 (install only; run with node)
+S="node tools/dashboard-driver/driver.mjs"      # from the repo root
 $S pages                                        # index and URL (query stripped) of every tab
 $S shot vercel.com /path/evidence/01.png        # then READ the png
 $S text supabase.com --regex 'Resync|Error'     # matching lines of body text
-$S inv vercel.com                               # visible links, buttons, testids
+$S inv vercel.com                               # visible links, buttons, testids, inputs, selects (first 150)
 $S goto vercel.com https://vercel.com/<team>/~/integrations
 $S viewport vercel.com 1440x1000                # 844 px hides the Settings tab and "Delete Supabase"
 $S click vercel.com --role button --name Manage --exact

@@ -14,9 +14,9 @@ the RUNLOG header: this file's key-facts blocks and every
 `~/lexicanum/src/content/docs`, session history, the board, vendor docs and
 code, and for work questions Notion, Slack and what the customer was told. A
 result already recorded here is cited by module id and date, and re-run only
-when the platform changed since. 2026-11-23: edge-private-flow H4 re-measured
-S22a (spoofed `cf-connecting-ip` -> 403) and its research re-found iap-lockdown
-L11/L12 because this step was skipped.
+when the platform changed since. 2026-11-23: edge-private-flow H4 re-ran the
+S22a ground (a spoofed `cf-connecting-ip` among four forged headers -> 403, the
+trigger not isolated) because this step was skipped.
 
 A "no API route for X" claim covers every Management API spec, v0
 (experimental, `https://api.supabase.com/api/v0-json`, needs an experimental
@@ -27,8 +27,8 @@ runs (OB06g, RP01d, dr-reverify) read only v1/v2 and missed
 
 When the question comes from a real setup, run the arm on the plans that setup
 uses, source side first: a project for a customer on Team is created in the
-Team org, not the Pro org (owner, 2026-12-10, after org-transfer OT02 started
-in Pro for a Team-to-Enterprise move). Where the lab lacks the plan
+Team org, not the Pro org (owner, 2026-12-10, after org-transfer arms used the
+Pro org for a Team-to-Enterprise move; OT01 run 1 started there). Where the lab lacks the plan
 (Enterprise, a second Team org), say which leg is mirrored and which is not.
 
 Throwaway projects go in the Team-plan lab org by default (owner,
@@ -46,9 +46,10 @@ and paid add-on the same day.
   `make secrets-decrypt` -> `secrets.tfvars` (gitignored). Experiment
   Makefiles wire it in with `-var-file`.
 - Per-experiment non-secret config: `experiment.tfvars` (committed).
-- No provisioning scripts: everything is OpenTofu resources. The only shell
-  payload is Makefile/suite orchestration (phase gating, ARN lookups, SSM,
-  S3 staging); the tests themselves are the typed harness, not shell.
+- No provisioning scripts: everything is OpenTofu resources. Shell is
+  Makefile/suite orchestration (phase gating, ARN lookups, SSM, S3 staging)
+  plus a few probe helpers (for example `dr-reverify/api.sh`,
+  `standby-reverify/*.sh`); the tests themselves are the typed harness.
 - ONE registry covers every experiment: `harness/scripts/gen-registry.ts` scans
   `experiments/*/tests` with no argument, and selection happens at run time
   (`--only`, `--where`, capability gating). Do not go back to passing one
@@ -58,7 +59,9 @@ and paid add-on the same day.
   others. Registering all of them costs nothing - a test whose project ref is
   absent self-skips with a reason. Pass `--experiment <name>` so the report
   titles itself correctly.
-- Experiment Makefiles call the harness through `harness/pvlab.mk`
+- About half the experiment Makefiles (44 on 2026-12-17) call the harness
+  through `harness/pvlab.mk`; the rest run `bun harness/src/run.ts` directly. New
+  ones use `harness/pvlab.mk`
   (`include $(ROOT)/harness/pvlab.mk`, then `@$(HARNESS_BUILD)` and
   `$(HARNESS_RUN) --where ...`): the compiled `dist/pvlab` on Linux, `bun
   harness/src/run.ts` elsewhere, because `bun run build` targets linux-x64
@@ -80,7 +83,9 @@ and paid add-on the same day.
   experiments would each have invented their own variable name. Same for
   `ctx.orgSlugs` (`PVLAB_ORG_SLUGS`) and, since 2026-09-02, `ctx.orgs` keyed by
   role from `PVLAB_ORG_<ROLE>` (`pro`, `team`, `free`) for modules that need a
-  specific plan's org rather than "every org supplied". Both gate capabilities (`peer`, `org`),
+  specific plan's org rather than "every org supplied". `peers` and `orgSlugs` gate
+  capabilities (`peer`, `org`); a module that needs `ctx.orgs.<role>` skips itself
+  when that role is absent,
   so a missing ref is a skip with a reason rather than a probe against an
   empty string. An env var set to empty counts as absent - a Makefile
   interpolating a missing tofu output exports exactly that.
@@ -93,8 +98,9 @@ and paid add-on the same day.
 - `harness/src/sampler.ts` samples several connection paths independently while
   an operation runs, and returns one scalar window per path. It exists because
   measuring a platform operation means separating "what operation" from "what
-  paths" from "how we time it" - t14-restart.ts interleaves all three, which is
-  why it measures one path at 5s resolution. Recovery requires `settleMs` of
+  paths" from "how we time it" - the old t14-restart.ts (replaced by
+  t26-restart-paths.ts, b52e1f54) interleaved all three, which is why it
+  measured one path at 5s resolution. Recovery requires `settleMs` of
   SUSTAINED success: a pooler queues before it refuses, so one lucky sample
   mid-outage is not recovery. A run where nothing fails deliberately burns the
   full `maxWaitMs` - a null result has to be earned by waiting, not assumed.
@@ -177,7 +183,8 @@ and paid add-on the same day.
   lab commit and per-test durations, so every re-run diffs dirty and the one
   entitlement that moved is buried. Only `measurements` is compared; TestResult's
   own fields are run metadata.
-- One Management API client for everyone: `harness/src/mgmt.ts`. It does not
+- One Management API client for modules: `harness/src/mgmt.ts` (some lib and
+  setup scripts still call api.supabase.com themselves). It does not
   use `res.json()`, because api.supabase.com answers aggressive polling with a
   Cloudflare HTML interstitial rather than a JSON 429; `classifyBody` reports
   that as `throttled` so a retryable condition stops being recorded as a test
@@ -199,17 +206,19 @@ and paid add-on the same day.
 ## Conventions
 
 - `tofu`, never `terraform`. Plan-to-file then apply the file.
-- Provider majors pinned in `providers.tf`; `.terraform.lock.hcl` committed.
+- Provider majors pinned (`providers.tf` in most dirs; `versions.tf` in
+  terraform-provider's tf dirs, which commit no lock file); `.terraform.lock.hcl`
+  committed elsewhere.
 - No secrets in `.tf`/`experiment.tfvars`; sensitive vars marked `sensitive`.
 - Nothing account- or engagement-specific in this repo; it is built to be public.
   Evidence gets generalised: no org names, no account IDs, no project
   refs, no internal ticket IDs, no named individuals. Also no provenance:
   do not write that someone asked for an experiment or describe their
   setup, stack or findings; state the platform question. History has been rewritten with git filter-repo more than once
-  (see the 2026-09-07 identifier sweep below), most recently on 2026-10-07,
-  so commit ids cited from before 2026-10-07 do not resolve. In-repo and
-  lexicanum citations were remapped; a local map of old to new ids is
-  `.git/filter-repo-2026-10-07-commit-map` (not pushed). Four evidence
+  (see the 2026-09-07 identifier sweep below), on 2026-10-07, 2026-10-23,
+  2026-11-13 and 2026-12-09, so commit ids cited from before a rewrite may not
+  resolve. In-repo and lexicanum citations were remapped; local maps of old to
+  new ids are `.git/filter-repo-<date>-commit-map` (not pushed). Four evidence
   stamps (28009bd, 60e7194, 7fe4809, 9125b00, all 2026-09-07/08) name
   commits that survived only on a pre-rewrite backup branch, deleted
   2026-10-07; they have no current equivalent.
@@ -250,7 +259,8 @@ and paid add-on the same day.
   that spawn psql/pgbench/pg_dump/supabase/docker): build the DSN
   without the password and pass `{ ...process.env, PGPASSWORD }` (the CLI's
   `--db-url` resolves a missing password from PGPASSWORD, in libpq order), `-e NAME`
-  for docker, a 0600 file for `aws ssm send-command --parameters file://`. A
+  for docker, a 0600 file for `aws ssm send-command --parameters file://`
+  (privatelink-aws `suite.sh` does not yet: work-supabase-lab#418). A
   CLI with no env path (`projects create --db-password`, `wrangler hyperdrive
   create`) takes an `argv-secret-ok: <reason>` comment.
   `harness/src/shell-secrets.test.ts` does the same for every `experiments/` and
@@ -269,13 +279,15 @@ and paid add-on the same day.
 - `evidence/` is gitignored - reports carry hostnames, ENI IPs, and
   project refs.
 - Unencrypted `*tfvars*` are blocked by a SOPS pre-commit hook;
-  `.allow-unencrypted-paths` allowlists the two that are legitimately
-  plaintext (`secrets.example.tfvars`, `experiments/*/experiment.tfvars`).
+  `.allow-unencrypted-paths` allowlists the legitimately plaintext paths
+  (`secrets.example.tfvars`, `experiments/*/experiment.tfvars`,
+  `experiments/*/out/*`).
 - Never commit tofu plan files (`tfplan*`): they are zip archives that
   embed tfstate including all variable values (i.e. every secret).
   `.gitignore` covers them; verify with `git status` before committing.
 - Gitignored local state under `experiments/` (`terraform.tfstate` and its
-  backup, `tfplan*`, `evidence/`, `secrets.tfvars`, `.env` files) is kept on
+  backup, `tfplan*`, `evidence/`, `secrets.tfvars`, `experiments/*/local/.env`;
+  other `.env` paths are NOT ignored) is kept on
   purpose: it is how an experiment resumes from where it stopped. Do not
   delete it as cleanup, and do not commit it.
 
@@ -309,8 +321,8 @@ Platform/API:
 
 - UPDATE 2026-12-15: the published v2 spec now has
   `GET/POST /v2/projects/{ref}/private-link/associations` and two DELETEs
-  (`project_admin_read` / `project_admin_write`); a PAT GET on a project
-  with no association returned 200 `{"data":[]}`. POST not yet run (PL09,
+  (`project_admin_read` / `project_admin_write`). Whether they accept a PAT
+  is unmeasured: no GET or POST result is recorded (PL09 plan,
   docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md). The
   lines below describe the earlier state.
 - PrivateLink association API is NOT in the published /v1 Management API
@@ -385,13 +397,14 @@ Measured (micro, ap-southeast-1; evidence/20260731-175026/REPORT.md):
   queues before it refuses; isolated quiet-system probes gave first
   refusal at client 213 (run 6) and 287 (run 7), against a published 200.
   Quote the shape and the mechanism (`max_client_conn`), not an integer.
-- Restart down window over the endpoint: 49/72/131s by psql probe,
-  59/93s through a Lambda on 6543 (failure mode: `timeout expired`, not
-  a refusal).
+- Restart down window over the endpoint: 49/72/131s by psql probe (T14,
+  which conflated the paths; T26 later measured direct 5432 at 45 s and
+  pooler 6543 at 60 s, with different failure modes), 59/93s through a
+  Lambda on 6543 (failure mode: `timeout expired`, not a refusal).
 - Direct endpoint is IPv6-only; from an IPv4-only VPC there is no
   public-direct path (IPv4 add-on exists but is moot under PrivateLink).
 
-## experiments/http-tier-lockdown - key facts (validated 2026-08-02)
+## experiments/http-tier-lockdown - key facts (validated 2026-08-02, toggle run 2026-08-07)
 
 One project, no AWS. PrivateLink settles the DB socket; this settles what
 can be done about the managed HTTP tier on `<ref>.supabase.co`.
@@ -402,9 +415,11 @@ can be done about the managed HTTP tier on `<ref>.supabase.co`.
   `503 PGRST002 "Could not query the database for the schema cache.
   Retrying."` within 6-8s, steady for at least 120s, `/graphql/v1` 503 with
   it, and `/rest/v1/` root keeps answering 401 (gateway unaffected).
-  Restore takes 1-2s. Do NOT sell this as the Dashboard toggle's
-  equivalent - the toggle stays Dashboard-only, like the PrivateLink
-  association.
+  Restore takes 1-2s. Run 2 (2026-08-07): the Dashboard toggle IS this
+  lever - toggle off reads back `db_schema: ""` with the same 503/401/503
+  state - so it is API- and IaC-expressible. Only the toggle's own
+  `/platform/.../config/postgrest` route is PAT-unreachable, and its enable
+  path writes `public` alone (lossy round-trip).
 - Realtime `private_only` IS a documented lever (`PATCH
   /v1/projects/{ref}/config/realtime`, 204) and takes effect in ~9s, but it
   is an AUTHORIZATION control, not a network one: the anon WebSocket
@@ -446,8 +461,8 @@ client can poll. See RUNLOG.md; artifacts in `out/2026-09-24/` and
   2026-12-07), so a click series needs a Dashboard session.
 - Harness gotchas: `PATCH /postgrest` 400s on `db_pool: null` (a fresh project
   reads null back - omit it); `postgrest_logs` is a `source` value on the unified
-  `logs` table (`where source = 'postgrest_logs'`, measured 2026-10-10 on a
-  fresh project, edge-resilience RUNLOG), and `logs.all` answers 410 since
+  `logs` table (`where source = 'postgrest_logs'`, hand probe 2026-10-10 on a
+  fresh project, unrecorded, edge-resilience RUNLOG), and `logs.all` answers 410 since
   2026-09-23. DA02L was ported to `logsQuery` on 2026-10-10 and has not been
   re-run end to end since.
 - `/graphql/v1` status is not a GraphQL-on signal: new projects have no
@@ -559,7 +574,9 @@ from the next run on).
   statement_timeout = '30s'` reached new direct and session connections
   only; connections opened before it kept `2min`, and a new
   transaction-pooler client still read `2min`. `options=-c
-  statement_timeout` worked on direct only; both pooler modes ignored it.
+  statement_timeout` worked on direct only; both pooler modes ignored it in
+  DC23d (in DC23e3 transaction mode showed and honoured `30s`, probably a pooled
+  backend still carrying an earlier `SET`; not isolated).
   From a role at 8s (DC23e): connections opened before the ALTER kept 8s
   and failed 12 s sleeps at ~8.0 s until a `set statement_timeout` on the
   connection or a reconnect; new connections got 30s on all three paths.
@@ -793,7 +810,7 @@ from the next run on).
   catching up what it owed while the project served 718 to 868.8 (Small)
   and 3367.2 to 4018.6 (4XL) 2xx per second, above the arrival rate; the
   first 5 s bucket within the recovery bar (2xx/s at least 0.9 x rate, p50
-  at most pre p50 + 50 ms) started 44.9 s (Small, p50 32 ms) and 19.8 s
+  at most max(2 x pre p50, pre p50 + 50 ms)) started 44.9 s (Small, p50 32 ms) and 19.8 s
   (4XL, p50 23 ms) after the lock ended, which the backlog over (drain rate
   - rate) accounts for (derived). No queue collapse (drain below the
   arrival rate) at either size; the drain-phase pool series is not
@@ -856,7 +873,8 @@ from the next run on).
   to every request (Large). 110 req/s of gateway 401s left probes at p50
   32 to 39 ms with node CPU 1.3 to 1.4 %. After a heavier flood (2005
   functions, 440 req/s, run 1) secret/publishable probes stayed at p50
-  1114 / 466 ms for the whole 4-minute arm after the switch, node CPU 85.1
+  1114 / 466 ms through the 150 s flood window of the ~200 s arm after the
+  switch (pre 1049 / 435, post 971 / 403 ms), node CPU 85.1
   %: fits PostgREST working through accepted requests (440 req/s of 401s
   without a backlog not run). After legacy keys are off the metrics
   endpoint takes `sb_secret_` as the Basic password, not the legacy
@@ -1042,11 +1060,14 @@ surface, which is a hard 404; and `adminCreate` had a doubled
 - STILL TRUE - the window belongs to the CONSUMER's cache, not the issuer's
   publication. Live 2026-08-25: hub published the new kid in 241 s (~4 min,
   was ~7 in 2026-08-04 bash); the spoke's cached kid set never changed across
-  116 probes / 20 min and new-key tokens were 401 throughout. STRONGER than
-  the old re-creation finding: a FRESH integration created while the issuer's
-  JWKS was demonstrably current still served the stale kid set.
+  116 probes / 20 min and new-key tokens were 401 throughout. R03 reused
+  R02's integration (created before the rotation; R03 creates one only when
+  none exists), so this run does not show that a fresh integration serves a
+  stale kid set. The old-kid token was also 401 on every R02g probe, though
+  that kid was in the cached set (not explained).
 - CHANGED - standby-key creation is NOT time-rate-limited any more (was
-  `Please wait until <ISO8601>`, 127-144 s). The live constraint is
+  `Please wait until <ISO8601>`, 127-144 s in the unported 2026-08 bash run,
+  not in the repo). The live constraint is
   one-standby-at-a-time: a second create answers `422 "already has a signing
   key in standby"`. Status vocabulary: standby | in_use | previously_used |
   revoked; `kid == id`; create body needs `{algorithm}`.
@@ -1060,6 +1081,8 @@ surface, which is a hard 404; and `adminCreate` had a doubled
   sensor fails if any goes missing, because capturing only HTTP status is what
   left the original anomaly (G34) unexplained. Do not let `pgrst_code` fall back
   to the HTTP status; that conflation is the thing the four fields prevent.
+  R02 breaks both rules today (`code ?? HTTP_<status>`, no presence check):
+  work-supabase-lab#419.
 - R03 mints its token while the key is still active, THEN rotates and revokes.
   An earlier draft re-promoted the key it was about to revoke, which adds two
   rotations the measured protocol never had - and they perturb the consumer
@@ -1084,7 +1107,7 @@ Ported from throwaway bash that produced the same findings; see RUNLOG.md.
   refresh token `refresh_token_not_found`) while the destination carries on. The
   tenant's ROWS stay behind. Identity retires, data does not.
 - MFA survives the copy. A TOTP factor enrolled and verified at the source
-  arrives `status: verified`, and the SAME secret produces a code that verifies
+  arrives (1 row; its `status` was not read), and the SAME secret produces a code that verifies
   at the destination for an `aal2` session. Without this the zero-re-login
   result would silently exclude every MFA-enrolled account.
   A session that was ALREADY aal2 is a different question: it drops to aal1
@@ -1215,14 +1238,17 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
   down `terminating connection due to administrator command`. Only the last is
   a Postgres message - Supavisor is alive through all four, and what varies is
   how the backend is unavailable.
-- The pooler is down roughly TWICE as long as the HTTP tier, and its error
+- The pooler was down roughly TWICE as long as the HTTP tier on 2026-08-04 (n=1,
+  158 s against 75-78 s); on 2026-10-23 D01 it was 1.1-1.3x (329/216 s against
+  Auth 247/192 s). Its error
   (`Failed to connect to database: {:error, :timeout}`) says Supavisor is alive
   and waiting on Postgres behind it, not that the pooler died.
 - **A network restriction does not touch the HTTP tier.** Locking the database
   to a CIDR that excludes you leaves REST, Auth, Storage and Realtime serving -
   they reach Postgres from inside. It DOES reach the pooler: Supavisor enforces
   the allow-list against the client address, so 6543 is covered, not only direct
-  5432. It bites ~1 s after the API returns 201 and the refusal names the
+  5432. It bites ~1 s after sampling starts (t0 is set before the API call
+  returns, so not "after the 201") and the refusal names the
   rejected address.
 - A destructive module that restores state must restore INSIDE the sampled
   operation. The first D02 restored in a `finally`, so recovery happened after
@@ -1332,7 +1358,8 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
   upgrade CAN be arranged on a throwaway (see that section). Measuring a real
   client-visible upgrade window means upgrading something real; upgrade-integrity
   did that for a Micro 15 -> 17 major upgrade (POST to ACTIVE_HEALTHY 289 s,
-  304 s, 305 s, 330 s over four runs). The "upgrades take hours" claim stays unquantified for larger
+  304 s, 305 s, 330 s over upgrade-integrity runs 1-4; UI07 2026-11-18 302 s,
+  run 5 2026-12-14 351 s). The "upgrades take hours" claim stays unquantified for larger
   databases and for app-version (minor) upgrades.
 - What IS free: `duration_estimate_hours` in the eligibility payload. Observed
   `1` for a patch-level app upgrade (17.6.1.141 -> 17.6.1.155) on three aged
@@ -1350,7 +1377,8 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
   stating across the complete operation set.
 - Most results are `info` on purpose. There is no correct value for a price,
   so asserting one manufactures a failure every time the platform legitimately
-  changes. Only the three shape claims assert.
+  changes. Shape claims assert (F01 non-empty list, F02b/F02d, F03, F04c), and
+  F05 passes or fails on its write probes.
 - The entitlements payload is a FLAT LIST keyed by feature -
   `{ entitlements: [ { feature: { key, type }, hasAccess, config: { value |
   unlimited | enabled | unit | set } } ] }` (the canonical spelling; the
@@ -1358,9 +1386,9 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
   label lives on `GET /organizations/{slug}` (`plan`), not in the entitlements
   body. F01 originally dug dotted paths into a nested object and had been
   rendering every row "absent" for an unknown period until
-  edge-function-limits noticed on 2026-09-02; it now looks up the eleven
-  features it reports by feature key and FAILS on an empty list rather than
-  recording eleven absences as facts. In F01 evidence dated 2026-09-02 or
+  edge-function-limits noticed on 2026-09-02; it now looks up the features it
+  reports (eleven then, fourteen since 2026-11-12) by feature key and FAILS on
+  an empty list rather than recording absences as facts. In F01 evidence dated 2026-09-02 or
   later, a row that reads "absent" means the feature is genuinely not in the
   list; in earlier evidence every row reads "absent" and means nothing. 64
   features were listed on each of a Free, Pro and Team org that day.
@@ -1376,8 +1404,10 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
 ## experiments/vault-root-key - key facts
 
 - **First runs 2026-12-14 (RUNLOG)**: `GET /pgsodium` returns a per-project
-  64-hex `root_key`; `PUT /pgsodium` applied it to another project and restarted
-  Postgres; `postgres` has no INSERT on `vault.secrets`, so neither V02's copy
+  64-hex `root_key`; applying it to another project changed the target's key
+  digest and restarted Postgres (a second V03 hit "the database system is
+  shutting down"; which of PUT/PATCH/POST answered 2xx was not recorded,
+  `PUT /pgsodium` is read from the spec); `postgres` has no INSERT on `vault.secrets`, so neither V02's copy
   nor a plain `pg_dump` restore carries Vault secrets (or `cron.job` rows) into
   a new project. V03 fires its writes before connecting to the DB: a later
   throw does not mean nothing was applied - destroy and recreate the target
@@ -1414,7 +1444,7 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
   `.pi/probe-edge-resilience.sh W01,...,W24` (or
   `make battery` inside the experiment; lifecycle is `make up` /
   `make down`, not the AWS-style suite targets). W21 runs in the Pro org
-  (ErfiCorp) and provisions/deletes its own project - it needs no drill
+  (`PVLAB_ORG_PRO`) and provisions/deletes its own project - it needs no drill
   pair and no `make up`.
 - **PostgREST skew tolerance is exactly ~30s** as documented (W01): iat +30s
   accepted, +31s rejected with 401 PGRST303. Expired also PGRST303; unknown
@@ -1435,8 +1465,9 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
   __cf_bm on every response and caches.default.put refuses it silently -
   a naive edge cache never caches. Cache-first serving makes an origin
   outage invisible for warm URLs (W04); cold URLs fail.
-- **supabase-js 2.112.3 retries 5xx, not claim rejections** (W02): 1 attempt
-  on PGRST303, 4 attempts/7s through 503s.
+- **supabase-js 2.112.3 retried a 503, not claim rejections** (W02): 1 attempt
+  on PGRST303, 4 attempts/7s through 503s (other 5xx not measured; postgrest-js
+  2.118.0 retries only 520 and 503, GET/HEAD/OPTIONS, up to 3 times).
 - **Cold DR floor** (W06): dump 12.4s / restore 6.4s for 10k rows via pooler.
 - **Break-glass**: GET /projects/{ref}/postgrest returns jwt_secret (W07) -
   minting without GoTrue works; crown jewels, prefer TPA portability.
@@ -1452,8 +1483,8 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
   in ~6.1s with backfill, no subscription recreation. Migrate standby
   first.
 - **Cutover trilogy** (W16/W17): sequences do not replicate (first insert
-  duplicate-key; setval resync fixes); per-project auth config (SMTP,
-  SITE_URL, jwt_exp, rate limits) does not follow a cutover - re-apply
+  duplicate-key; setval resync fixes); per-project auth config (W17 probed
+  `jwt_exp`, `uri_allow_list`, `rate_limit_otp`) does not follow a cutover - re-apply
   via mgmt API.
 - **Edge function limits** (W13/W18): 150s idle wall clock (504
   IDLE_TIMEOUT); cold start is ~1.4s only on the first invoke after
@@ -1465,8 +1496,9 @@ each user's auth rows". Findings and artifacts in RUNLOG.md; out/2026-09-25/.
 - **Statement/lock timeouts** (W20): verbatim 57014 at 3467ms wall, 55P03
   at 4533ms wall via the Management query endpoint (session B) + psql
   via pooler (session A).
-- **1M-row initial sync** (W22): 22.7s (12.5s in battery), streaming lag
-  ~245-276ms after sync.
+- **1M-row initial sync** (W22): 22.7s and 12.5s (2026-08-16), 11.7s in the
+  2026-08-17 battery; streaming lag ~245-276ms after sync, 2029 ms in that
+  battery run.
 - **pg_cron resumes across a project restart** (W23), no catch-up
   doubling.
 - **Tenant routing isolation + eject cost** (W25): a poisoned routing
@@ -1570,7 +1602,8 @@ I01 "Nano absent" reading measured the upgrade/resize surfaces, not the
 create default, and is corrected here. The platform plan is an entitlements
 tier decoupled from the "contact us" gates: 18-variant compute catalogue
 (`ci_micro`..`ci_48xlarge_high_memory`) but a narrower 10-size self-service
-update path. Pausing is ENFORCED (unlike every paid plan). Migrations: NOT
+update path. Pausing is ENFORCED (unlike Pro, which answers 400 "Project is not
+free-tier"; Team pause not tested). Migrations: NOT
 SfP-gated (200 on Pro too). Restore points 400, OAuth bridge 404 (S05 hit undocumented claim/transfer routes, so not a platform finding),
 project_cloning declared-but-404.
 
@@ -1647,7 +1680,9 @@ budget about 15 times; run nothing else with that token meanwhile.
 
 The per-project cost-attribution stack. M01: ground truth exact
 (pg_database_size - TOAST compresses, use random payloads; storage
-listing byte-exact), `usage.api-counts` exact (13/13) at ~61 s lag,
+listing byte-exact), `usage.api-counts` 13/13 at ~61 s lag on 2026-08-18 (the 2026-10-13 re-run read
+9 of 13 at its first poll 61 s after the last request; the module stops at the
+first non-zero reading, so bucket-filling vs undercount is not separated),
 metrics endpoint 300+ families via PAT. M02/M04: credential-proxy gateway
 (gatekeeper) scoped keys - 200/278 families for the allowed key, 403
 deny-by-default + resource scoping, and EXACT per-key event counting
@@ -1655,14 +1690,16 @@ deny-by-default + resource scoping, and EXACT per-key event counting
 requires `upstream_token_id`; proxy events live at
 `/admin/supabase/analytics/events` (not `/admin/audit/events`); event
 `key_id` is the non-secret `first4...last4` preview. M03: read-only
-estimator against the live org (3 projects, $29.43/mo compute). M05:
+estimator against the live org (3 projects, $29.43/mo compute, from the
+2cf4b01 commit message; no artifact). M05:
 control-plane store incl. itself (self-inclusion); in-DB per-tenant
-attribution exact via `pg_column_size`; PostgREST exposes only
+attribution via `pg_column_size` (exact for variable-width columns, an
+estimate for fixed-width); PostgREST exposes only
 `db-schemas` (default public). M06: idempotent rollup properties
 (replay-safe flush, late-event recompute, duplicate-key rejection). M07:
 invoice PDF parses to per-ref rows and reconciles against the live org
-(91 lines, 32 refs; standing projects billed 592/600 h); gated on
-`PVLAB_INVOICE_PDF`; a ref can appear in multiple invoice sections.
+(91 lines, 32 refs; the largest project billed 592/600 h, 98.7% of the
+window); gated on `PVLAB_INVOICE_PDF`.
 
 ## Harness - id collisions and the experiment filter (2026-08-18)
 
@@ -1695,7 +1732,7 @@ result-id -> module-id mapping.
 
 - Autoscale config readable-but-empty AND unmodifiable on the public v1 API -
   on both Pro AND Team orgs, GET /config/disk/autoscale answers 200 with
-  `growth_percent`/`min_increment_gb`/`max_size_gb` all null, mutation verbs
+  `growth_percent`/`min_increment_gb`/`max_size_gb` all null, PUT/POST/PATCH
   all 404 (D04/D07). "Unreadable" was the earlier wording and it is wrong: the route exists
   and answers.
 - Disk quota enforced as `429 Database disk can only be modified once per
@@ -1819,8 +1856,9 @@ experiments/rls-policy-cost/RUNLOG.md and sql/rls-cost.sql.
   (comment the placeholder out locally) fixes it; pdf-corpus-graph's Makefile
   comment documents the same trap.
 - **Catalogue size (RC, 2026-12-14, local `supabase/postgres:17.6.1.136`, one
-  run): 1,200 tables, 7,900 policies and 2,750 functions cost no connection or
-  planning time against a 12-table catalogue** (pgbench `-C` connection
+  run): 1,200 tables, 7,900 policies and 2,750 functions did not measurably slow
+  connection or planning against a 12-table catalogue** (Large read slightly
+  higher on every row) (pgbench `-C` connection
   1.181 vs 1.143 ms; first-statement planning median 0.241 vs 0.217 ms). The
   cost is backend memory: each table a connection touches stays cached, about
   33 KB per table here (40.4 MB at 1,200 tables), for the connection's life.
@@ -1951,7 +1989,8 @@ AR05/AR06 artifacts in `out/2026-10-26/` (reference AR06 run
   reuse across invocations, `make clean DELETE=1` by prefix `pvlab-ar-`);
   the tofu state for AR01-AR04 is empty. `make publish-evidence` needs
   `ONLY=` set to the module ids: the Makefile's default ONLY is AR01-AR03
-  and publishes 0 results for an AR05/AR06 run. The metrics endpoint exposes
+  and, for an AR05/AR06 run, exits 2 ("matched no result id ... nothing
+  written"). The metrics endpoint exposes
   GoTrue's own series (`process_cpu_seconds_total{service_type="gotrue"}`,
   `db_sql_connection_wait_total`, `http_status_codes_total` per route and
   code, the last read by hand from the metrics payload, not in the
@@ -1997,7 +2036,8 @@ AR05/AR06 artifacts in `out/2026-10-26/` (reference AR06 run
 - REST and Storage front Cloudflare from any vantage (PoP = caller-nearest,
   SIN from Singapore against a eu-central-2 project). Edge Functions execute
   user-nearest by default (x-sb-edge-region: ap-southeast-1 from Singapore);
-  `x-region` pins to the project region.
+  `x-region` pins to the region named in the header (R04: the project region;
+  R08/R10: five other regions).
 - Storage CDN, measured (the fundamentals doc-reading did NOT survive):
   signed URLs cache per token (repeat HITs, fresh token MISSes - but two
   sign calls in the same second with the same expiresIn return the SAME url,
@@ -2106,7 +2146,9 @@ AR05/AR06 artifacts in `out/2026-10-26/` (reference AR06 run
   every grant, silently defeating an RLS lockdown).
 - S07/S08/S09: `supabase_vault` stores ciphertext, not a plaintext column;
   `pg_net` (`net.http_get`) is an outbound-HTTP egress/SSRF surface most
-  lockdown plans omit - restrict EXECUTE on the net schema or leave pg_net
+  lockdown plans omit - the project owner cannot restrict EXECUTE on `net`
+  (its PUBLIC grants belong to `supabase_admin`; correction 2026-10-22), so keep
+  LOGIN roles that must not make outbound HTTP off the project, or leave pg_net
   disabled; pgaudit is available; `GET /database/backups` on a fresh project
   shows `pitr_enabled=false`, `walg_enabled=true` (PITR is a paid add-on, off by
   default).
@@ -2198,10 +2240,11 @@ AR05/AR06 artifacts in `out/2026-10-26/` (reference AR06 run
   "logs.all first" order are history; S18 was ported on 2026-10-10 and passed
   5 of 5 on its second run (the first run's S18b did not find its row in
   264 s, cause not established, edge-resilience RUNLOG 2026-10-10).
-- The `pvlab` binary cannot be rebuilt while a probe runs, and a probe killed
-  by a caller timeout skips its `finally` (S18 left a user and would have left
-  a ban). Run long modules with `make probe-bg` or a background shell, never
-  under a 10-minute foreground timeout.
+- On Linux the `pvlab` binary cannot be rebuilt while a probe runs (macOS runs
+  from source), and a probe killed by a caller timeout skips its `finally`.
+  security-lockdown has no `probe-bg` target: run long modules (`make probe`,
+  `make probe-sNN`) in a background shell, never under a 10-minute foreground
+  timeout.
 - S23 (2026-10-23, 2 runs, fresh Pro Micro each, self-provisioned via
   `make probe-s23`): restrict-all (TEST-NET CIDRs, pooler refusing the
   orchestrator with `EADDRNOTALLOWED`) changes nothing for work Postgres starts
@@ -2448,8 +2491,9 @@ history.
   JWK must carry no kid. Two managed verifiers, two rules.
 - **What the platform can take away**: `PATCH signing-keys/{id} {status:
   revoked}` on the HS256 signing key -> the self-hosted token is refused by
-  managed `/user` (`403 bad_jwt`) and PostgREST (`401 PGRST301`) within 3 to
-  6 s across three projects (4 s on project 3, the uncontaminated run), AND
+  managed `/user` (`403 bad_jwt`) within 3 to 6 s across three projects and
+  PostgREST (`401 PGRST301`) at 4 s (timed on project 3 only, the
+  uncontaminated run), AND
   the legacy `anon` (PostgREST 401) and `service_role` (admin 403) API keys
   die with it while `sb_publishable_` / `sb_secret_` keep working. The
   self-hosted signer lives exactly as long as that signing key stays
@@ -2549,7 +2593,7 @@ Edge Function on the project and registered with `POST
   by schedule, not logged per call).
 - Ops: TPA07/TPA08 use `lib/sides.ts` (one table, one private object, one
   realtime.messages policy, a Realtime socket that reopens and logs why).
-  TPA08 runs about 25 to 35 min per round; `TPA08_ROUNDS`,
+  TPA08 runs about 25 to 35 min per round (17 min with 60 s phases); `TPA08_ROUNDS`,
   `TPA08_PHASE_MS` and `TPA08_REREG_MS` shorten it.
 
 ## experiments/identity-transfer - key facts (IT01 2026-09-07 managed micro; ITL1-ITL3 2026-09-11 local rig; IT01-IT03 2026-10-23 managed micro x3)
@@ -2648,11 +2692,12 @@ Edge Function on the project and registered with `POST
   and a stranger numbering that re-signed an existing user), fixed before runs
   2 and 3; the artifacts' lab commit 38a0f9c predates that fix.
 
-## experiments/audit-integrity - key facts (validated 2026-09-08, micro x2 on Pro + Team orgs; entitlements and members read on Free + Pro + Team)
+## experiments/audit-integrity - key facts (validated 2026-09-08, Micros on Pro + Team orgs - a fresh Team Micro again for Run 7 and Run 8; entitlements and members read on Free + Pro + Team)
 
 - Question: the tenant of a managed project is also its administrator, so
   "is the audit trail tamper-proof" reduces to which side of the tenant
-  boundary each copy of an event lives on. Two fresh Micros, one per plan,
+  boundary each copy of an event lives on. Two fresh Micros, one per plan
+  (Run 7, including A10c and A13, and Run 8 each used another fresh Team Micro),
   because the DB-side facts turned out plan-independent and the retention and
   export surfaces are entitlements. `make probe ORG=team` repoints the battery.
 - `auth.audit_log_entries` is owned by `supabase_auth_admin` with ACL
@@ -2814,7 +2859,9 @@ document on every run, printing uncovered operations by name.
   free org the fleet has to shrink or be spread across orgs.
 - **Scale-to-zero/hibernation was never reachable** on any account available.
   Four ladder rungs to 2 hours of idleness on a free-plan nano project showed
-  no elevated first-request latency and no `project_hibernating`; the subject
+  no wake-sized first sample (none over 3 s; a consistent 0.45-0.76 s
+  first-request penalty against 0.05-0.08 s follow-ups, not scaling with idle
+  length) and no `project_hibernating`; the subject
   then auto-paused instead. Sub-second spikes around 0.65 s occur on a project
   known to be warm, so the wake threshold is over 3 s on a rung's first sample,
   not "elevated over the 0.04-0.11 s baseline".
@@ -2906,7 +2953,7 @@ reads it back, including `supabase_changes_only`. Details: RUNLOG.md.
   no identifier shape for the shared redaction to catch.
 - A persistent branch's git link can be cleared without delete and recreate:
   `PATCH /v1/branches/{branch_id}` with `{"git_branch":""}`, or `supabase
-  branches update <name> --git-branch "" --project-ref <ref>` (`null` is
+  branches update <name> --git-branch "" --remote=<ref>` (`null` is
   ignored). Setting the name back reverses it. A linked push triggers a
   Supabase Preview `in_progress` + redeploy; unlinked, the check run is
   skipped. DELETE on a persistent branch is refused: PATCH `persistent:
@@ -3009,8 +3056,9 @@ assumes prose quotes by paste.
 ## Commands
 
 Root: `make secrets-decrypt`, `make secrets-encrypt`, `make experiments`.
-Per experiment: see its Makefile (`init phase1 wait-ready arns phase2
-suite suite-clean ssm restrict unrestrict destroy`). `make suite` is the
+Per experiment: see its Makefile (privatelink-aws: `init phase1 wait-ready
+arns phase2 suite suite-clean ssm restrict unrestrict destroy`; others differ,
+for example audit-integrity `up apply probe publish-evidence destroy down`). `make suite` is the
 automated path (SSM-deployed phases, S3 artifact pull, REPORT.md);
 `make suite-clean` removes the suite S3 bucket, which is orchestration
 state tofu does not track.
@@ -3062,13 +3110,14 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
   succeeding statement's literal does not. Storage object paths are in
   `edge_logs` (`request.path`) and `storage_logs` (`objectPath`, and the
   worker's `ObjectRemoved:Delete` event). A Realtime topic name did not appear
-  in `realtime_logs` (MS05). Ingestion lag exceeded 4 minutes on one run.
+  in `realtime_logs` (MS05). Ingestion lag exceeded 4 minutes on one run (recorded only in the MS05 code
+comment; that run's artifact is not in `out/`).
 - **`logs.all` is gone (410 since 2026-09-23).** The unified `logs` table is
   ClickHouse SQL, filter on `source` (not the changelog's `source_name` - the
   corpus guide `supabase-management-api-logs-endpoint` already records this),
   nested fields via `log_attributes[...]`. The endpoint throttles; one query
-  per 20-30 s held; the endpoint answers 10 requests per 60 s
-  (`x-ratelimit-limit: 10`, `x-ratelimit-reset: 60`, 2026-10-10).
+  per 30 s held (MS05's pacing); a hand read on 2026-10-10 (unrecorded) saw
+  `x-ratelimit-limit: 10` and `x-ratelimit-reset: 60`.
 - **Enabling the IPv4 add-on left `db.<ref>.supabase.co` with no record for
   more than 10 minutes from this resolver** (AAAA withdrawn, A not yet
   visible, `getaddrinfo ENOTFOUND` for 217 samples at 500 ms), then an A at
@@ -3081,7 +3130,7 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
   both and do not promise either.
   Negative caching at the vantage not ruled out.
   **Re-run 2026-10-23 (#208, two Pro-org Medium projects, ap-southeast-2 and
-  ap-southeast-1, macOS vantage):** AAAA gone at 34.7 s (E) and 30.6 s (F)
+  ap-southeast-1, local vantage):** AAAA gone at 34.7 s (E) and 30.6 s (F)
   after sampling started (PATCH at 1 s), first connect on direct 5432 and
   dedicated 6543 (system resolver) at 79 s (E) and 75.2 s (F), so from
   `resolve6` losing the AAAA to the first `getaddrinfo` connect was about 44
@@ -3095,11 +3144,12 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
 - **A network restriction presents differently per path** (MS03): Supavisor
   refuses at 2.7-3.3 s with `(EADDRNOTALLOWED) address not in tenant
   allow_list`; direct 5432 and dedicated 6543 drop, so the client sees its own
-  connect timeout (6.7 s here). Recovery 3.8-4.3 s on all four after restoring
+  connect timeout (5 s here; the refusal bit 6.7 s after the PATCH). Recovery 3.8-4.3 s on all four after restoring
   `0.0.0.0/0`. The PrivateLink reference's "hang to timeout means a security
   group" is not the only cause.
 - **A dead client's open transaction is closed by the pooler itself in
-  1.5-1.6 s on both poolers, with or without a role timeout** (MS04c/d). An
+  1.5-2.5 s on both poolers, with or without a role timeout** (MS04c/d; 1.5-1.6 s
+  in the second run, 1.7-2.5 s in the first). An
   ALIVE client stuck idle in a transaction is ended only by the role's
   `idle_in_transaction_session_timeout` (5s -> gone at 6.7 s, MS04e); with
   none it was still there at 30 s (MS04f). Role GUCs are honoured through
@@ -3182,8 +3232,8 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
   217 and 200 s down) are also well above MS07's 30-55 s; MS07's own re-run
   on 2026-10-23 (bullet above) agrees with them, not with 2026-09-30.
 - **A custom hostname's `_acme-challenge` TXT is not in the initialize
-  response**; it arrives on a later GET/reverify poll (3-23 s across four
-  runs), after the `_cf-custom-hostname` ownership TXT. Re-read the record
+  response**; it arrives on a later GET/reverify poll (3-24 s: MS13 23, 3 and
+  22 s, TL17 24 s), after the `_cf-custom-hostname` ownership TXT. Re-read the record
   list on every poll and write what is new. With the records in DNS,
   verification took 45-193 s, activation reported complete within a second,
   and the name served (probed via 1.1.1.1's answer) 71 s after that; a
@@ -3193,8 +3243,8 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
   public resolver: the LAN resolver here answers a private LAN address for the lab
   zone (split-horizon), which cost two runs.
 - **A preview branch created without git is healthy on the create call
-  itself** (`POST /projects/{ref}/branches`, the call runs longer than 30 s,
-  201) on `ci_micro` with a newer image than the parent; its `db_host` is
+  itself** (`POST /projects/{ref}/branches`: the first attempt hit the harness's
+  30 s timeout, a later one got 201) on `ci_micro` with a newer image than the parent; its `db_host` is
   IPv6-only, its Supavisor tenant (`postgres.<branch-ref>`) is readable via
   `GET /projects/<branch-ref>/config/database/pooler`. `prisma db push`
   over that path took 14859 ms; `GET /diff` returns the pushed schema as SQL;
@@ -3208,7 +3258,7 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
   the raw JSON text). Until 2026-10-06 its `\b[a-z]{20}\b` let a ref
   touching `_` through (`4f7b895`); a dot-joined
   `postgres.<ref>` was always caught, so the 2026-09-30 key leak most likely
-  had the ref next to `_` or a digit (inferred - the leaked key was not kept).
+  had the ref next to `_` (inferred - the leaked key was not kept).
 
 ## experiments/tls-surface - key facts (validated 2026-10-02, micro, ap-southeast-1, Team org)
 
@@ -3255,7 +3305,7 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
 
 ## experiments/governed-starter-kit - key facts (validated 2026-10-07; K06 and K07 2026-10-10; K08 2026-11-06; micro, ap-southeast-1, Team org; CL24 and CL25 2026-12-17, CLI 3.6.0, Team-plan org)
 
-- UPDATE 2026-12-15: Edge Functions now skip a deploy of unchanged source unless `?forceBundle=true`, so K10 (identical-source redeploy) no longer rebundles on that method; CLI >= 3.4.0 `init` writes `config.jsonc`, which breaks lib/local-stack.ts and K08 helpers that read `config.toml` (changelog, not re-measured). Arms EF15, K11. Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
+- UPDATE 2026-12-15: Edge Functions now skip a deploy of unchanged source unless `?forceBundle=true`, so K10 (identical-source redeploy) no longer rebundles on that method; CLI >= 3.4.0 `init` writes `config.jsonc` (changelog); lib/local-stack.ts now runs `supabase config convert --to toml` when only `config.jsonc` exists (7555324b). Arms EF15, K11. Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
 
 - **K12 REST vs GraphQL under RLS (2026-12-15, n = 1, CLI 3.6.0)**: after
   `create extension pg_graphql`, alice and carol got the same ids over
@@ -3266,7 +3316,8 @@ Redacted artifacts: `out/2026-09-30/`. Details: RUNLOG.md.
 - **Demo SQL snippets (2026-12-15)**: `/v1/snippets` on the Management API is
   GET-only (list, read), so saved SQL editor snippets are created through the
   dashboard: `make demo-snippets` in the kit (driver verb `sql-snippet`), checked
-  by `make demo-snippets-check`. Trap: the editor's `+` opens a menu (snippet,
+  by `make demo-snippets-check` (not yet run end to end through make; the 7 of 7
+  read-back came from a hand-fixed second pass). Trap: the editor's `+` opens a menu (snippet,
   logs query, folder); without picking "Create a new snippet" the typed SQL
   saves over the open snippet.
 
@@ -3311,8 +3362,9 @@ README.md, RUNLOG.md and docs/.
   `k09-staging` UP (billing) on 2026-11-06 for the dashboard grant (card
   #298). Owner-token baseline ran (`out/2026-11-06/run-2026-11-06T08-40-48-500Z.json`:
   all 201/200, branch refs absent from `/projects`, the table on both
-  branches with 0 rows). The lab PAT is scoped: `GET /v1/profile` 403 "This
-  endpoint requires a user-scoped access token" (SP06), so the org role
+  branches with 0 rows). `GET /v1/profile` refuses the lab PAT with 403 "This
+  endpoint requires a user-scoped access token" (SP06; scoped token vs missing
+  user-level grant not separated), so the org role
   reads "(unread)" and runs are labelled by `K09_ROLE=`; use a classic PAT
   for the member. Steps: docs/ACCESS-CONTROL.md "Roles on branches";
   `make roles-teardown PEER_ROLES=<ref>` when done.
@@ -3337,18 +3389,19 @@ README.md, RUNLOG.md and docs/.
   dotenv file the runner never reads; verified 2026-10-08 with a dummy key
   only (tool and embed checks pass, K03 reports `BLOCKED` with the reason).
 - **The `with-supabase` scaffold does not run on Workers as generated**: next
-  16.4.0 + OpenNext 1.20.9 500s every page, `cacheComponents: true` hangs.
+  16.4.0 + OpenNext 1.20.9 500s every page, and next 16.3.8 with
+  `cacheComponents: true` hangs.
   `make live-app-prep` pins next and drops it. The pin is 16.4.2 since
   2026-10-23 (OpenNext 1.20.12's release notes list the fix for the 500, not
-  re-checked on a deployed Worker; 1.20.13 needs next >=16.4.1); 16.4.2
+  re-checked on a deployed Worker); 16.4.2
   checked by a local build and `wrangler dev` only, not deployed. `create-next-app -e`
   needs the unauthenticated GitHub API (60/h per IP): pre-scaffold.
-- **Wrangler**: the vault `CLOUDFLARE_TOKEN` fails Workers calls with 10000.
+- **Wrangler**: the general vault Cloudflare token fails Workers calls with 10000.
   For an agent use `sx CLOUDFLARE_API_TOKEN=CLOUDFLARE_STAGE_WORKERS_TOKEN
   CLOUDFLARE_ACCOUNT_ID --`: one account, Workers Scripts Write plus Workers
   KV Storage Read (without KV Read `wrangler delete` removes the Worker, then
-  exits 1 listing KV namespaces). Not yet tried on the OpenNext app's asset
-  upload.
+  exits 1 listing KV namespaces). `make app-deploy` (the OpenNext app, assets
+  included) ran with it on 2026-10-09 and 2026-10-13.
 - **Headless MCP**: the hosted Supabase MCP server takes the PAT as
   `"headers": {"Authorization": "Bearer ${SUPABASE_ACCESS_TOKEN}"}` in
   `.mcp.json` (Claude Code expands the variable), so `claude -p` needs no
@@ -3383,8 +3436,8 @@ README.md, RUNLOG.md and docs/.
   parallel batches while its Boot rows reported 17-49 ms. The other ~2 s of
   the 3 s 502 is fanout-api's own fresh version (2160-3446 ms of wall time
   outside `fanOut`, also on 200s), not the cause. One warm-up call is not
-  enough (a second call ~1 s after a mock deploy still answered 502 once in
-  three): warm the mock endpoints until they answer near their configured
+  enough (a second call ~1 s after the first, following a mock deploy, still
+  answered 502 once in three): warm the mock endpoints until they answer near their configured
   delay, then call fanout-api. Abandoned mock requests write no
   `function_edge_logs` row.
 - **Troubleshooting faults**: 400k `activity_events` rows hit the 8 s
@@ -3610,9 +3663,10 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   that. `reltuples` stayed at its last VACUUM/ANALYZE value through all of it.
 - `pg_stat_force_next_flush()` exists on 15.19 and 17.11 (to_regproc) but is
   not on the PG 17 statistics docs page; disconnecting also flushes.
-- The Alpine images ran every 1,000,000-row ON CONFLICT case 2.95x to 6.45x
-  slower than the Supabase image (derived from the RUNLOG medians) with the
-  same WAL; cause not isolated (musl vs glibc untested, JIT ruled out).
+- The Alpine images ran every 1,000,000-row ON CONFLICT case that reaches the
+  conflict path for all rows 2.95x to 6.45x slower than the Supabase image
+  (derived from the RUNLOG medians; the pre-filtered upsert was not slower)
+  with the same WAL; cause not isolated (musl vs glibc untested, JIT ruled out).
 - `drop_caches` in the Docker VM does not drop the macOS cache under it; a
   "cold" read here is not a disk read.
 
@@ -3680,7 +3734,7 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   leaves `Dxtm` on tables and UPDATE (`w`) on sequences, and `nextval` needs
   USAGE or UPDATE, so W12 also passed with the table GRANT alone: its
   sequence GRANT is not needed under these statements (kept for a default
-  that also takes UPDATE). Not run under the revoke: M01, D09, O03, T22.
+  that also takes UPDATE). Not run under the revoke: M01, D09, O03, Z01, T22.
   Run DD05 as `ONLY=DD05,DD99`; W12's `run(ctx, grants)` takes the variant.
 - DD06 (2026-11-17, two runs, fresh Pro-org project each): the Data API
   compresses on request. A 2000-row read (271891 bytes uncompressed) with
@@ -3873,8 +3927,8 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   20, 50 and 100 messages per s for 6 s all stored; 200 per s: 800 `ok`, 400
   `persistence_rate_limit`, 800 stored, 1200 of 1200 delivered; 500 per s: 1000
   stored of 2000; 1000 per s: 1399 stored, 1284 ack timeouts (cap versus
-  connection load not separated). Messages over the cap are delivered, not
-  stored; with `ack: false` the sender is told nothing. No channel status
+  connection load not separated; 2799 of 3000 delivered). Messages over the
+  cap were delivered, not stored (all of them up to 500 per s); with `ack: false` the sender is told nothing. No channel status
   change in any phase. Payload: 3000 KB `ok`, 3100 KB `payload_size_exceeded`
   (the 256 KB Free ceiling was not run); 100 stored 1 MB messages replayed in
   full to one subscriber in 3.4 s. The `PersistenceLimitReached` log check
@@ -3914,8 +3968,8 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   email. A wrong `aud` is refused in the browser flow with a message that does
   not mention the audience, and by `signInWithIdToken` with "Unacceptable
   audience"; `acceptable_client_ids` fixes both. `signInWithIdToken` accepts a
-  `custom:` provider. Claims reach `user_metadata.custom_claims` only through
-  `custom_claims_allowlist`.
+  `custom:` provider. Claims reached `user_metadata.custom_claims` with
+  `custom_claims_allowlist` set (the no-allowlist case was not run).
 - Passkeys (AU02, supabase-js 2.112.3, headless Chromium, virtual
   authenticator): disabled default answers 404 `passkey_disabled`. An origin
   outside `webauthn_rp_origins` is refused by the server
@@ -3978,8 +4032,9 @@ Modules OB01-OB08 and OB03d; docs claims and measurements are kept apart in RUNL
   receives a platform `traceparent` (flags 00) and `baggage: sb-request-id`.
 - **Health Check Advisors (OB02)**: `POST /v2/projects/{ref}/advisors/run`
   fires `log_{data_api,auth,storage,edge_function}_error_rate_high` (level
-  ERROR, category HEALTH) after at least 5 failing 5xx requests in each of two
-  consecutive clock-aligned five-minute buckets. 5 of 100, 5 of 250 and 6 of
+  ERROR, category HEALTH) after, by inference, about 5 failing 5xx requests in
+  each of two consecutive five-minute buckets (exactly 4 vs 5 at other volumes,
+  very high volume and a mid-bucket start not run, so bucket alignment is open). 5 of 100, 5 of 250 and 6 of
   600 fired; 4 of 100, 3 of 100 (twice), 1 of 5 and a 404-only load did not;
   the lint text says "at least 10%" but 1% fired. One bucket of failures, or
   failures in only one of the two buckets, did not fire. Fires 35-66 s after
@@ -4001,7 +4056,8 @@ Modules OB01-OB08 and OB03d; docs claims and measurements are kept apart in RUNL
   PAT (401), so logs GB usage is not reachable by token.
 - **Logs endpoint and `query_logs` edges (OB03d, 2 runs, 1200 marker rows,
   n = 5 per cell unless stated)**: a range over 24 h is not refused: it is
-  kept as [start, start + 24 h], so one ending now silently drops its newest
+  read back as if kept as [start, start + 24 h] (every reading fits; rounding
+  below 1 min not separated), so one ending now silently drops its newest
   part (24 h + 1 min, n = 5, and + 2 and + 10 min, n = 3, returned 0 until
   the markers were older than the overshoot, then 1200; 25 h and 48 h ending
   now 0; 48 h starting 1 h ago 1200), HTTP 200, no error or warning key. No bounds at all: HTTP 200
@@ -4028,7 +4084,8 @@ Modules OB01-OB08 and OB03d; docs claims and measurements are kept apart in RUNL
   left alone with `--yes` and a closed stdin (exit 0).
 - **Log drains (OB04)**: `log_drains` entitlement true on Pro, but
   `GET`/`POST /v2/projects/{ref}/analytics/log-drains` answered 403 "Your
-  organization does not have access to this API" on a Pro and a Team org; the
+  organization does not have access to this API" on a Pro org (archived) and a
+  Team org (exploratory, not archived); the
   Dashboard route rejects a PAT. Creation is blocked here, so batch size, flush
   spacing, content-encoding and lag of a drain are unmeasured. The Worker sink
   (OB04b) is tested and waits for a drain. The v1 API publishes no log-drains route (v2 does). The v2 route
@@ -4050,9 +4107,10 @@ Modules OB01-OB08 and OB03d; docs claims and measurements are kept apart in RUNL
   `Unrecognized key`, CLI exit 1). The metrics endpoint has no wait-event,
   `state` or `pg_locks` series (22 of 307 families match lock/wait/activity);
   a lock wait shows only as `pg_stat_activity_xact_runtime`, the oldest open
-  transaction's age, refreshed every 60 to 70 s. The OpenAPI documents still
-  have no clone or restore-to-new-project path (v1 115, v2 36 paths) and the
-  Dashboard clone route refuses a PAT (401).
+  transaction's age, refreshed every 60 to 70 s. The v1 and v2 OpenAPI
+  documents have no clone or restore-to-new-project path (v1 115, v2 36 paths)
+  and the Dashboard clone route refuses a PAT (401); v0 has
+  `POST /v0/database/{ref}/clone` (r2np-workarounds).
 
 - **Detection check vs advisor (OB08, 2026-10-26, n = 1 per load)**: the
   hourly detection check and the Health Check Advisors disagree on three of
@@ -4089,7 +4147,8 @@ Modules OB01-OB08 and OB03d; docs claims and measurements are kept apart in RUNL
   `postgres_logs` row's `parsed.detail` (`Key (email)=(...) already exists.`) is EMPTY for
   an RLS-enabled table with the anon key (client `details: null`), and carries the key
   value for an RLS-disabled table (anon) and for service_role on an RLS-enabled table;
-  `parsed.query` is `$1` in all three, and no `edge_logs` row holds the key value (POST
+  `parsed.query` is the parameterised statement text with no key value in all
+  three, and no `edge_logs` row holds the key value (POST
   body not logged). Control: the same duplicate through the Management API SQL route logs
   DETAIL and the literal statement. Query strings: `request.search` equals the sent string
   byte for byte at 52, 84, 2015 and 7755 chars (marker at the tail), also in `request.url`
@@ -4136,7 +4195,8 @@ logs endpoint returns them (metered bytes are not readable by PAT, OB03c).
   `log_attributes['function_id']`, not by time window; a windowed count
   undercounts and pollutes later phases (run1).
 - **edge_logs completeness**: 84 (run1) and 92 (run2) `edge_logs` rows for 100
-  marked REST GETs, unchanged after the 300 s tail; not explained.
+  marked REST GETs, unchanged after the 300 s tail (run2; run1's tail not
+  recorded); not explained.
 - **Postgres knobs (LV02, n = 50; REST three runs, direct path run3, pooler
   session settings run2 and run3)**: defaults log nothing per statement. Of
   `postgres`, `authenticator` and `anon`, only settings on `authenticator`
@@ -4304,7 +4364,7 @@ per use case in its README, per module in its RUNLOG; artifacts
   the state.storage.transaction() or state.storage.transactionSync() APIs ...`)
   and `sqlite_version()`. FTS5 works (top 10 equal to D1's), no `vector32`.
   Point reads from SIN p50 221 ms with no first-query cost (`do ~ d1`); C64
-  inserts 224.36 ops/s, per-op p50 184-226.5 ms at every level; a tenant is a
+  inserts 224.36 ops/s, per-op p50 187-226.5 ms at every level in the RUNLOG (C1 187, C64 226.5); a tenant is a
   named object (burst first query p50 1623.38 ms). `make cleanup` also lists
   `sec-` Durable Object namespaces; the namespace went with its Worker.
 - **Colo per module (r3)**: with no change on this side the Worker landed in
@@ -4325,7 +4385,7 @@ per use case in its README, per module in its RUNLOG; artifacts
   found past 10 million rows written in its billing period (read by hand from
   the Platform API, not in an artifact: `blocked_writes true`, rows_written
   11774888); the Turso-engine fixture database counted 9639906 rows written
-  against libSQL's 900317 (overlapping, not identical workloads). Turso answered HTTP 520 on 7 rows that day; TD05/TD06 re-send a
+  against libSQL's 900317 (overlapping, not identical workloads). Turso answered HTTP 520 on several requests that day (TD02b, TD04, TD05, TD06b); TD05/TD06 re-send a
   lost batch once when a count or duplicate key shows it did not land. Over
   Hrana HTTP Turso Cloud returns no baton after an autocommit statement, so a
   hand-rolled stream continues only inside a transaction.
@@ -4351,8 +4411,8 @@ prefix from `ER_PROJECT_PREFIX`), no OpenTofu state. Package under test:
 `@supabase/server` 1.9.1 (pinned in the experiment's own `package.json`, with
 `@supabase/supabase-js` 2.117.3). Run ER01 and ER02 from source:
 `bun harness/src/run.ts --where local --tests experiments/edge-runtime-auth/tests --experiment edge-runtime-auth --only ER01 --destructive`
-after `bun harness/scripts/gen-registry.ts` (the generated registry is used
-when present, so a new module is invisible until it is regenerated).
+(from source the runner scans the tree; `bun harness/scripts/gen-registry.ts`
+matters only for the compiled `dist/pvlab`, which reads the generated registry).
 
 - **Cloudflare deployment (2026-10-10, new project, `out/2026-10-10/run-2026-10-10T09-28-52-860Z.json`).**
   The same Worker bundle deployed to workers.dev (wrangler 4.147.0, secrets as
@@ -4541,7 +4601,8 @@ because `harness/dist/pvlab` is a linux-x64 build.
 - **PITR restore on Small, 10 MB database: back to `ACTIVE_HEALTHY` in 30 s**
   (10 s polling; n=3), 40 s for a restore to a target after a rotation (control,
   30 to 41 s, n=5), 81 s for a 574 MB database (n=1). Per path: REST, Auth and
-  Realtime showed no failed 1 s sample; Storage failed for 12 s (8 of 9) with
+  Realtime showed no failed 1 s sample apart from one simultaneous timeout on
+  all three 338 s after R5's first request (not explained); Storage failed for 12 s (8 of 9) with
   `The operation timed out`; the pooler 5 to 13 s on 10 MB, 41 s at 574 MB.
   **Correction 2026-10-23:** that `rest` probe is anon `GET /rest/v1/`, a `401`
   that never reads the database, so "REST no failed sample" is the HTTP tier
@@ -4672,7 +4733,10 @@ because `harness/dist/pvlab` is a linux-x64 build.
   history unchanged. On a git-less preview branch it answered `200`, removed
   every history row from the cut onward (B2 and B3) and ran the one stored
   `rollback` (B2's `drop column`, from the apply body's optional `rollback`
-  field); B3, applied without one, kept its table (n=1). A failing apply is one transaction: `400`
+  field); B3, applied without one, kept its table (n=1). RP05i/j (2026-12-01):
+  stored rollbacks ran in reverse apply order (`o3,o2,o1`), and a failing one
+  answered `400` (`division by zero`) leaving all three columns and the history,
+  so one call's rollbacks run in one transaction. A failing apply is one transaction: `400`
   with the Postgres error, no table, no history row (n=2).
 - **Logical slots survive resize, read-replica create/remove and restart,
   with no rewind (RP09, 2026-10-23, S1 to S3, Small, Postgres 17.11).** Three
@@ -4707,12 +4771,12 @@ because `harness/dist/pvlab` is a linux-x64 build.
   (`rp08-pitr-archiver-lag.ts`), whose artifacts may also land in
   `out/2026-10-23/`, so read RP08 rows in `run-2026-10-23T07-58-01-360Z` and
   `run-2026-10-23T08-17-52-950Z` as RP09.
-- Pending: clone (Dashboard session needed), `backups/restore` on an older
+- Pending: `backups/restore` on an older
   project, a restore target hours old, a restore right after a fresh base
   backup (sizes past 1 GB were run 2026-10-22/23, RP07, each on a project
   under an hour old, base backup unknown), restore-to-latest with the archiver measurably behind
-  (the R15 case), other compute sizes, direct 5432, a failing stored rollback
-  on a branch.
+  (the R15 case), other compute sizes, direct 5432. (Clone was run through v0
+  in r2np-workarounds run 3; the failing stored rollback is RP05j.)
 - Gotchas from RP06/RP07: two runs launched together got the same
   `startedAt` and `Date.now()` to the millisecond, so artifact names and
   `rp-<ms>` project names collided (`400` "Project with name ... already
@@ -4723,7 +4787,9 @@ because `harness/dist/pvlab` is a linux-x64 build.
 - RP10 (2026-11-18, two runs, fresh Pro-org project each, `ci_micro` read from
   `billing/addons`): `pitr_7` attaches to Micro (PATCH 200, `pitr_enabled` at
   the first read after the PATCH, compute still `ci_micro`); the docs now say
-  PITR is available on all compute sizes (backups.md, read 2026-11-18).
+  PITR is available on all compute sizes (backups.md, read 2026-11-18). Run 3
+  (2026-12-01) polled through a Micro PITR restore: status `RESTORING` about
+  30 s, Data API failures totalling 10 s (`503 PGRST000`).
   Enabling it did not restart Postgres up to the read after `pitr_enabled`
   (`pg_postmaster_start_time` unchanged; later not checked). With PITR on,
   the backups view listed no completed physical backups (1 before, 0 after);
@@ -4878,7 +4944,8 @@ and https://supabase.com/docs/guides/platform/temporary-access.
   (pooler `password authentication failed`, direct `PAM authentication
   failed`). The docs example writes milliseconds: that value is accepted
   with 200 and was not refused within 70 s, so copying the docs example
-  yields a grant with no practical expiry (JA01g, 3 runs direct, 1 pooler).
+  yields a grant that did not expire within the 70 s watched (JA01g, 3 runs
+  direct, 1 pooler).
 - Expiry and `DELETE /database/jit/{user_id}` stop NEW logins only; open
   sessions stayed alive (300 s after expiry, runs 4-5; 15 s after delete).
   `PUT /jit-access disabled` closed the pooler session and not the direct
@@ -4901,9 +4968,10 @@ and https://supabase.com/docs/guides/platform/temporary-access.
   (JA01k). The changelog's "see who accessed the database" is not visible in
   these two sources.
 - `allowed_networks`: documentation-range CIDR refused on both paths; the
-  direct path works with `allowed_cidrs_v6` set to the `/128` the database
-  saw; the pooler path is judged against the pooler's IPv6 address (a pooler
-  session shows an IPv6 `inet_client_addr()`), and the verdict for an
+  direct path worked with `allowed_cidrs_v6` set to the `/128` the database
+  saw in runs 2, 4 and 5 and was refused in run 3 (cause not established); the
+  pooler path may be judged against the pooler's IPv6 address (a pooler
+  session shows an IPv6 `inet_client_addr()`; not settled), and the verdict for an
   IPv4-only grant differed between runs and within one run (`password,
   password, ok-v6, ok-v6`, 8 s apart). Per-client-IP scoping through the
   shared pooler is unproven (JA01j).
@@ -4934,7 +5002,8 @@ and https://supabase.com/docs/guides/platform/temporary-access.
 - Under Bun 1.3.14 an inline `.abortSignal(AbortSignal.timeout(n))` did not end a call that was
   sleeping between retries (4 attempts, 7 s for a 2.5 s or 5 s deadline; CR01d5a, CR01d7,
   CR03 on every version from 2.102.0). Node ended it at the deadline. An `AbortController` with
-  `setTimeout`, or a timeout signal with an `abort` listener, worked on both.
+  `setTimeout` worked on both; a timeout signal with an `abort` listener
+  (CR01d5c) was measured under Bun only.
 - gateway edge_logs do not show `X-Retry-Count` (5 rows, `source = 'edge_logs'`); attempts are
   visible only as rows (CR01f).
 - Client policy (lib/policy.ts): deadline plus one hedged GET bounded a held request to 1575 ms
@@ -5060,9 +5129,9 @@ not list the zone). Details: RUNLOG.md.
   dependency of `canary/` only and is spawned as a child process, so the
   compiled registry and the root typecheck do not need it; the harness runs
   from source for this experiment (`make probe`).
-- Direct SQL delete guard (SS01a-b): `storage.protect_delete` is a
-  statement-level BEFORE DELETE trigger on `storage.objects` and
-  `storage.buckets`. As `postgres`, `DELETE ... WHERE false` is already refused
+- Direct SQL delete guard (SS01a-b): `protect_objects_delete` on
+  `storage.objects` and `protect_buckets_delete` on `storage.buckets` are
+  statement-level BEFORE DELETE triggers. As `postgres`, `DELETE ... WHERE false` is already refused
   (SQLSTATE 42501) because it fires per statement. It accepts only the exact
   string `true` (`'on'` and `'TRUE'` are refused). `SET`, `SET LOCAL` in a
   transaction, and `set ...; delete ...` in one Management API query request
@@ -5097,7 +5166,9 @@ not list the zone). Details: RUNLOG.md.
   create them).
 - Client action: restrict object keys to the 18-key class at upload; never
   send `//` or dot segments in a key; percent-encode path segments in REST
-  calls (supabase-js with a plain `?` key lost the object under another name).
+  calls (supabase-js with a plain `?` key: the upload succeeded and the S3 GET
+  of that key answered 404 `NoSuchKey`; that the `?` went unencoded is
+  inferred, the request URL was not captured).
 - SS03-SS05 (2026-10-12; RUNLOG "2026-10-12 - SS03 to SS07"; managed one full run plus a SS03d and SS03k re-run,
   each self-hosted variant n = 1) are ONE module, `SS03`, that emits the SS03,
   SS04 and SS05 row ids against one target per run: a self-provisioned project
@@ -5278,7 +5349,8 @@ not list the zone). Details: RUNLOG.md.
   later out-of-range value made the replicator process exit while the table
   state still read `ready` (PL05). 0 duplicates in 11 kill/stop trials, with and
   without a primary key (PL06; not a bound). A stopped pipeline retains WAL
-  linearly (about 410-620 bytes per 1 KB-class row written); past
+  (about 410-620 bytes per 1 KB-class row written; linear in run 2, stepped in
+  run 1); past
   `max_slot_wal_keep_size` (512MB) the slot went `unreserved` then `lost`
   (`wal_removed`) at the next automatic checkpoint, `CHECKPOINT` is refused for
   `postgres`, default restart exits with `ReplicationSlotInvalidated`,
@@ -5319,8 +5391,9 @@ projects (feature battery, two conversion probes), all `small`,
 - pgbench at `small`, 12 clients, 30 s, 2 runs, through the pooler (7.1 to
   7.8 ms round trip): no throughput difference between an OrioleDB and a heap
   table in the same project (ranges overlap in 3 of 4 script cells; 4-client
-  cell 466.3 vs 463.3 tps). The cells sit at the round-trip bound, not the
-  server. The vendor's 1.8x (8xlarge, TPC-C-derived) was not tested.
+  cell 466.3 vs 463.3 tps). tpcb_like sits at the round-trip bound;
+  select_only means 1625 vs 1517 (~7%, ranges barely overlap) is not
+  resolvable at this run count. The vendor's 1.8x (8xlarge, TPC-C-derived) was not tested.
 - Refused on an OrioleDB table: `CREATE INDEX CONCURRENTLY`, SERIALIZABLE,
   `VACUUM FULL`, `CLUSTER`, `ALTER TABLE ... SET ACCESS METHOD` (either
   direction on an OrioleDB table). Accepted: GIN/GiST/BRIN/hash, FKs to and
@@ -5328,16 +5401,17 @@ projects (feature battery, two conversion probes), all `small`,
   publications and logical slots (decoded messages identical to a heap
   table), Realtime `postgres_changes` (6 of 6 events), Data API.
 - `ALTER TABLE ... SET ACCESS METHOD orioledb` on a heap table ended the
-  backend connection in 5 of 5 attempts; the server came back in 3 and sat in
-  a startup-process segfault loop in 2 (manual probes; `POST /restart` did not
-  recover the one tried). Do not run it on a project you need.
+  backend connection in 2 of 2 recorded attempts (OR08a/b), both reachable
+  again 3 s later. Earlier unsaved hand probes suggested a crash loop that a
+  restart did not clear; OR08 did not reproduce it (unverified). Do not run it
+  on a project you need.
 - PITR: `PATCH /billing/addons` pitr_7 answers HTTP 400 "Projects using the
   OrioleDB Technical Preview image do not support PITR addon." on the OrioleDB
   project and 200 on the heap control. Backups: `walg_enabled` false on the
   OrioleDB project, true on the control.
 - A Free org created an OrioleDB project (`instances.orioledb` is true on the
-  Pro, Team and Free orgs read), matching the changelog and not the "Pro and
-  up" in the announcement.
+  Pro, Team and Free orgs read), matching the changelog and not an earlier
+  "Pro and up" assumption.
 - The heap control's 2 GB default disk filled during a 1,000,000-row plain
   upsert (303 to 312 MB WAL per statement; `pg_wal` 0.69 then 1.29 GB with
   `walg_enabled` true); it passed with the disk set to 8 GB. Cause not
@@ -5423,11 +5497,12 @@ projects (feature battery, two conversion probes), all `small`,
   `load_balancer_geo_aware_info.available_supabase_regions`,
   `load_balancer_geo_aware_info.chosen_supabase_region` and
   `load_balancer_redirect_identifier` (the target's host). Chosen region
-  followed the Cloudflare colo in all 9 colo groups seen (SIN, SYD, BOM, GRU to
+  followed the Cloudflare colo in all 9 groups seen, 8 distinct colos (SIN, SYD, BOM, GRU to
   the replica's region; NRT, DUB, IAD, SJC to the primary's). The rule is not
   separated: a distance rule and a fixed colo table both fit. Query with
-  `source = 'edge_logs'` and `log_attributes['...']`; a `split(...)[1]` in the
-  select list was refused with `Backend error!`.
+  `source = 'edge_logs'` and `log_attributes['...']`; a select list using
+  `split(...)[1]` among other expressions was refused with `Backend error!`
+  (cause not isolated to `split`).
 - **`inet_server_addr()` cannot identify a replica**: it returned the
   loopback address on both nodes. Use `pg_is_in_recovery()` plus
   `pg_postmaster_start_time()` (RR01, exploratory run).
@@ -5742,7 +5817,8 @@ against the Management API. Self-provisioning, no OpenTofu state.
   of a scoped token). With it: `GET /v1/profile` is 403 "requires a
   user-scoped access token", `supabase whoami` exits 1 on that 403, `supabase
   orgs list` and `projects list` exit 0 (SP06); all 59 SP02 probes pass the
-  permission check (0 `missing_permissions`; 6 feature-absent 4xx).
+  permission check (53 of 59 2xx, 0 `missing_permissions`; 6 other 4xx that
+  look feature-absent, read from the status codes only).
 - `/database/query/read-only` refuses `create table` with SQLSTATE 25006 and
   `/database/query` creates it (SP05 control).
 - `x-ratelimit-remaining` is a per-route counter (limit 120): the same route
@@ -5771,7 +5847,9 @@ click and Developer and Read-only members: owner-gated, not run
   scope list has 26 entries including `database_token_access:read` and
   `:write`; the MCP server's protected-resource metadata advertises 13 and
   neither of those (metadata only, no token requested). 4 orgs, 64 entitlement
-  keys each, none shaped like scoped access (a flag outside `/entitlements` is
+  keys each, none shaped like scoped access (two matched the module's regex,
+  `auth.custom_oauth.max_providers` and `project_scoped_roles`, judged
+  unrelated by name only) (a flag outside `/entitlements` is
   not excluded). v1 grew +2 paths against the 2026-12-15 list, including a Beta
   RFC 8693 token exchange at `/v1/projects/{ref}/oauth/token`. Verdict on
   whether the toggles are reachable by API: unresolved, one look at the OAuth
@@ -5941,7 +6019,8 @@ does not use the code under test. Details: RUNLOG.md.
   for one 453-row fixture, which does not show stale indexes are safe.
 - **The ltree case-folding index advice did not reproduce (PG05).** A GiST
   index on ltree misses rows for case-insensitive (`@`) matches whose accented
-  letters differ in case from the stored label (about 72 percent of 600 queries)
+  letters differ in case from the stored label (about 72 percent of 600 queries;
+  the accented-letter reading is from the exploratory session, not the artifact)
   on the old image, the new image, after REINDEX and for a fresh index, in ICU
   and libc databases, on both pairs. The index hash function is byte-identical
   in the upstream 17.6 / 17.11 and 15.14 / 15.19 sources; the operator side
@@ -5951,7 +6030,7 @@ does not use the code under test. Details: RUNLOG.md.
 
 ## experiments/cli-surface - key facts (Supabase CLI 2.120.0, validated 2026-10-10)
 
-- UPDATE 2026-12-15: CLI >= 3.4.0 `init` writes `config.jsonc` and lib/cli.ts reads `config.toml` (changelog, not re-measured; CL26). Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
+- UPDATE 2026-12-15: CLI >= 3.4.0 `init` writes `config.jsonc` (changelog); lib/cli.ts converts it with `supabase config convert --to toml` (7555324b). CL26 is a plan id with no module. Source: docs/research/raw/2026-12-15-changelog-stocktake/stocktake.md.
 
 - **pg-delta vs migra (CL01, CL02, CL03).** Measured by catalog fingerprint (238 lines,
   lib/fingerprint.ts), not by reading the SQL. On a fixture with FORCE RLS, 6 policies,
@@ -5981,12 +6060,12 @@ does not use the code under test. Details: RUNLOG.md.
   the legacy Docker backend (exit 1 without Docker). `SUPABASE_EXPERIMENTAL_STACK=1` or
   `[experimental] stack = true` selects the stack; the variable wins over the key (0 beats true).
   `supabase init` under the variable writes `stack = true` and no `port =` lines, so every stack
-  gets its own random ports (3 stacks, 30 distinct ports). Native runtime in a linux/arm64
+  gets its own ports (3 stacks, 30 distinct ports). Native runtime in a linux/arm64
   container: cold start 14145 ms (artifact download), warm restart 643 ms, 2 extra worktrees
   about 2 s each, `stop` about 12 s. Only the database runs at return; 9 services start on first
   request (rest 312 ms ... studio 4937 ms). Summed PSS 252 MB asleep, 2145 MB awake per stack (one run, n=1, 10 CPUs).
-  Stack identity is directory plus branch: a branch switch inside a worktree then `start` makes a
-  second, empty stack. A config with fixed legacy ports makes the second worktree fail to bind.
+  Stack identity looks like directory plus branch (consistent with the run, not isolated): a
+  branch switch inside a worktree then `start` made a second, empty stack. A config with fixed legacy ports makes the second worktree fail to bind.
   Config changes apply on `stop` then `start` (not `start` or `stack restart`). The stack backend
   refuses `--use-migra`. Image transformation, pooler and drift behaviour: RUNLOG CL22c, CL22d.
   Unmeasured: amd64 at runtime, CI runners, observed idle stops, pooler SQL path.
@@ -6036,8 +6115,9 @@ Local rig, no project or PAT: `make stack up probe clean` clones
 supabase/supabase at a pinned commit into the gitignored `work/`, copies
 `docker/` to `work/stack`, runs the upstream key scripts and drives the stack
 through the gateway port, `docker exec` and `docker compose`. The directory
-`work/` holds a full clone: run `bun test` with a path (`make unit` does), or
-bun discovers the clone's own test files.
+`work/` holds a partial clone (`--filter=blob:none`, pinned commit fetched at
+depth 1); the root `bunfig.toml` keeps `bun test` out of `work/`, and `make
+unit` passes a path.
 
 - Gateway is Envoy (`api-gw`), no Kong service, nothing published on host 8443
   or 8001 (SD01); the Kong override swaps it in with 8443 and a `server: kong/...`
@@ -6066,7 +6146,8 @@ bun discovers the clone's own test files.
 - Analytics and Vector exist only with `docker-compose.logs.yml`: the override
   adds exactly those two services, Vector is the only service mounting the
   Docker socket, Studio's `ENABLED_FEATURES_LOGS_ALL` flips false to true, and
-  Envoy has no `/analytics/v1` route (SD05).
+  Envoy answered no `/analytics/v1` route in SD05 (one request; the gateway
+  config was not read).
 - `API_EXTERNAL_URL` is `<public url>/auth/v1` and equals `GOTRUE_JWT_ISSUER`;
   token `iss` is that value; `generate_link` returns `/auth/v1/verify` (no
   doubled prefix) (SD06a-c). With SAML disabled, `/auth/v1/sso/saml/metadata`
@@ -6174,8 +6255,9 @@ Setup:
   `synchronous_commit=on`, multiorch `recovery-cycle-interval` 500 ms
   (`pooler-health-check-interval` 500 ms is also set but read by nothing,
   2026-10-16 code read), and
-  `allow-unsafe-initial-cohort: true` set by the entrypoint. A single cell
-  never becomes ready; the shard needs 2 poolers to elect a leader.
+  `allow-unsafe-initial-cohort: true` set by the entrypoint. A single cell is
+  not supported: the entrypoint raises `MULTIGRES_NUM_CELLS` below 2 to 2, since
+  the shard needs 2 poolers to elect a leader.
 - Run from source (`bun harness/src/run.ts`), not the linux-x64 `pvlab`.
   Faults are `docker exec kill`; the tests recreate the container themselves.
 
@@ -6200,7 +6282,8 @@ from upstream code at the tested commit, not measured):
 
 - Postgres crash 1.1-6.7 s (MG02, MG09): the pooler's 5 s health snapshot and 5 s postgres
   monitor tick, plus the appointment's live re-check skipping while the old
-  primary restarts in place (open upstream PR #1545 targets the skip).
+  primary restarts in place (upstream PR #1545, merged 2026-10-16 after the
+  tested commit, targets the skip).
 - Lost cell about 15 s: the leader's 15 s liveness freshness.
 - Hung primary about 20 s to promote: the 20 s quorum-commit staleness; the
   further 20 s to the success log is grpc-go's default 20 s connect timeout
@@ -6450,9 +6533,8 @@ the two targets apart from plan costs and the encoded path length.
 - One 32-byte data key (row 1) in a storage-only `eql_v3_text` column
   round-tripped through PostgREST. `stack-encrypt` derives no `EncryptFrom`
   for that domain at this commit (seal natively, wrap).
-- Managed runner gotchas: in the first attempt the API said
-  `ACTIVE_HEALTHY` within a second and every lookup of the `db.` host through
-  the laptop's resolver failed for the whole wait; the next two runs asked
+- Managed runner gotchas: in an earlier attempt every lookup of the `db.` host
+  through the laptop's resolver failed for the whole wait; later runs asked
   1.1.1.1 for the AAAA record and had it within a second (local negative
   caching suspected, not separated), so query a public resolver and connect
   by address; a managed
@@ -6479,8 +6561,7 @@ the two targets apart from plan costs and the encoded path length.
   honours `HTTPS_PROXY` (ZK05; an unarchived pre-run check saw a dead proxy
   fail `Encryption()` in 5 ms), and with the Supabase hosts in `NO_PROXY` no
   Supabase request reached the proxy, so the probe makes ZeroKMS unreachable
-  without touching Supabase; `encryptedSupabase` introspects `public` only
-  (source-read).
+  without touching Supabase; `encryptedSupabase` introspects `public`.
 - Not run: the compose stack, Supavisor, the Drizzle/Prisma paths (match,
   JSON), access-key and client-key credentials, a second ZeroKMS region or
   vantage, concurrency, writes without grants, edge_logs retention, the
@@ -6649,7 +6730,8 @@ in the RUNLOG.
   1 was refused, code 2021; Cloudflare says the maximum depends on the
   Workers plan). A config created without it read back 60 and held exactly
   60 under 80 concurrent 60 s holds. Limit 5 read 5 at three samples (run
-  2, pre-warmed) and 6, all sleeping (run 1). After 8 bursts of 5, `hd_a`
+  2, pre-warmed; sleeping at the 5 s and 15 s samples) and 6 sleeping at the
+  5 s sample (run 1). After 8 bursts of 5, `hd_a`
   held 10 backends from 7 client addresses (more than one burst needs;
   several pools is one reading).
 - **Errors through the Worker (`pg`):** at the config's own limit a request
@@ -6787,7 +6869,8 @@ was the same in both runs. See RUNLOG.md; artifacts in `out/2026-10-23/`.
   view granted to anon.
 - **Neither** (6): F06 UPDATE `USING (true)` for authenticated, F18 `ssn` on
   an RLS-off table, F21 a policy mixing wrapped and unwrapped `auth.uid()`
-  (both sides skip any policy containing `select auth.uid()`), F22 the
+  (both sides skip any policy containing `select auth.uid()`, per the fixture
+  comment; the miss itself is measured), F22 the
   control, F35 `autovacuum_enabled = false`, F36 a public bucket with an
   anon listing policy. Four splinter lints were not returned by the endpoint
   on either project: `rls_policy_always_true` (F06, F07),
@@ -6898,7 +6981,7 @@ endpoint (runs 1-4), the session pooler (runs 2-4), the transaction pooler
 runs 3-4. Numbers and per-write evidence: RUNLOG.md, artifacts
 `out/2026-10-23/` and `out/2026-10-26/`.
 
-- **A fresh project CAN start on an older major** (UI01, four runs and a
+- **A fresh project CAN start on an older major** (UI01, five runs and a
   probe): `postgres_engine: "15"` on `POST /v1/projects` is honoured although
   the OpenAPI document types it deprecated `null` - `database.version`
   15.19.0.003, `eligible: true`, one target 17 (`supabase-postgres-17.11.0.003`),
@@ -6924,7 +7007,8 @@ runs 3-4. Numbers and per-write evidence: RUNLOG.md, artifacts
   1, 1811 -> 0), no warning, VERBOSE readable through the session pooler
   only (the Management API query endpoint returns rows, not INFO notices).
 - **Writes acknowledged late in the window by a restarted 15.19 postmaster
-  were lost, in 4 of 4 runs** (UI03, UI04c, UI04e; run 1 recorded no server
+  were lost, in 4 of 4 runs (and again in run 5, 2026-12-14, below)** (UI03,
+  UI04c, UI04e; run 1 recorded no server
   identity: 15 of 106 lost, every write acknowledged between the failure
   burst and the first write on 17.11). Run 3 (writes every 1 s, server
   identity in every write): the original 15.19 cluster was restarted three
@@ -6963,7 +7047,8 @@ runs 3-4. Numbers and per-write evidence: RUNLOG.md, artifacts
   endpoint lost 15 of 106 writes (run 1, no server identity recorded) and 4
   (run 2, all acknowledged by a restarted 15.19 postmaster). The poolers
   kept connecting in every run. Direct connection not testable from this
-  vantage (`getaddrinfo ENOTFOUND`).
+  vantage in runs 1-4 (`getaddrinfo ENOTFOUND`); run 5 connected direct and
+  measured it (below).
 - **pg_cron across the window** (UI06): the 5-second job's last run on 15
   came 208.6 s / 219.5 s after the POST (runs 1 / 2) and it resumed on 17
   after a 52.4 s / 59.2 s / 53.7 s / 49.4 s gap (runs 1 / 2 / 3 / 4; about 9
@@ -6992,7 +7077,7 @@ runs 3-4. Numbers and per-write evidence: RUNLOG.md, artifacts
   after the POST (inference: the create returned a project provisioned ahead
   of the request).
 - Not run: larger compute or database, other regions, 17 to a newer major,
-  direct-connection write path, n > 4, why the original
+  why the original
   cluster was restarted, client-server clock skew (needed to confirm the
   apparent ~10 s overlap of 15.19 and 17.11 accepting writes in run 3).
 - **Outside this module, 2026-11-09: the same loss on a Team org, Small, at
@@ -7293,8 +7378,8 @@ out/2026-11-23/.
   `max_slot_wal_keep_size` 512 MB, `statement_timeout` 2min for `postgres`
   (RM01b). pgmig `doctor` flags 4 logical workers for 4 tables.
 - `POST /v1/projects` read ACTIVE_HEALTHY within 3.6 s on all six pairs
-  polled, and on the four pairs read `created_at` was 5-10 min before the
-  POST (reading: the platform hands back an already-provisioned project;
+  polled, and on the four pairs read `created_at` predated the POST (5-10 min
+  on the one pair timed, 09:12:27) (reading: the platform hands back an already-provisioned project;
   inference). First pooler login 3.7 s and 4.1 s (RM02a). New projects
   carried a 2 GB disk that a 1 GB seed filled (09:09:55 run); a disk grow
   to 8 GB settled in 12 s and 14 s (RM02b).
@@ -7327,7 +7412,7 @@ out/2026-11-23/.
 
 ## experiments/lock-table - key facts (validated 2026-12-03, local Docker, supabase/postgres 17.6.1.178 / 17.11.0.004 / 15.14.1.178 and postgres:17-alpine; LT01-LT03 run; `sb17-mc90-l64` and LT03 n = 3 identical, the other LT02 configurations one run each; LT04 hosted scaffold not applied)
 
-- 53200 "out of shared memory" carries the hint `max_locks_per_transaction` or `max_pred_locks_per_transaction` (PG 15 unquoted, PG 17 quoted). Both are postmaster-context, 64 by default on the images; as the `postgres` role ALTER SYSTEM gives 42501 and ALTER ROLE/SET give 55P02.
+- 53200 "out of shared memory" carries the hint `max_locks_per_transaction` or `max_pred_locks_per_transaction` (PG 15 unquoted, PG 17 quoted). Both are postmaster-context, 64 by default on the images; as the `postgres` role ALTER SYSTEM gives 42501 and ALTER ROLE/SET give 55P02 (measured for `max_locks_per_transaction`; for the predicate-lock parameter only the postmaster context was read).
 - One transaction took 12,016 lock entries at `max_connections` 90 / 64 (docs formula 5,760; MaxBackends form 7,168, recalled), 44,992 at 256, 19,413 at `max_connections` 160; failure N = capacity / entries per table, within 3 tables on the 17.x images and 8 on 15.14 (5.02 entries per table).
 - At the Small default (90, 64), plain identity-PK tables in ONE transaction: CREATE 2,401, ownership change 2,401, DROP SCHEMA CASCADE 1,497 (8.02 entries per table; 19.02 for a table with FK, UNIQUE, second index, CHECK, RLS policy, trigger), single-transaction restore 2,350-2,400, pg_dump 11,850-11,900. 17.11 images take 7 entries per CREATE TABLE against 5 on 17.6 and 15.14.
 - SERIALIZABLE: reading rows of one table never exhausts the predicate table (promotion to a relation lock after about max_pred_locks_per_transaction/2 tuple locks); one session point-reading one row per table hits 53200 at 3,615 tables for 64; concurrent sessions share the pool; committed serializable transactions keep SIREAD locks while another serializable transaction is open.
@@ -7350,7 +7435,7 @@ out/2026-11-23/.
 
 - `lock_timeout` bounds each statement's wait, not the migration: three ALTERs at T = 2000 ms blocked the first table's readers ~5.1 s; `statement_timeout` is per statement too, including inside one simple-query message. `SET lock_timeout` outlives COMMIT and reaches the next client through transaction-mode PgBouncer; `SET LOCAL` does neither (LQ01, LQ04).
 - A waiting ACCESS EXCLUSIVE queues every later reader: 0 answers per second on both paths for the 20 s wait, PgBouncer cl_waiting 10 per role, PostgREST 504 PGRST003 from 11 s; `pgrst_db_pool_waiting` did not show the queue. A 2 s lock_timeout bounded the stall with no errors; recovery within ~1 s of the commit (LQ02).
-- No pooler wedge on PgBouncer in 12 arms; abandoned queries pile up as waiting backends and PgBouncer returns cached login errors after the lock; with query_timeout 5 s PostgREST answered 503 PGRST002 for ~12.5 s after it, then healed. Supavisor not measured (LQ03, work-supabase-lab#374).
+- No pooler wedge on PgBouncer in 12 results (4 arms x 3 repetitions: 11 pass, 1 fail from a one-second stall caught by the end-of-run check, not retried); abandoned queries pile up as waiting backends and PgBouncer returns cached login errors after the lock; with query_timeout 5 s PostgREST answered 503 PGRST002 for ~12.5 s after it, then healed. Supavisor not measured (LQ03, work-supabase-lab#374).
 - A 250 ms lock_timeout retry loop kept readers' longest stall at 222/212/217 ms (PostgREST) against 4963/2480/960 ms for a one-shot migration (LQ04).
 
 ## experiments/extension-acl - key facts (validated 2026-12-03, local Docker: supabase/postgres 17.11.0.018 with PostGIS 3.3.7, PostgREST v14.18, pg_graphql 1.6.2; n = 1; no hosted project)
@@ -7358,7 +7443,7 @@ out/2026-11-23/.
 - `create extension postgis schema public` as `postgres` leaves `public.spatial_ref_sys` owned by `supabase_admin` with anon, authenticated and service_role at `arwdDxtm` (granted by `supabase_admin` through its default privileges), RLS off; the Data API opt-in revoke for role `postgres` does not touch them (EA01). anon and authenticated wrote it over PostgREST and pg_graphql, 11 of 11 write requests (EA02).
 - As `postgres`: REVOKE succeeds with "no privileges could be revoked" and changes nothing; GRANTED BY, SET ROLE, ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin, RLS, policies, owner change, SET SCHEMA are refused. A blocking trigger closes both paths; DROP EXTENSION works (EA03).
 - Drop and re-create in `extensions`: anon gets no grant, but geometry columns of user tables and user rows in spatial_ref_sys are lost. The docs' support-route relocation block was NOT run as the docs write it (corrected 2026-12-11): the docs source says `UPDATE TO "<POSTGIS_VERSION>next"` (supabase/supabase `postgis.mdx` line 541, blob 534c93f at commit 396358c) and the docs.erfi.io mirror drops the placeholder, so EA04b ran the literal `alter extension postgis update to "next"` (22023, no update path from 3.3.7 to "next"; rolled back), which tests a statement the docs do not contain. Whether the real block works is untested. The block without that step, run as `supabase_admin`, keeps data and keeps anon `arwdDxtm`: pg_graphql writes work, REST does not expose the schema; that state comes from a modified block, so the `postgis_full_version()` failure may not appear after the real block (EA04b).
-- 9 extension-owned tables with RLS off are anon-writable across the image's extensions (7 in public: postgis, address_standardizer_data_us, pg_partman, wrappers; 2 in net) (EA05). The vendored splinter names the table while it is in public and nothing once it is in extensions, so security-lockdown S22d's "does not lint extension-owned objects" likely reads "outside public" (EA07; a likely reading, not separated).
+- 9 extension-owned tables with RLS off grant anon INSERT/UPDATE/DELETE across the image's extensions (7 in public: postgis, address_standardizer_data_us, pg_partman, wrappers - reachable and writable; 2 in net, not exposed: PostgREST 406 PGRST106, no write probed) (EA05). The vendored splinter names the table while it is in public and nothing once it is in extensions, so security-lockdown S22d's "does not lint extension-owned objects" likely reads "outside public" (EA07; a likely reading, not separated).
 
 ## experiments/rpc-serialization-retry - key facts (validated 2026-12-03, local Docker, supabase/postgres 17.11.0.004 + postgrest/postgrest 12.2.12, 13.0.8, 14.18, 16.0, 16.6, pinned by digest; n = 3 per arm except the 120 s counter reads and the loop-ending arms, one run per version; a managed project and its gateway not run)
 
@@ -7433,8 +7518,8 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
     unchanged in Production, Preview and Development for at least 6.7 min; the
     resource showed `Uninstalled` but stayed listed.
   - Link Existing attaches the target org while the Marketplace installation is
-    still installed, but only when the target is picked in the org picker
-    (the picker defaults to the Vercel-managed org). It creates a second Vercel
+    still installed when the target is picked in the org picker (an attach
+    without picking was not tried; the picker defaults to the Vercel-managed org). It creates a second Vercel
     configuration beside the Marketplace installation. This supersedes OT03's
     "not established" item.
   - Resync on the new connection returned 500 while the Marketplace vars
@@ -7494,5 +7579,5 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
 ## 2026-12-10 re-checks - key facts (Team org, us-west-2, n=1 each; details in the RUNLOGs named)
 
 - IPv4 add-on from Vercel pdx1 (experiments/vercel-network-path RUNLOG "IPv4 add-on arm"): with the add-on on, the direct host got an A record within 24 s of the PATCH and a pdx1 function connected direct on 5432 at p50 about 17.5 ms and to the dedicated pooler on 6543 at about 12-13 ms (n=50 per pass, verified TLS); removing it made the direct host unreachable from pdx1 again (AAAA only). Listed at $4/month. MS02 earlier saw over 10 minutes with no record after enabling, so allow for both.
-- Cross-region standby (experiments/standby-reverify): logical replication us-west-2 -> us-east-1 on Micro, 2,000 rows over 60 s, all arrived, lag p50 34.4 ms, p95 38.2 ms, max 76.2 ms. The subscription works over the direct host and never starts through the session pooler. Storage files do not reach the standby; sequences are not replicated (duplicate key until setval). Switch: standby writable about 1.8 s after writes stopped; with the primary unreachable, DISABLE, set slot_name = NONE, then DROP the subscription.
+- Cross-region standby (experiments/standby-reverify): logical replication us-west-2 -> us-east-1 on Micro, 2,000 rows over 60 s, all arrived, lag p50 34.4 ms, p95 38.2 ms, max 76.2 ms. The subscription works over the direct host and never starts through the session pooler. Storage files do not reach the standby; sequences are not replicated (duplicate key until setval). Switch: standby writable about 1.8 s after writes stopped; with the primary unreachable (simulated by pointing the CONNECTION at a non-existent host), DISABLE, set slot_name = NONE, then DROP the subscription.
 - PrivateLink in us-west-2 and sync toggles (experiments/org-transfer RUNLOG-OT04 "OT05 checks"): in an org with `security.private_link` true, a us-west-2 project offers AWS PrivateLink and a connection request reached WAITING with us-west-2 ARNs (AWS-side accept not run). Link Existing connection: Preview and Development toggles are off by default; switching them on wrote nothing until Resync, which then wrote all 18 vars to all three environments. Deleting the connection removed its synced vars within seconds although the dialog says they stay (one reading).

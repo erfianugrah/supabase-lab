@@ -16,8 +16,9 @@ with the `vercel` CLI. Nothing here was measured on a paid source.
   Production, Preview and Development for at least 6.7 min after the dashboard
   transfer; the resource showed as `Uninstalled` but stayed listed.
 - Link Existing with the Marketplace installation still installed (R2): it
-  attached the target org, but only when the target was picked in Supabase's
-  org picker; the picker defaults to the Vercel-managed org. The attach created
+  attached the target org when the target was picked in Supabase's org picker
+  (an attach without picking was not tried); the picker defaults to the
+  Vercel-managed org, which most likely explains OT03's attempts. The attach created
   a second Vercel configuration beside the Marketplace installation. This
   supersedes OT03's "Not established" item for this source and target.
 - Resync (R3, R7): with the Marketplace vars present the new connection's
@@ -102,7 +103,7 @@ ErfiCorp, ErfiCorpDrei, ErfiCorpVier, ErfiCorpZwei.
 | 12:55:05 | Transfer Project clicked; toast "Successfully transferred project ot04-supabase."; header shows ErfiCorpZwei (TEAM) |
 | 12:55:18 | env digests (`r1-post`): 18 per environment, all digests identical to the baseline in Production, Preview and Development |
 | 12:55:18 | `/api/check` on D1 alias: has_url true, auth_health 200 |
-| 12:55:18 | `vercel integration resource list`: ot04-supabase status `Uninstalled`, still listed against ot04-app |
+| 12:55:18 | `vercel integration list`: ot04-supabase status `Uninstalled`, still listed against ot04-app |
 | 12:58:40 | env digests ~3.6 min after the transfer (`r1-plus5`) | 18 per environment, identical to baseline; `/api/check` on D1 has_url true, auth_health 200 |
 | 13:01:48 | env digests ~6.7 min after the transfer (`r1-plus7-post-resync`) | 18 per environment, identical to baseline in all three environments; `vercel api /v10/projects/ot04-app/env` metadata: 18 vars, type `encrypted` (not Secret), targets production+preview+development, all created and updated 12:52:47Z (the Marketplace install); `/api/check` on D1 still has_url true, auth_health 200 |
 

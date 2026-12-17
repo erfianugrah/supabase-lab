@@ -33,7 +33,7 @@
  * snapshots (pg_stat_statements.max), Postgres 17 column names, and the
  * snapshot job's effect on a database that is already saturated.
  *
- * DESTRUCTIVE and BILLABLE: creates and deletes one project; about 12-15 min.
+ * DESTRUCTIVE and BILLABLE: creates and deletes one project; about 8 min (2026-11-09 run).
  */
 import type { Ctx, TestModule, TestResult } from "../../../harness/src/types";
 import {

@@ -185,11 +185,13 @@ and the preview branch; 201 creating a branch; 200 on key metadata for
 production and the preview branch; and 200 listing `/projects`, where
 neither branch ref appeared. The owner control read found the table's one
 row on production and 0 rows on each branch: the branches had the table but
-no data. The token is a scoped one: `GET /v1/profile` answered 403 "This
-endpoint requires a user-scoped access token" (as in scoped-pats SP06), so
-the org role read as "(unread)" and the run is labelled by `K09_ROLE`. An
-earlier attempt that day stopped at that 403; the module no longer does. The
-project and `k09-staging` are still up for steps 2 to 5.
+no data. `GET /v1/profile` refused the token with 403 "This endpoint
+requires a user-scoped access token" (as in scoped-pats SP06, which did not
+separate a scoped token from one that lacks a user-level grant), so the org
+role read as "(unread)" and the run is labelled by `K09_ROLE`. An earlier
+attempt that day stopped at that 403; the module no longer does. The project
+and `k09-staging` were left up for steps 2 to 5 (recorded 2026-11-06, not
+rechecked).
 
 ## One-time setup for the lab org (manual)
 
