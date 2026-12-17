@@ -39,6 +39,24 @@ https://supabase.com/docs/guides/storage/s3/authentication).
 | SS11b-d | UploadPart concurrency 1, 4, 8, 16 on 256 MiB; a 2304 MiB object through S3 multipart (concurrency 8) and through TUS: completes, SHA-256 of a full GET, the size recorded |
 | SS11e | Two clients on one TUS upload URL: overlapping PATCHes at offset 0, a HEAD and PATCH during another client's PATCH, two tus-js-client processes resuming one URL |
 | SS12 | Self-hosted only: backend bytes after each delete path (REST, S3, upsert, S3 overwrite, SQL delete, aborted multipart, terminated TUS, bucket empty and delete) on the file and MinIO backends |
+| SS13 | Object versioning (public alpha, Launch Week 16), Team-plan lab org: `capabilities.object_versioning`, the DISABLED / ENABLED / SUSPENDED status machine through REST and supabase-js, whether `PATCH /config/storage` has a versioning key |
+| SS14 | Versioning: upload and delete per bucket status (the docs table), the "one unversioned version per path" example, reads through a delete marker |
+| SS15 | Versioning: read by `versionId` (download, info, signed URL, authenticated route), restore with `move`, `copy` of a version, delete by `versionId`, stale and foreign ids |
+| SS16 | Versioning x RLS: five policy variants x two users x list / read / restore / copy / remove (plain, by id, marker); effect read from the table, not from the response |
+| SS17 | Versioning on a public bucket: anonymous reads of noncurrent versions by id, a deleted object still readable by id, CDN after delete by id and after a marker |
+| SS18 | Versioning: `deleteBucket` with only versions and a marker, `emptyBucket` time to zero in REST, SQL and S3 views (small and 1,200 rows), recreate the name, SQL deletes of versions (detached run, up to ~80 min) |
+| SS20 | Lifecycle policy validation: rule limits, filter, id length, replace semantics, `NoSuchLifecycleConfiguration`, policy on DISABLED / SUSPENDED / missing buckets |
+| SS20b | Lifecycle expiry, two phases on one kept project: `make ss20b PHASE=start`, optional `PHASE=poll`, `PHASE=check` about 72 h later (deletes the project) |
+| SS21 | S3 protocol on a versioned bucket: PutObject / DeleteObject / VersionId reads / ListObjectVersions / CopyObject / multipart / DeleteObjects / `aws s3 sync --delete` and their REST-visible effect |
+
+Status of SS13 to SS21 (RUNLOG "2026-12-17", artifacts in `out/2026-12-16/`):
+SS13, SS14, SS15, SS20 (validation half) and SS21 match the docs; SS16 differs
+at one cell (a delete policy without a select policy deletes nothing, as the
+storage-js docstring says and the delete-objects page does not); SS17 measured
+(anonymous reads of noncurrent versions by id succeed on a public bucket).
+SS18 and SS20b (the slow arms) are run separately; SS19 (billing) has no module
+here. Each arm names its Storage server version in `storage_version`
+(`1.109.3` and `1.112.1` both appear).
 
 ## Run
 
@@ -63,6 +81,9 @@ sx SUPABASE_ACCESS_TOKEN -- make probe MODS=SS10  # egress-meter load, N=600: ab
 sx SUPABASE_ACCESS_TOKEN -- make ss10-teardown REFS=<gz_ref>,<plain_ref>  # delete them after the usage read
 sx SUPABASE_ACCESS_TOKEN -- make probe MODS=SS11  # overwrite staleness, purge, past-2 GiB objects, parallel parts, TUS race (about 30 min; about 5.8 GiB up, 4.5 GiB down)
 make probe-sh SHMODS=SS12                          # on any self-hosted variant above: does a delete free backend space (about 5 min)
+sx SUPABASE_ACCESS_TOKEN -- env PVLAB_ORG_PRO=<Team lab org slug> make probe MODS=SS13   # SS13-SS18, SS20, SS21: one throwaway Team-org project per module, name prefix `ss-lw16-`, project lifecycle also logged to evidence/ss-lw16-projects.log
+sx SUPABASE_ACCESS_TOKEN -- env PVLAB_ORG_PRO=<slug> make ss20b PHASE=start   # SS20b phase 1; PHASE=check about 72 h later
+# two probes started in the same second share one evidence/<TS> dir and the later artifact overwrites the earlier: pass TS=<unique> (make probe MODS=SS20 TS=20261217-ss20)
 make clean-fixtures                                # the 2 GiB, 256 MiB and 64 MiB fixtures, and SS11's 2304 MiB and two 64 MiB
 make sweep                                         # needs SUPABASE_ACCESS_TOKEN: lists leftovers
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json
