@@ -54,7 +54,7 @@ export async function setupFixture(ctx: Ctx, ref: string): Promise<Record<string
       "rls_table",
       "create table public.tpt_rls (id int primary key, owner_name text, secret text); alter table public.tpt_rls enable row level security; alter table public.tpt_rls force row level security; create policy tpt_deny on public.tpt_rls for select to authenticated using (owner_name = 'nobody'); insert into public.tpt_rls values (1,'alice','s1'),(2,'bob','s2'),(3,'carol','s3'); grant select on public.tpt_rls to authenticated;",
     ],
-    ["auth_user", "insert into auth.users (id, instance_id, aud, role, email) values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'tpt-lw16@example.invalid')"],
+    ["auth_user", "insert into auth.users (id, instance_id, aud, role, email) values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'tpt-lw16@lab.invalid')"],
     ["storage_object", "insert into storage.buckets (id, name) values ('tpt','tpt') on conflict do nothing; insert into storage.objects (bucket_id, name) values ('tpt','x.txt')"],
     ["vault_secret", "select vault.create_secret('tpt-secret-value','tpt_secret')"],
     ["cron_job", "create extension if not exists pg_cron; select cron.schedule('tpt_job','0 0 1 1 *','select 1')"],

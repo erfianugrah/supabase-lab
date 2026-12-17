@@ -36,7 +36,7 @@ describe("cli-probe", () => {
     const r = redact(s);
     expect(r).not.toMatch(/abcdefghijklmnopqrst/);
     expect(r).not.toMatch(/sbp_/);
-    expect(redact("x postgresql://u.abc:pw@aws.pooler.supabase.com:5432/postgres y kit-cl-diff-mxqswq14")).toBe("x <db-url> y <project>");
+    expect(redact("x postgresql://u.abc:pw@lab.invalid:5432/postgres y kit-cl-diff-mxqswq14")).toBe("x <db-url> y <project>");
     expect(r).toContain("<tmp>/supabase");
   });
 

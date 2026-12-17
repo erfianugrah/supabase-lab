@@ -86,6 +86,7 @@ async function poolerUrl(ctx: Ctx, ref: string): Promise<string> {
   const lr = await api(ctx, "POST", `/projects/${ref}/cli/login-role`, { read_only: false });
   const j = (lr.json ?? {}) as { role?: string; password?: string };
   if (!host || !j.role || !j.password) return "";
+  // argv-secret-ok: --use-migra hands the URL to migra in a container; a password-free URL plus PGPASSWORD is untested there (work-supabase-lab#413). The password is a fresh CLI login role on a throwaway project the module deletes.
   return `postgresql://${j.role}.${ref}:${encodeURIComponent(j.password)}@${host}:5432/postgres`;
 }
 

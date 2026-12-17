@@ -60,7 +60,7 @@ fn-files:
 	@printf 'project_ref = "%s"\n' "$(PROJECT_REF)" > $(WORK)/ref.auto.tfvars
 
 fn-list:
-	@curl -s -H "Authorization: Bearer $$SUPABASE_ACCESS_TOKEN" https://api.supabase.com/v1/projects/$(PROJECT_REF)/functions | jq -r '[.[]|select(.slug|startswith("tplw16-"))]|length'
+	@printf 'Authorization: Bearer %s\n' "$$SUPABASE_ACCESS_TOKEN" | curl -s -H @- https://api.supabase.com/v1/projects/$(PROJECT_REF)/functions | jq -r '[.[]|select(.slug|startswith("tplw16-"))]|length'
 
 # TP03: log in through the transaction pooler with the password in
 # work/<leg>/$(PWFILE) (default pw); prints only the psql result line.
@@ -81,5 +81,5 @@ netcase:
 	@$(MAKE) --no-print-directory plan STEP=$(CASE)-plan
 	@$(MAKE) --no-print-directory apply STEP=$(CASE)-plan
 	@$(MAKE) --no-print-directory plan STEP=$(CASE)-replan
-	@REF=$$($(TOFU) output -raw project_ref); curl -s -H "Authorization: Bearer $$SUPABASE_ACCESS_TOKEN" https://api.supabase.com/v1/projects/$$REF/network-restrictions > $(EVID)/$(LEG)-$(CASE)-api.json
+	@REF=$$($(TOFU) output -raw project_ref); printf 'Authorization: Bearer %s\n' "$$SUPABASE_ACCESS_TOKEN" | curl -s -H @- https://api.supabase.com/v1/projects/$$REF/network-restrictions > $(EVID)/$(LEG)-$(CASE)-api.json
 	@jq -c '{status, cidrs: .config.dbAllowedCidrs, cidrs_v6: .config.dbAllowedCidrsV6}' $(EVID)/$(LEG)-$(CASE)-api.json
