@@ -1081,8 +1081,8 @@ surface, which is a hard 404; and `adminCreate` had a doubled
   sensor fails if any goes missing, because capturing only HTTP status is what
   left the original anomaly (G34) unexplained. Do not let `pgrst_code` fall back
   to the HTTP status; that conflation is the thing the four fields prevent.
-  R02 breaks both rules today (`code ?? HTTP_<status>`, no presence check):
-  work-supabase-lab#419.
+  `pgrstCode` and `missingProbeFields` in `lib/rotation.ts` hold both rules;
+  R02j and R03g fail when any probe lacks a field.
 - R03 mints its token while the key is still active, THEN rotates and revokes.
   An earlier draft re-promoted the key it was about to revoke, which adds two
   rotations the measured protocol never had - and they perturb the consumer
