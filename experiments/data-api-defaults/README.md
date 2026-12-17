@@ -9,7 +9,8 @@ rollout notice describes, on one fresh project, and records the verbatim
 status and body next to the notice's wording.
 
 Self-provisioning: DD01-DD04 share one Pro-org project (ap-southeast-1)
-created on first use; DD99 deletes it. No OpenTofu state. Sibling context:
+created on first use; DD99 deletes it. GQ01 provisions and deletes its own.
+No OpenTofu state. Sibling context:
 `iap-lockdown` (L08 grant lockdown, L02 Data API levers; its GraphQL probe
 was fixed from this experiment), `data-api-reenable`.
 
@@ -23,6 +24,7 @@ was fixed from this experiment), `data-api-reenable`.
 | DD01S | the DD01 reading on a STANDING project (`PVLAB_REF`): reading date, `created_at`, exposed schemas, `pg_default_acl` rows for `public` verbatim; one probe table created in SQL, anon and publishable `GET /rest/v1/<probe>` status/code/hint/body verbatim, table dropped in `finally`. No GRANT/REVOKE or `ALTER DEFAULT PRIVILEGES` |
 | DD04 | `GET /rest/v1/` with no key, anon, publishable, service_role and `sb_secret_` keys; `GET /v1/projects/{ref}/database/openapi` with a PAT |
 | DD05 | the lab fixtures' explicit GRANTs are load-bearing: after DD01c's revoke, the edge-resilience `w_probe` seed (publishable read), usage-metering M05's `metering_hourly` (service_role and `sb_secret_` insert) and edge-resilience W12 itself (no GRANT, table GRANT only, table + sequence GRANT) each with the GRANT left out and then issued. Run as `ONLY=DD05,DD99` so DD05a reads the untouched default |
+| GQ01 | GraphQL as a developer API on a fresh project after `create extension pg_graphql`: two signed-in users and anon under RLS, insert/update/delete under the same policies, tables without a grant or primary key absent per role, `first`/`after` paging, one-to-many and many-to-one nesting, REST vs GraphQL rows per user, the page-size cap, and introspection default, opt-in and the role-dependent schema. Provisions its own project (`PVLAB_DD_PREFIX=gq-lw16- make run ONLY=GQ01`) and deletes it in a `finally`; do not add DD99 (it sorts before GQ01) |
 | DD99 | teardown |
 
 ## Run
@@ -33,6 +35,8 @@ export PVLAB_ORG_PRO=<pro-org-slug> PVLAB_ORG_SLUGS=<pro-org-slug>
 export PVLAB_DD_PREFIX=pvlab-dd-            # project-name prefix, default shown
 make run                                    # DD01-DD04 then DD99, artifacts in evidence/<ts>/
 make clean                                  # list leftover prefixed projects; DELETE=1 deletes
+PVLAB_DD_PREFIX=gq-lw16- make run ONLY=GQ01 # GQ01 alone: own project, deleted in a finally (no DD99)
+make publish-evidence RUN=evidence/<ts>/run-<stamp>.json   # redacted copy + facts.md into out/<date>/
 ```
 
 ### Standing-project baseline (DD01S)
@@ -67,6 +71,11 @@ an artifact's measurements as a table; its header comment gives the syntax.
   baseline (RUNLOG), then `--diff` the pair.
 - A project created from the dashboard with the "Automatically expose new
   tables" checkbox in either state.
+- GQ01 beyond what it ran (RUNLOG 2026-12-17): column-level grants, views,
+  functions as Query/Mutation fields, `max_rows` and inflection overrides,
+  multi-schema partial introspection, a table with anon SELECT and no RLS, and
+  the `service_role` / `sb_secret_` keys over `/graphql/v1`. One run of five
+  failed GQ01h with the cause not recorded.
 - A real `ALTER EXTENSION ... UPDATE` where the installed version is older
   than the default (a version pin is ignored at create, so no older version
   can be installed to update from).
