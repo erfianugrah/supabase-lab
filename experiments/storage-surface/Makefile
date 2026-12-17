@@ -26,7 +26,7 @@ SHMODS ?= SS03
 
 SH_RIG := $(ROOT)/experiments/self-hosted-defaults
 FIXTURES := evidence/fixtures
-.PHONY: probe probe-sh ss06 clean-fixtures sweep publish-evidence aws-control ss10-teardown
+.PHONY: probe probe-sh ss06 clean-fixtures sweep publish-evidence aws-control ss10-teardown ss20b
 
 probe:
 	@test -n "$$SUPABASE_ACCESS_TOKEN" || (echo "SUPABASE_ACCESS_TOKEN not set"; exit 1)
@@ -95,3 +95,18 @@ ss10-teardown:
 	@for r in $(subst $(comma), ,$(REFS)); do \
 		code=$$(printf 'Authorization: Bearer %s\n' "$$SUPABASE_ACCESS_TOKEN" | curl -s -o /dev/null -w '%{http_code}' -X DELETE -H @- https://api.supabase.com/v1/projects/$$r); \
 		echo "DELETE $$r: HTTP $$code"; done
+
+# SS20b: lifecycle expiry, two phases on ONE kept project (module tests/ss20b-lifecycle-expiry.ts).
+#   make ss20b PHASE=start   create + seed + set rules, write evidence/ss-lw16-ss20b-state.json (gitignored), exit
+#   make ss20b PHASE=poll    optional snapshot into the state file; the project stays
+#   make ss20b PHASE=check   about 72 h after start: final snapshot, scored, then DELETE the project
+# Needs SUPABASE_ACCESS_TOKEN and PVLAB_ORG_PRO (the Team lab org slug) in the environment.
+ss20b:
+	@test -n "$$SUPABASE_ACCESS_TOKEN" || (echo "SUPABASE_ACCESS_TOKEN not set"; exit 1)
+	@test -n "$$PVLAB_ORG_PRO" || (echo "PVLAB_ORG_PRO not set (slug of the Team lab org)"; exit 1)
+	@test -n "$(PHASE)" || (echo "PHASE=start|poll|check"; exit 1)
+	@cd $(ROOT)/harness && bun scripts/gen-registry.ts >/dev/null
+	@mkdir -p evidence/$(TS)
+	@cd $(ROOT) && PVLAB_ENDPOINT_SS20B_PHASE="$(PHASE)" bun harness/src/run.ts --where local --experiment storage-surface \
+		--only SS20b --destructive --out experiments/storage-surface/evidence/$(TS)
+	@echo "== evidence/$(TS) =="

@@ -1,0 +1,119 @@
+{
+  "startedAt": "2026-12-16T12:51:44.188Z",
+  "finishedAt": "2026-12-16T12:52:05.824Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "storage-surface",
+  "labCommit": "34e92934",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "SS13a",
+      "title": "capability flag, storage version, versioning columns and triggers on a fresh project",
+      "status": "info",
+      "detail": "capabilities.object_versioning=true; plan team; storage 1.109.3",
+      "measurements": {
+        "supabase_js": "2.118.0",
+        "storage_js": "2.118.0",
+        "org_plan": "team",
+        "storage_version": "1.109.3",
+        "region": "ap-southeast-1",
+        "capabilities": "{\"list_v2\":true,\"iceberg_catalog\":true,\"object_versioning\":true}",
+        "capability_object_versioning": "true",
+        "version_columns": "buckets.versioning_status,objects.archived_at,objects.is_delete_marker,objects.is_versioned,objects.version",
+        "triggers": "storage.buckets.enforce_bucket_name_length_trigger,storage.buckets.enforce_versioning_status_transition,storage.buckets.protect_active_lifecycle_states,storage.buckets.protect_bucket_control_insert,storage.buckets.protect_bucket_control_update,storage.buckets.protect_bucket_control_update_role,storage.buckets.protect_buckets_delete,storage.buckets.wake_lifecycle_on_policy_write,storage.buckets.wake_lifecycle_on_versioning_enable,storage.objects.protect_objects_delete,storage.objects.update_objects_updated_at",
+        "migrations": 83
+      },
+      "durationMs": 21636
+    },
+    {
+      "id": "SS13b",
+      "title": "createBucket with each versioning status (raw REST and supabase-js)",
+      "status": "info",
+      "detail": "omitted -> DISABLED; SUSPENDED -> 400; invalid -> 400",
+      "measurements": {
+        "raw_omitted": "200 {\"name\":\"bmxq4qu140c\"} -> stored DISABLED",
+        "raw_DISABLED": "200 {\"name\":\"bmxq4qu4r1c\"} -> stored DISABLED",
+        "raw_ENABLED": "200 {\"name\":\"bmxq4qu9e2c\"} -> stored ENABLED",
+        "raw_SUSPENDED": "400 {\"statusCode\":\"400\",\"error\":\"Error\",\"message\":\"body/versioning_status must be equal to one of the allowed values\",\"code\":\"InvalidRequest\"} -> stored -",
+        "raw_INVALID": "400 {\"statusCode\":\"400\",\"error\":\"Error\",\"message\":\"body/versioning_status must be equal to one of the allowed values\",\"code\":\"InvalidRequest\"} -> stored -",
+        "raw_lowercase_enabled": "400 {\"statusCode\":\"400\",\"error\":\"Error\",\"message\":\"body/versioning_status must be equal to one of the allowed values\",\"code\":\"InvalidRequest\"} -> stored -",
+        "raw_null": "400 {\"statusCode\":\"400\",\"error\":\"Error\",\"message\":\"body/versioning_status must be equal to one of the allowed values\",\"code\":\"InvalidRequest\"} -> stored -",
+        "sdk_DISABLED": "ok -> stored DISABLED",
+        "sdk_ENABLED": "ok -> stored ENABLED",
+        "sdk_SUSPENDED": "ERR 400 StorageApiError: body/versioning_status must be equal to one of the allowed values -> stored -",
+        "sdk_getBucket_field": "{\"versioning_status\":\"ENABLED\"}",
+        "listBuckets_has_field": "true"
+      },
+      "durationMs": 21636
+    },
+    {
+      "id": "SS13c",
+      "title": "all 9 ordered status pairs through PUT /bucket/{id} and updateBucket (6 off-diagonal pairs scored against the doc table; 3 same-status writes recorded)",
+      "status": "pass",
+      "detail": "every off-diagonal pair matches the docs table",
+      "measurements": {
+        "raw_DISABLED_to_DISABLED": "refused: 400 {\"statusCode\":\"400\",\"error\":\"Error\",\"message\":\"body/versioning_status must be equal to one of the allowed values\",\"code\":\"InvalidRequest\"} -> now DISABLED",
+        "sdk_DISABLED_to_DISABLED": "refused: ERR 400 StorageApiError: body/versioning_status must be equal to one of the allowed values -> now DISABLED",
+        "raw_DISABLED_to_ENABLED": "accepted: 200 {\"message\":\"Successfully updated\"} -> now ENABLED",
+        "sdk_DISABLED_to_ENABLED": "accepted: ok -> now ENABLED",
+        "raw_DISABLED_to_SUSPENDED": "refused: 400 {\"statusCode\":\"400\",\"error\":\"InvalidParameter\",\"message\":\"Cannot transition bucket versioning status from DISABLED to SUSPENDED\",\"code\":\"InvalidParameter\"} -> now DISABLED",
+        "sdk_DISABLED_to_SUSPENDED": "refused: ERR 400 StorageApiError: Cannot transition bucket versioning status from DISABLED to SUSPENDED -> now DISABLED",
+        "raw_ENABLED_to_DISABLED": "refused: 400 {\"statusCode\":\"400\",\"error\":\"Error\",\"message\":\"body/versioning_status must be equal to one of the allowed values\",\"code\":\"InvalidRequest\"} -> now ENABLED",
+        "sdk_ENABLED_to_DISABLED": "refused: ERR 400 StorageApiError: body/versioning_status must be equal to one of the allowed values -> now ENABLED",
+        "raw_ENABLED_to_ENABLED": "accepted: 200 {\"message\":\"Successfully updated\"} -> now ENABLED",
+        "sdk_ENABLED_to_ENABLED": "accepted: ok -> now ENABLED",
+        "raw_ENABLED_to_SUSPENDED": "accepted: 200 {\"message\":\"Successfully updated\"} -> now SUSPENDED",
+        "sdk_ENABLED_to_SUSPENDED": "accepted: ok -> now SUSPENDED",
+        "raw_SUSPENDED_to_DISABLED": "refused: 400 {\"statusCode\":\"400\",\"error\":\"Error\",\"message\":\"body/versioning_status must be equal to one of the allowed values\",\"code\":\"InvalidRequest\"} -> now SUSPENDED",
+        "sdk_SUSPENDED_to_DISABLED": "refused: ERR 400 StorageApiError: body/versioning_status must be equal to one of the allowed values -> now SUSPENDED",
+        "raw_SUSPENDED_to_ENABLED": "accepted: 200 {\"message\":\"Successfully updated\"} -> now ENABLED",
+        "sdk_SUSPENDED_to_ENABLED": "accepted: ok -> now ENABLED",
+        "raw_SUSPENDED_to_SUSPENDED": "accepted: 200 {\"message\":\"Successfully updated\"} -> now SUSPENDED",
+        "sdk_SUSPENDED_to_SUSPENDED": "accepted: ok -> now SUSPENDED"
+      },
+      "durationMs": 21636
+    },
+    {
+      "id": "SS13c2",
+      "title": "updateBucket edges: `public` omitted, a PUT with no versioning field, an invalid status",
+      "status": "info",
+      "measurements": {
+        "raw_omit_public_enable": "200 {\"message\":\"Successfully updated\"} -> now ENABLED",
+        "sdk_omit_public_enable": "ok -> now ENABLED",
+        "raw_public_only_on_enabled": "200 {\"message\":\"Successfully updated\"} -> now ENABLED",
+        "raw_public_only_on_suspended": "200 {\"message\":\"Successfully updated\"} -> now SUSPENDED",
+        "raw_invalid_status": "400 {\"statusCode\":\"400\",\"error\":\"Error\",\"message\":\"body/versioning_status must be equal to one of the allowed values\",\"code\":\"InvalidRequest\"} -> now ENABLED"
+      },
+      "durationMs": 21636
+    },
+    {
+      "id": "SS13d",
+      "title": "PATCH /config/storage with versioning-shaped keys: is there a project-level toggle",
+      "status": "info",
+      "measurements": {
+        "features_keys_read": "imageTransformation,s3Protocol,purgeCache,icebergCatalog,vectorBuckets",
+        "capabilities_before": "{\"list_v2\":true,\"iceberg_catalog\":true,\"object_versioning\":true}",
+        "patch_features.objectVersioning": "200 ",
+        "patch_features.versioning": "200 ",
+        "patch_top_level_objectVersioning": "400 {\"message\":\": Unrecognized key: \\\"objectVersioning\\\"\"}",
+        "capabilities_after": "{\"list_v2\":true,\"iceberg_catalog\":true,\"object_versioning\":true}",
+        "features_after": "{\"imageTransformation\":{\"enabled\":false},\"s3Protocol\":{\"enabled\":true},\"purgeCache\":{\"enabled\":true},\"icebergCatalog\":{\"enabled\":true,\"maxNamespaces\":10,\"maxTables\":10,\"maxCatalogs\":2},\"vectorBuckets\":{\"enabled\":false,\"maxBuckets\":10,\"maxIndexes\":5}}"
+      },
+      "durationMs": 21636
+    },
+    {
+      "id": "SS13_teardown",
+      "title": "project deleted",
+      "status": "info",
+      "detail": "DELETE HTTP 200 at 2026-12-16T12:52:05.823Z",
+      "durationMs": 21636
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 Chronological record of what was run. Org slugs and project refs are not
 recorded; the org class is (a Pro-plan organization). Published artifacts
 (refs, hostnames and the vantage address redacted) are in `out/2026-10-10/`
-(SS01, SS02), `out/2026-10-12/` (SS03 to SS07), `out/2026-10-21/` (SS08, SS10), `out/2026-10-22/` (SS09) and `out/2026-10-23/` (SS11, SS12);
+(SS01, SS02), `out/2026-10-12/` (SS03 to SS07), `out/2026-10-21/` (SS08, SS10), `out/2026-10-22/` (SS09), `out/2026-10-23/` (SS11, SS12) and `out/2026-12-16/` (SS13 to SS17, SS20, SS21; dated by the artifacts' UTC start);
 the file names below are those artifacts' names, and each cell cites a module
 id. Pin the citations to the lab commit that adds this directory.
 
@@ -1381,3 +1381,291 @@ upload or open multipart upload is kept before any expiry; n = 1 per variant.
 - The managed backend's space accounting after deletes; self-hosted file
   backend on Linux, or on macOS with a file-sharing implementation other than
   the one Docker Desktop was using.
+
+## 2026-12-17 - SS13 to SS17, SS20 (validation half), SS21: object versioning and lifecycle policy (Team lab org, ap-southeast-1)
+
+Launch Week 16 shipped object versioning for Storage (public alpha) and
+lifecycle policies for noncurrent versions. Claims under test come from the
+object-versioning, lifecycle-policies, copy/move and delete-objects docs pages
+and the storage-js 2.116.0 docstrings (excerpts saved under
+`docs/research/raw/2026-12-15-lw16/`); the arm definitions are in
+`docs/research/2026-12-15-lw16-test-plan.md`. SS13 to SS16 started 2026-12-16
+(UTC stamps in the artifacts, which is why they sit in `out/2026-12-16/`);
+SS15, the SS16 repeat, SS17, SS20 and SS21 ran 2026-12-16 22:49 to 22:55 UTC.
+Not run in this section: SS18 (up to ~80 min, detached) and SS20b (two-phase
+lifecycle expiry, ~72 h), both owned by the Batch 3 lane; SS19 (billing) is not
+in this directory's modules.
+
+Shape: one throwaway Team-plan project per arm (`ss-lw16-<arm>-<epoch>`,
+created and deleted by the module, project lifecycle in the gitignored
+`evidence/ss-lw16-projects.log`); service-role and two signed-in users for SS16;
+byte-coded payloads (1,000 B `a`, 2,000 B `b`, 3,000 B `c`) tell which version a
+read returned. Clients: `@supabase/supabase-js` and `storage-js` 2.118.0 in
+every artifact; aws-cli 2.44.1 for SS21. Storage server: `1.109.3` in SS13,
+SS14 and the first SS16 run (2026-12-16 12:5x UTC), `1.112.1` in everything run
+at 22:49 UTC onward (`storage_version` in each artifact), so the server rolled
+forward between the two sessions. Artifacts record `labCommit` 34e92934 (SS13,
+SS14, SS16 run 1) and ed5cbbef (the rest); the SS16 repeat and the SS21 run
+used modules edited after that commit (changes listed under "Module fixes").
+n = 1 per arm except SS16 (n = 2) and SS14 (run 1 failed on a module bug, run 2
+clean). One laptop vantage in Singapore (operator note).
+
+| arm | claim | verdict | artifact (`out/2026-12-16/`) |
+|---|---|---|---|
+| SS13 | status machine DISABLED -> ENABLED <-> SUSPENDED, never back; no project-level toggle | confirmed | `run-2026-12-16T12-51-44-188Z` |
+| SS14 | the docs' status x {upload, delete} table and the v1/v2/v3 "one unversioned version per path" example | confirmed | `run-2026-12-16T12-54-27-400Z` |
+| SS15 | restore / copy / delete by `versionId`, reads by id | confirmed | `run-2026-12-16T22-49-37-449Z` |
+| SS16 | RLS governs versions as the docs say | differs at one cell (P4) | `run-2026-12-16T12-58-22-946Z`, `run-2026-12-16T22-49-37-451Z` |
+| SS17 | (gap in the docs) public bucket x versions x CDN | measured; anonymous reads of noncurrent versions succeed | `run-2026-12-16T22-50-37-875Z` |
+| SS20a-c | lifecycle validation limits, replace semantics, error codes | confirmed | `run-2026-12-16T22-53-45-264Z` |
+| SS21 | S3 has no versioning semantics; `aws s3 sync --delete` adds markers and keeps versions | confirmed | `run-2026-12-16T22-54-53-664Z` |
+
+### SS13 - capability flag and status machine
+
+`GET /v1/projects/{ref}/config/storage` on a fresh Team project:
+`capabilities.object_versioning` true (`{"list_v2":true,"iceberg_catalog":true,"object_versioning":true}`).
+The project has `buckets.versioning_status` and `objects.archived_at`,
+`is_delete_marker`, `is_versioned`, `version` columns, 83 storage migrations,
+and triggers `enforce_versioning_status_transition` and
+`protect_active_lifecycle_states` on `storage.buckets`.
+
+- createBucket (REST and supabase-js): omitted -> stored DISABLED, `DISABLED`
+  -> DISABLED, `ENABLED` -> ENABLED; `SUSPENDED`, an invalid string, lowercase
+  `enabled` and `null` -> `400 InvalidRequest` (`body/versioning_status must be
+  equal to one of the allowed values`).
+- All 9 ordered status pairs through `PUT /bucket/{id}` and `updateBucket`
+  (identical results on both paths): DISABLED -> ENABLED, ENABLED <-> SUSPENDED
+  accepted; DISABLED -> SUSPENDED `400 InvalidParameter: Cannot transition
+  bucket versioning status from DISABLED to SUSPENDED`; ENABLED -> DISABLED and
+  SUSPENDED -> DISABLED `400 InvalidRequest` (value not in the schema's enum);
+  DISABLED -> DISABLED also `400` (same enum), ENABLED -> ENABLED and
+  SUSPENDED -> SUSPENDED accepted. The 6 off-diagonal pairs match the docs
+  table; the 3 same-status writes were recorded, not scored.
+- The docs say `updateBucket` needs `public`; a raw PUT with `public` omitted
+  returned 200 and changed the status (and `public` alone on an ENABLED or
+  SUSPENDED bucket kept the status). The docs statement is a client-side
+  requirement as far as this run shows.
+- `PATCH /v1/projects/{ref}/config/storage` with `features.objectVersioning` or
+  `features.versioning` returned `200` and changed nothing (`features` and
+  `capabilities` identical before and after); a top-level `objectVersioning`
+  key `400 Unrecognized key`. So no project-level toggle, but an unknown
+  `features.*` key is accepted silently.
+- Not measured: a Free-org project (the plan lists it); plan availability
+  beyond Team.
+
+### SS14 - write and delete matrix by status
+
+Reproduced the docs' example on one path (DISABLED upload v1 -> ENABLED upload
+v2 -> SUSPENDED upload v3): rows after each step `cur:1000B:v0`, `cur:2000B:v1 |
+nc:1000B:v0`, `cur:3000B:v0 | nc:2000B:v1`; version 3 replaced version 1 (the
+unversioned row), as the docs say. Then SUSPENDED upload over an unversioned
+current (`cur:4000B:v0 | nc:2000B:v1`), SUSPENDED delete over it (`cur:DM:v0`),
+ENABLED upload over the marker (`cur:5000B:v1 | nc:2000B:v1 | nc:DM:v0`), ENABLED
+delete (`cur:DM:v1` over three noncurrent rows), delete when current is a
+marker (a second marker, `cur:DM:v1 | nc:DM:v1`). The 8 scored cells of the
+second table (per status: upload twice, delete, with a versioned or unversioned
+current) all match the docs: DISABLED removes the object and keeps nothing,
+ENABLED keeps every version, SUSPENDED keeps versioned rows but replaces an
+unversioned current in place (same `created_at`, new id).
+After a plain delete: `download`, `info`, `createSignedUrl` -> `404 Object not
+found`; `exists` -> `400` (same as for a path that never existed, so a marker
+is not distinguishable by `exists`); `listV2` default hides it,
+`deleteMarkers: "only"` lists it, `noncurrentVersions: "only"` lists the two
+older rows; v1 `list` (offset) hides it by default. Upload without upsert over
+an existing object `409`; over a marker it succeeds (`cur:700B:v1 | nc:DM:v1 |
+...`).
+
+Run 1 (`run-2026-12-16T12-53-31-306Z`, not published) failed s6 and s7 on the
+module's row comparison, which compared noncurrent rows in `created_at` order;
+an in-place replaced row keeps its `created_at`, so that order is not a stable
+version order. Module bug, fixed (see "Module fixes"); the data were the same
+sets. Run 2 is the verdict.
+
+### SS15 - restore, read by version id, delete by version id
+
+Three versions (1,000, 2,000, 3,000 B) and a marker, on an ENABLED bucket.
+
+| step | result |
+|---|---|
+| read by `versionId` | `download`, `info`, `createSignedUrl` (the signed URL itself carries no `versionId` in the query, the token does), `/object/authenticated` and `getPublicUrl` all returned the byte length of the id asked for; no id returns current (3,000 B) |
+| unknown or malformed id | `download` `404 Object not found` |
+| plain delete | adds `cur:DM:v1` on top of all three; v2 still readable by id while the marker is current; the marker's own id is not readable (`404`) |
+| remove the marker by id | undoes the delete: current is 3,000 B again |
+| `move(p, p, { sourceVersionId: v1 })` | `cur:1000B | nc:3000B | nc:2000B`: the restored row has a new id, the source id is gone (`download` of it `404`), a second restore with the stale id `404` |
+| `copy` of v2 to a new path | source rows unchanged, destination gets one row with a different id; copy of a version over its own path `409 The resource already exists` |
+| `move` of v3 to another path | source keeps `cur:1000B | nc:2000B`, destination `cur:3000B` |
+| foreign id (an id of another path) as source of `download` or `move` | `404` |
+| remove current by id | the newest remaining becomes current; remove a noncurrent id: permanent, `download` of it `404` |
+| repeat or unknown id | `remove` returns ok with `data=[]` (no error) |
+| plain path (never existed) and a by-id entry in one `remove` call | the by-id row was deleted (`cur:3000B` left); the response also carried a row with a `version` for the never-existing path (whether a marker was created for it was not checked) |
+| restore while the current row is a marker | works: `cur:1000B | nc:DM | nc:2000B` |
+| DISABLED bucket | `download` with the row's own id works (1,000 B), unknown id `404`, `move` over itself ok, still `cur:1000B:v0` |
+
+A signed URL for v2 (minted with `versionId`) returned `200` 2,000 B on a read
+before the version was deleted by id and `400` (88 B, `cf-cache-status:
+DYNAMIC`) on a read after the delete (one read each, no cache warm beyond the
+first).
+
+### SS16 - RLS grid on versions (n = 2)
+
+Private bucket `v`, ENABLED; user O owns every row, user X is another
+authenticated user. Per policy variant, O and X each run: `listV2` (noncurrent
+and markers included), `download` of the oldest version by id, `info` and
+`createSignedUrl` by id, `move` restore, `copy` of the oldest version,
+`remove` plain, `remove` by version id, `remove` of a marker by id. The effect is
+read from `storage.objects` with the service role before and after (an
+RLS-filtered delete answers `ok data=[]`, so the response alone does not
+decide). Run 2 also reads the installed policies back from `pg_policies`
+(`P4_installed_cmds` = `DELETE,INSERT,UPDATE`: no select policy).
+
+Effect matrix (Y = took effect; identical in run 1 on `1.109.3` and run 2 on
+`1.112.1`):
+
+| variant | actor | list | read | info | sign | restore | copy | rm plain | rm by id | rm marker |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P1 select owner-scoped | O | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| P1 | X | n | n | n | n | n | n | n | n | n |
+| P2 P1 + `archived_at is null` | O | Y | n | n | n | n | n | Y | n | Y |
+| P2 | X | n | n | n | n | n | n | n | n | n |
+| P3 no delete policy | O | Y | Y | Y | Y | n | Y | n | n | n |
+| P3 | X | n | n | n | n | n | n | n | n | n |
+| P4 no select policy | O | n | n | n | n | n | n | n | n | n |
+| P4 | X | n | n | n | n | n | n | n | n | n |
+| P5 select open to authenticated | O | Y | Y | Y | Y | Y | Y | Y | Y | Y |
+| P5 | X | Y | Y | Y | Y | n | Y | n | n | n |
+
+Matches the docs: an owner-scoped select policy covers noncurrent versions and
+markers (P1); `archived_at is null` blocks reads of old versions and restore
+by `move` or `copy` but a plain delete still works (P2, `listV2` still lists
+11 rows, 0 noncurrent, 2 markers); no delete policy denies deletes with and
+without an id and a version `move` restore (P3, `403 Access denied`), while
+`copy` needs only select and insert; another user sees nothing under owner
+scoping, and under an open select policy sees every version and marker but
+cannot restore or delete (P5).
+
+Differs from the docs at one cell: P4, delete policy present, no select policy.
+The delete-objects page says a delete without an id needs `delete` on the path;
+storage-js 2.116.0's `remove` docstring says it needs `delete` and `select`.
+Measured: `remove` plain, by id and of a marker all answer `ok data=[]` and
+change nothing, in both runs. The storage-js remark is the one that holds. The
+delete policy alone does not give delete (the server reads the row first, which
+needs select; mechanism inferred from the response, not read from the server
+code).
+
+Also recorded: `listV2` with `deleteMarkers: "only"` showed marker names only to
+users whose select policy matched them (P1, X: none; P5, X:
+`P5/O/rmplain.bin,P5/X/rmmarker.bin`). Not run: the same P4 delete on a bucket
+with versioning DISABLED (does a select-less delete fail there too).
+
+### SS17 - public bucket and CDN exposure of old versions
+
+Public bucket `pub`, ENABLED, v1 (1,000 B `a`, the "secret") overwritten by v2
+(2,000 B `b`), then a plain delete. Anonymous means the anon key only, no
+session. The docs do not say what `/object/public` does with `versionId`.
+
+- Anonymous `GET /object/public/.../path?versionId=<v1>`: `200`, 1,000 B `a`
+  (`cf-cache-status` MISS then HIT). The overwrite did not hide v1.
+- After the plain delete the current public URL answered `400` (88 B), and the
+  v1 and v2 ids still answered `200` from the edge (`HIT`) and so does the
+  authenticated route with only the anon key (`200`, 1,000 B `a`).
+- Unknown id, an id of another path, a malformed id and the marker's own id:
+  `400` (88 B). On a private versioned control bucket the public route
+  answered `400` for current and for v1.
+- Anonymous `listV2` returned 0 rows; anonymous `info` by id answered `ok`
+  with the size (`size=1000`).
+- CDN after delete (n = 1 each, polled every 5 s for 120 s from one PoP): a
+  v1 URL warmed to HIT then deleted by id answered `400` from the first poll
+  (0 s) and stayed there; the plain current URL warmed to HIT, then a plain
+  delete: `200 HIT` 2,000 B through 56 s, `400 BYPASS` from 61 s. The 61 s
+  figure matches the 60 s the CDN docs give; the 0 s by-id figure is one trial.
+
+Reading: on a public bucket every noncurrent version is public by id for as
+long as it exists, a delete marker hides only the current path, and removing
+the version by id is what withdraws it.
+
+### SS20 (validation half) - lifecycle policy limits, replace and error codes
+
+On an ENABLED bucket through raw `PUT /bucket/{id}/lifecycle`: 9 accept cases
+and 19 scored refusals all matched the docs (artifact title), with the edge
+shapes `E01` to `E10` recorded unscored.
+Accepted: one rule, `newerNoncurrentVersions` 1 and 100, id of 255 chars,
+`id` omitted (generated as `rule-<64 hex>`), status `Disabled`, 1,000 rules,
+`noncurrentDays` 3,650 and 2,147,483,647, two rules, an empty id. Refused
+(`400`): 1,001 rules, empty `rules`, id of 256 chars (`Rule 1 ID must be 255
+characters or fewer`), `noncurrentDays` 0 or -1, `newerNoncurrentVersions` 0
+or 101, prefix, tag or size filters (`not supported in v1`), `filter`,
+`status` or `noncurrentVersionExpiration` missing, lowercase status, duplicate
+ids, a string or 1.5 for an integer field, an unknown rule key or top-level
+key, an `expiration` action, `noncurrentDays` 1e10.
+Replace semantics: PUT with rules A and B, then with C only, GET shows only C;
+supabase-js `updateBucketLifecycle` replaces too. `GET` with no policy returns
+HTTP `400` with a body of `statusCode 404`, `NoSuchLifecycleConfiguration` (the
+supabase-js error is `404 The lifecycle configuration does not exist`); a
+second DELETE returns `200`. A PUT or GET on a missing bucket likewise returns
+HTTP `400` with body `404 NoSuchBucket`.
+A policy can be set on a DISABLED and on a SUSPENDED bucket (`200`) and is
+still there after versioning is enabled; deleting a bucket that has a policy
+worked. Expiry itself is SS20b, not run here.
+
+### SS21 - S3 protocol on a versioned bucket
+
+AWS SDK v3 (`canary/s3ver.ts`, session-token auth) on an ENABLED bucket, each
+call followed by a service-role `listV2` of all rows.
+
+- `GetBucketVersioning`: `Enabled` on the versioned bucket, no status on a
+  DISABLED one. `PutBucketVersioning` `Suspended` / `Enabled` returned `200`
+  and the REST `versioning_status` followed (SUSPENDED, ENABLED): S3 can change
+  the status the REST API guards.
+- `PutObject` over an existing key twice, a one-part multipart overwrite and
+  `CopyObject` over an existing key each created a new current row and kept the
+  old one as noncurrent (1,000 -> 2,000 -> 3,000 B, rows `cur:3000B | nc:2000B
+  | nc:1000B`), so S3 writes make versions. The S3 responses carry no
+  `VersionId`.
+- `DeleteObject` without a version id: `204`, REST shows `cur:DM:v1` over all
+  versions; S3 `GetObject` then `404 NoSuchKey`; `ListObjectsV2` leaves the key
+  out.
+- Every call that takes a version id (`GetObject`, `HeadObject`, `CopyObject`
+  with `?versionId=` in the source, `DeleteObject` with `VersionId`, also of a
+  marker) answered `409 NotSupported: The feature S3 object versioning
+  (versionId) is not enabled for this resource` (`HeadObject`: `409 Unknown`).
+  `ListObjectVersions` answered `200` with 0 versions and 0 markers while REST
+  held 3 rows for the key (and again 0 after the delete marker, REST 6 rows).
+- `DeleteObjects` on 2 keys with 2 versions each: `200`, each key `cur:DM | nc |
+  nc`. `aws s3 sync <empty dir> s3://bucket/syn/ --delete` on 3 keys with 2
+  versions each: exit 0, 3 `delete:` lines, every key `cur:DM:v1 | nc:2000B |
+  nc:1000B`; 3 markers, 6 object versions kept, `ListObjectsV2` empty. The docs
+  statement is confirmed on 3 keys.
+
+Run history: the first run (`evidence/20261217-065004`, not published) put the
+bucket into SUSPENDED with its own `PutBucketVersioning` call before the write
+tests, so its rows were unversioned in-place replaces; and `sync` ran over
+keys already marked by `DeleteObjects`, so it touched one key. Module bug,
+fixed; the published run is the third.
+
+### Module fixes (all in `experiments/storage-surface/`)
+
+- `lw16.ts` `openProject`: polls `config/storage` for `object_versioning` for up
+  to 3 min and logs the wait to the lifecycle log. The flag read `false` once,
+  in the first SS17 run on 2026-12-16 (`capabilities.object_versioning=false`,
+  arm skipped) while a sibling project read `true` at the same time; not
+  reproduced in 8 projects since, cause unknown (provisioning race or a
+  rollout on `1.109.3`).
+- `tests/ss14-versioning-write-delete-matrix.ts` / `lw16.ts` `matchesExpected`:
+  noncurrent rows compared as a set (SS14 run 1).
+- `tests/ss16-versioning-rls.ts`: reads the installed policy commands back
+  from `pg_policies` per variant.
+- `tests/ss21-versioning-s3-protocol.ts`: `PutBucketVersioning` runs on its own
+  bucket, the main bucket's status is asserted ENABLED before and after, the
+  `sync` keys are fresh, and the arm scores pass/fail on those.
+
+### Not measured (this section)
+
+- A Free-org project for SS13; SS16 variants on a DISABLED or SUSPENDED
+  bucket and with the `update` policy removed; storage-js behaviour other
+  than 2.118.0.
+- SS17 repeats, other PoPs and regions, a version cached before it became
+  noncurrent, the by-id CDN 0 s figure at n > 1.
+- SS20 expiry (SS20b), SS18, SS19.
+- Whether the `1.109.3` -> `1.112.1` rollout changed anything: SS16 effect
+  matrices are identical on both; SS13, SS14 and SS17's skipped first run were
+  not repeated on `1.112.1` except SS17.
