@@ -1,0 +1,166 @@
+{
+  "startedAt": "2026-12-17T00:03:17.749Z",
+  "finishedAt": "2026-12-17T00:03:19.179Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "mcp-scoped-access",
+  "labCommit": "4816e74b",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "M00a",
+      "title": "M00a: no OAuth app list/create/update route in the v0, v1 or v2 OpenAPI documents; scoped-access fields appear only on the token response",
+      "status": "pass",
+      "detail": "0 app-management operations across v0/v1/v2. Only token-side fields: OAuthTokenResponse_Output.project_refs. v0 document served to an ordinary PAT: 200. /v1 path drift against the 116-path list of 2026-12-15: +2 (/v1/projects/{ref}/analytics/metrics, /v1/projects/{ref}/oauth/token), -0",
+      "measurements": {
+        "v0_spec_status_pat": 200,
+        "v0_spec_status_noauth": 200,
+        "v0_paths": 129,
+        "v0_operations": 167,
+        "v0_oauth_shaped_ops": 0,
+        "v1_spec_status_pat": 200,
+        "v1_spec_status_noauth": 200,
+        "v1_paths": 118,
+        "v1_operations": 176,
+        "v1_oauth_shaped_ops": 6,
+        "v2_spec_status_pat": 200,
+        "v2_spec_status_noauth": 200,
+        "v2_paths": 67,
+        "v2_operations": 87,
+        "v2_oauth_shaped_ops": 0,
+        "v1_paths_baseline_2026_12_15": 116,
+        "v1_paths_added_since_baseline": "/v1/projects/{ref}/analytics/metrics,/v1/projects/{ref}/oauth/token",
+        "v1_paths_removed_since_baseline": "none",
+        "app_management_ops": 0,
+        "scoped_field_hits": "OAuthTokenResponse_Output.project_refs",
+        "authorize_params": "client_id,response_type,redirect_uri,scope,state,response_mode,code_challenge,code_challenge_method,organization_slug,project_ref,target_flow,idp_hint,resource"
+      },
+      "evidence": "v0: (none)\nv1: GET /v1/oauth/authorize; POST /v1/oauth/token; POST /v1/oauth/revoke; GET /v1/oauth/authorize/project-claim; POST /v1/projects/{ref}/oauth/token; POST /v1/projects/{ref}/database/jit\nv2: (none)\nOAuthTokenBody: grant_type,client_id,client_secret,code,code_verifier,redirect_uri,refresh_token,assertion,resource,scope\nOAuthTokenResponse_Output: access_token,refresh_token,expires_in,token_type,scope,project_refs\nOAuthRevokeTokenBody: client_id,client_secret,refresh_token\nauthorize query params: client_id,response_type,redirect_uri,scope,state,response_mode,code_challenge,code_challenge_method,organization_slug,project_ref,target_flow,idp_hint,resource",
+      "durationMs": 1265
+    },
+    {
+      "id": "M00b",
+      "title": "M00b: dashboard-internal OAuth app routes and v0 routes with an ordinary PAT (GET only, nothing created)",
+      "status": "info",
+      "detail": "platform oauth/apps 401, v1 oauth/apps 404, v0 organizations 401",
+      "measurements": {
+        "control_v1_organizations": 200,
+        "platform_oauth_apps_status": 401,
+        "platform_oauth_apps_register_status": 404,
+        "v1_org_oauth_apps_status": 404,
+        "v1_oauth_apps_status": 404,
+        "v0_organizations_status": 401,
+        "v0_org_entitlements_status": 401,
+        "v0_org_members_status": 401
+      },
+      "evidence": "platform_oauth_apps: 401 {\"message\":\"Unsupported access token\"} | content-type: application/json; charset=utf-8\nplatform_oauth_apps_register: 404 {\"message\":\"Cannot GET /platform/oauth/apps/register\"} | content-type: application/json; charset=utf-8\nv1_org_oauth_apps: 404 {\"message\":\"Cannot GET /v1/organizations/<20-letters>/oauth/apps\"} | content-type: application/json; charset=utf-8\nv1_oauth_apps: 404 {\"message\":\"Cannot GET /v1/oauth/apps\"} | content-type: application/json; charset=utf-8\nv0_organizations: 401 {\"message\":\"Unsupported access token\"} | content-type: application/json; charset=utf-8\nv0_org_entitlements: 401 {\"message\":\"Unsupported access token\"} | content-type: application/json; charset=utf-8\nv0_org_members: 401 {\"message\":\"Unsupported access token\"} | content-type: application/json; charset=utf-8",
+      "durationMs": 1265
+    },
+    {
+      "id": "M00c",
+      "title": "M00c: OAuth scope inventories (OpenAPI securitySchemes, protected-resource and authorization-server metadata)",
+      "status": "info",
+      "detail": "database_token_access:read/write declared in the Management API scope list: true; advertised by the MCP server: false",
+      "measurements": {
+        "openapi_securityScheme_scopes": 26,
+        "mgmt_api_prm_scopes": 26,
+        "as_metadata_scopes": 13,
+        "mcp_prm_scopes": 13,
+        "x_oauth_scope_values_in_v1_ops": 19,
+        "in_openapi_not_in_mgmt_prm": "none",
+        "in_mgmt_prm_not_mcp": "analytics:write,analytics_config:read,analytics_config:write,auth:read,auth:write,database_token_access:read,database_token_access:write,domains:read,domains:write,organizations:write,rest:read,rest:write,secrets:write",
+        "in_mcp_not_in_mgmt_prm": "none",
+        "as_registration_endpoint": "https://api.supabase.com/platform/oauth/apps/register",
+        "as_grant_types": "authorization_code,refresh_token,urn:ietf:params:oauth:grant-type:jwt-bearer",
+        "as_metadata_status": 200,
+        "mcp_prm_status": 200
+      },
+      "evidence": "securityScheme scopes: analytics:read,analytics:write,analytics_config:read,analytics_config:write,auth:read,auth:write,database:read,database:write,database_token_access:read,database_token_access:write,domains:read,domains:write,edge_functions:read,edge_functions:write,environment:read,environment:write,organizations:read,organizations:write,projects:read,projects:write,rest:read,rest:write,secrets:read,secrets:write,storage:read,storage:write\nx-oauth-scope values on v1 operations: analytics:read,auth:read,auth:write,database:read,database:write,domains:read,domains:write,edge_functions:read,edge_functions:write,environment:read,environment:write,organizations:read,projects:read,projects:write,rest:read,rest:write,secrets:read,secrets:write,storage:read\nMCP prm scopes: analytics:read,database:read,database:write,edge_functions:read,edge_functions:write,environment:read,environment:write,organizations:read,projects:read,projects:write,secrets:read,storage:read,storage:write",
+      "durationMs": 1265
+    },
+    {
+      "id": "M00d",
+      "title": "M00d: organization entitlements, drift against the 2026-09-08 audit-integrity count (64 keys per org)",
+      "status": "info",
+      "detail": "orgs read: 4; keys per org: 64; identical key sets: yes",
+      "measurements": {
+        "org0_http": 200,
+        "org0_keys": 64,
+        "org0_class": "free/pro-class",
+        "org0_keyset_sha12": "b27527bf114f",
+        "org0_lw16_shaped_keys": "auth.custom_oauth.max_providers,project_scoped_roles",
+        "org1_http": 200,
+        "org1_keys": 64,
+        "org1_class": "team-class",
+        "org1_keyset_sha12": "b27527bf114f",
+        "org1_lw16_shaped_keys": "auth.custom_oauth.max_providers,project_scoped_roles",
+        "org2_http": 200,
+        "org2_keys": 64,
+        "org2_class": "free/pro-class",
+        "org2_keyset_sha12": "b27527bf114f",
+        "org2_lw16_shaped_keys": "auth.custom_oauth.max_providers,project_scoped_roles",
+        "org3_http": 200,
+        "org3_keys": 64,
+        "org3_class": "free/pro-class",
+        "org3_keyset_sha12": "b27527bf114f",
+        "org3_lw16_shaped_keys": "auth.custom_oauth.max_providers,project_scoped_roles",
+        "identical_keysets": "yes"
+      },
+      "durationMs": 1265
+    },
+    {
+      "id": "M00e",
+      "title": "M00e: member roles in the Team-plan lab org (counts only)",
+      "status": "info",
+      "detail": "roles: {\"Owner\":1,\"Administrator\":1}; Developer present: false; Read-only present: false",
+      "measurements": {
+        "http": 200,
+        "role_Owner": 1,
+        "role_Administrator": 1
+      },
+      "durationMs": 1265
+    },
+    {
+      "id": "M09a",
+      "title": "M09a: dynamic client registration is advertised; no metadata field offers project selection or member permissions",
+      "status": "pass",
+      "detail": "registration_endpoint advertised: yes; selection-shaped metadata keys: none. This is metadata only: the consent screen and token reach of a dynamically registered client are not read here (owner-gated)",
+      "measurements": {
+        "mcp_prm_status": 200,
+        "mcp_prm_keys": "resource,bearer_methods_supported,authorization_servers,resource_documentation,resource_name,scopes_supported",
+        "as_metadata_host_api_status": 200,
+        "as_metadata_host_mcp_status": 404,
+        "mcp_prm_root_status": 404,
+        "as_keys": "issuer,authorization_endpoint,token_endpoint,registration_endpoint,response_types_supported,response_modes_supported,grant_types_supported,token_endpoint_auth_methods_supported,code_challenge_methods_supported,scopes_supported,authorization_response_iss_parameter_supported,authorization_grant_profiles_supported",
+        "as_grant_types": "authorization_code,refresh_token,urn:ietf:params:oauth:grant-type:jwt-bearer",
+        "as_token_auth_methods": "client_secret_basic,client_secret_post",
+        "as_code_challenge_methods": "S256,plain",
+        "registration_path": "/platform/oauth/apps/register",
+        "mcp_prm_scopes": 13,
+        "mcp_prm_bearer_methods": "header"
+      },
+      "evidence": "as metadata scopes_supported: organizations:read,projects:read,projects:write,database:write,database:read,analytics:read,secrets:read,edge_functions:read,edge_functions:write,environment:read,environment:write,storage:read,storage:write\nprm resource_name: Supabase MCP (Beta)",
+      "durationMs": 165
+    },
+    {
+      "id": "M09b",
+      "title": "M09b: the MCP endpoint without a token answers 401 with a resource_metadata challenge; ?project_ref= is carried into the metadata URL unchecked",
+      "status": "pass",
+      "detail": "GET /mcp 401, with a made-up project_ref 401; the protected-resource document for a made-up project_ref reflects it in \"resource\" (yes), so the URL pin is not validated against anything before authentication",
+      "measurements": {
+        "no_token_status": 401,
+        "no_token_ref_status": 401,
+        "prm_with_fake_ref_status": 200,
+        "prm_reflects_project_ref": "yes"
+      },
+      "evidence": "no token: content-type: application/json; charset=utf-8 | www-authenticate: Bearer resource_metadata=\"https://mcp.supabase.com/.well-known/oauth-protected-resource/mcp\" {\"message\":\"No access token provided\"}\nno token + project_ref: content-type: application/json; charset=utf-8 | www-authenticate: Bearer resource_metadata=\"https://mcp.supabase.com/.well-known/oauth-protected-resource/mcp?project_ref=<ref>\"",
+      "durationMs": 165
+    }
+  ]
+}
