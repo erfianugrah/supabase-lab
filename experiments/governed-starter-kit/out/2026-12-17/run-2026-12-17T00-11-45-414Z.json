@@ -1,0 +1,372 @@
+{
+  "startedAt": "2026-12-17T00:11:45.414Z",
+  "finishedAt": "2026-12-17T00:14:55.844Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "governed-starter-kit",
+  "labCommit": "d7f89b1c",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "CL24.00",
+      "title": "CLI under test",
+      "status": "info",
+      "detail": "3.6.0",
+      "measurements": {
+        "cli_version": "3.6.0",
+        "reps": 2
+      },
+      "durationMs": 190429
+    },
+    {
+      "id": "CL24.01",
+      "title": "drift applied through the Management API SQL route",
+      "status": "pass",
+      "detail": "http 201",
+      "durationMs": 190429
+    },
+    {
+      "id": "CL24.default.plain.nodrift",
+      "title": "db diff default.plain.nodrift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 376,376",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "376,376",
+        "envelope_keys": "n/a",
+        "first_from": "stdout"
+      },
+      "evidence": "│\n▲  pg-delta does not manage these PostgreSQL object kinds: parameter ACL. Changes to these objects are omitted from the generated database diff.\n│",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.default.agent.nodrift",
+      "title": "db diff default.agent.nodrift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 244,244",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "244,244",
+        "envelope_keys": "diff,dropStatements,engine,file,files,message,schemas,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"diff\":\"\",\"file\":null,\"files\":[],\"schemas\":[],\"engine\":\"pg-delta\",\"dropStatements\":[],\"message\":\"Diff complete.\",\"target\":{\"kind\":\"linked\",\"project_ref\":\"<ref>\",\"project_name\":\"<project>\",\"environment\":\"production\"}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.default.json.nodrift",
+      "title": "db diff default.json.nodrift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 244,244",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "244,244",
+        "envelope_keys": "diff,dropStatements,engine,file,files,message,schemas,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"diff\":\"\",\"file\":null,\"files\":[],\"schemas\":[],\"engine\":\"pg-delta\",\"dropStatements\":[],\"message\":\"Diff complete.\",\"target\":{\"kind\":\"linked\",\"project_ref\":\"<ref>\",\"project_name\":\"<project>\",\"environment\":\"production\"}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra.plain.nodrift",
+      "title": "db diff migra.plain.nodrift",
+      "status": "info",
+      "detail": "exits 1,1; stdout bytes 0,0",
+      "measurements": {
+        "exit_codes": "1,1",
+        "stable": 1,
+        "stdout_bytes": "0,0",
+        "envelope_keys": "n/a",
+        "first_from": "stderr"
+      },
+      "evidence": "Target: project <project> (<ref>) · production\nInitialising login role...\nCreating shadow database...",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra.agent.nodrift",
+      "title": "db diff migra.agent.nodrift",
+      "status": "info",
+      "detail": "exits 1,1; stdout bytes 391,391",
+      "measurements": {
+        "exit_codes": "1,1",
+        "stable": 1,
+        "stdout_bytes": "391,391",
+        "envelope_keys": "_tag,error,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"target\":{\"kind\":\"linked\",\"project_ref\":\"<ref>\",\"project_name\":\"<project>\",\"environment\":\"production\"},\"_tag\":\"Error\",\"error\":{\"code\":\"MigraDiffError\",\"message\":\"error diffing schema: error running script:\\n[select_097e65a]: Executing query failed: getaddrinfo ENOTFOUND db.<ref>.supabase.co\\nPGDELTA_SCRIPT_ERROR\\nmain worker has been destroyed\"}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra.json.nodrift",
+      "title": "db diff migra.json.nodrift",
+      "status": "info",
+      "detail": "exits 1,1; stdout bytes 391,391",
+      "measurements": {
+        "exit_codes": "1,1",
+        "stable": 1,
+        "stdout_bytes": "391,391",
+        "envelope_keys": "_tag,error,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"target\":{\"kind\":\"linked\",\"project_ref\":\"<ref>\",\"project_name\":\"<project>\",\"environment\":\"production\"},\"_tag\":\"Error\",\"error\":{\"code\":\"MigraDiffError\",\"message\":\"error diffing schema: error running script:\\n[select_097e65a]: Executing query failed: getaddrinfo ENOTFOUND db.<ref>.supabase.co\\nPGDELTA_SCRIPT_ERROR\\nmain worker has been destroyed\"}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra-pooler.plain.nodrift",
+      "title": "db diff migra-pooler.plain.nodrift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 38,38",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "38,38",
+        "envelope_keys": "n/a",
+        "first_from": "stdout"
+      },
+      "evidence": "drop extension if exists \"pg_net\";",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra-pooler.agent.nodrift",
+      "title": "db diff migra-pooler.agent.nodrift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 280,280",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "280,280",
+        "envelope_keys": "diff,dropStatements,engine,file,files,message,schemas,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"diff\":\"drop extension if exists \\\"pg_net\\\";\\n\\n\\n\",\"file\":null,\"files\":[],\"schemas\":[],\"engine\":\"migra\",\"dropStatements\":[\"drop extension if exists \\\"pg_net\\\"\"],\"message\":\"Diff complete.\",\"target\":{\"kind\":\"db-url\",\"host\":\"<host>\",\"port\":5432}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra-pooler.json.nodrift",
+      "title": "db diff migra-pooler.json.nodrift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 280,280",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "280,280",
+        "envelope_keys": "diff,dropStatements,engine,file,files,message,schemas,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"diff\":\"drop extension if exists \\\"pg_net\\\";\\n\\n\\n\",\"file\":null,\"files\":[],\"schemas\":[],\"engine\":\"migra\",\"dropStatements\":[\"drop extension if exists \\\"pg_net\\\"\"],\"message\":\"Diff complete.\",\"target\":{\"kind\":\"db-url\",\"host\":\"<host>\",\"port\":5432}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.default.plain.drift",
+      "title": "db diff default.plain.drift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 504,504",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "504,504",
+        "envelope_keys": "n/a",
+        "first_from": "stdout"
+      },
+      "evidence": "│\n▲  pg-delta does not manage these PostgreSQL object kinds: parameter ACL. Changes to these objects are omitted from the generated database diff.\n│",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.default.agent.drift",
+      "title": "db diff default.agent.drift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 381,381",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "381,381",
+        "envelope_keys": "diff,dropStatements,engine,file,files,message,schemas,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"diff\":\"ALTER TABLE \\\"public\\\".\\\"items\\\"\\n  ADD COLUMN \\\"hotfix_note\\\" text;\\n\\nCREATE INDEX items_name_idx ON public.items USING btree (name);\\n\",\"file\":null,\"files\":[],\"schemas\":[],\"engine\":\"pg-delta\",\"dropStatements\":[],\"message\":\"Diff complete.\",\"target\":{\"kind\":\"linked\",\"project_ref\":\"<ref>\",\"project_name\":\"<project>\",\"environment\":\"production\"}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.default.json.drift",
+      "title": "db diff default.json.drift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 381,381",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "381,381",
+        "envelope_keys": "diff,dropStatements,engine,file,files,message,schemas,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"diff\":\"ALTER TABLE \\\"public\\\".\\\"items\\\"\\n  ADD COLUMN \\\"hotfix_note\\\" text;\\n\\nCREATE INDEX items_name_idx ON public.items USING btree (name);\\n\",\"file\":null,\"files\":[],\"schemas\":[],\"engine\":\"pg-delta\",\"dropStatements\":[],\"message\":\"Diff complete.\",\"target\":{\"kind\":\"linked\",\"project_ref\":\"<ref>\",\"project_name\":\"<project>\",\"environment\":\"production\"}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra.plain.drift",
+      "title": "db diff migra.plain.drift",
+      "status": "info",
+      "detail": "exits 1,1; stdout bytes 0,0",
+      "measurements": {
+        "exit_codes": "1,1",
+        "stable": 1,
+        "stdout_bytes": "0,0",
+        "envelope_keys": "n/a",
+        "first_from": "stderr"
+      },
+      "evidence": "Target: project <project> (<ref>) · production\nInitialising login role...\nCreating shadow database...",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra.agent.drift",
+      "title": "db diff migra.agent.drift",
+      "status": "info",
+      "detail": "exits 1,1; stdout bytes 391,391",
+      "measurements": {
+        "exit_codes": "1,1",
+        "stable": 1,
+        "stdout_bytes": "391,391",
+        "envelope_keys": "_tag,error,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"target\":{\"kind\":\"linked\",\"project_ref\":\"<ref>\",\"project_name\":\"<project>\",\"environment\":\"production\"},\"_tag\":\"Error\",\"error\":{\"code\":\"MigraDiffError\",\"message\":\"error diffing schema: error running script:\\n[select_097e65a]: Executing query failed: getaddrinfo ENOTFOUND db.<ref>.supabase.co\\nPGDELTA_SCRIPT_ERROR\\nmain worker has been destroyed\"}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra.json.drift",
+      "title": "db diff migra.json.drift",
+      "status": "info",
+      "detail": "exits 1,1; stdout bytes 391,391",
+      "measurements": {
+        "exit_codes": "1,1",
+        "stable": 1,
+        "stdout_bytes": "391,391",
+        "envelope_keys": "_tag,error,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"target\":{\"kind\":\"linked\",\"project_ref\":\"<ref>\",\"project_name\":\"<project>\",\"environment\":\"production\"},\"_tag\":\"Error\",\"error\":{\"code\":\"MigraDiffError\",\"message\":\"error diffing schema: error running script:\\n[select_097e65a]: Executing query failed: getaddrinfo ENOTFOUND db.<ref>.supabase.co\\nPGDELTA_SCRIPT_ERROR\\nmain worker has been destroyed\"}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra-pooler.plain.drift",
+      "title": "db diff migra-pooler.plain.drift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 164,164",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "164,164",
+        "envelope_keys": "n/a",
+        "first_from": "stdout"
+      },
+      "evidence": "drop extension if exists \"pg_net\";\nalter table \"public\".\"items\" add column \"hotfix_note\" text;\nCREATE INDEX items_name_idx ON public.items USING btree (name);",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra-pooler.agent.drift",
+      "title": "db diff migra-pooler.agent.drift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 416,416",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "416,416",
+        "envelope_keys": "diff,dropStatements,engine,file,files,message,schemas,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"diff\":\"drop extension if exists \\\"pg_net\\\";\\n\\nalter table \\\"public\\\".\\\"items\\\" add column \\\"hotfix_note\\\" text;\\n\\nCREATE INDEX items_name_idx ON public.items USING btree (name);\\n\\n\\n\",\"file\":null,\"files\":[],\"schemas\":[],\"engine\":\"migra\",\"dropStatements\":[\"drop extension if exists \\\"pg_net\\\"\"],\"message\":\"Diff complete.\",\"target\":{\"kind\":\"db-url\",\"host\":\"<host>\",\"port\":5432}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.migra-pooler.json.drift",
+      "title": "db diff migra-pooler.json.drift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 416,416",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stable": 1,
+        "stdout_bytes": "416,416",
+        "envelope_keys": "diff,dropStatements,engine,file,files,message,schemas,target",
+        "first_from": "stdout"
+      },
+      "evidence": "{\"diff\":\"drop extension if exists \\\"pg_net\\\";\\n\\nalter table \\\"public\\\".\\\"items\\\" add column \\\"hotfix_note\\\" text;\\n\\nCREATE INDEX items_name_idx ON public.items USING btree (name);\\n\\n\\n\",\"file\":null,\"files\":[],\"schemas\":[],\"engine\":\"migra\",\"dropStatements\":[\"drop extension if exists \\\"pg_net\\\"\"],\"message\":\"Diff complete.\",\"target\":{\"kind\":\"db-url\",\"host\":\"<host>\",\"port\":5432}}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.verdict",
+      "title": "exit code differs between drift and no drift",
+      "status": "info",
+      "detail": "drift exits [0,1], no-drift exits [0,1], differs false",
+      "measurements": {
+        "drift_exits": "0,1",
+        "nodrift_exits": "0,1",
+        "differs": 0
+      },
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.sync.plain.nodrift",
+      "title": "declarative sync --exit-code sync.plain.nodrift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 0,0",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stdout_bytes": "0,0"
+      },
+      "evidence": "Applying migration 20261217001432_create_items.sql...\nNo schema changes found",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.sync.agent.nodrift",
+      "title": "declarative sync --exit-code sync.agent.nodrift",
+      "status": "info",
+      "detail": "exits 0,0; stdout bytes 81,81",
+      "measurements": {
+        "exit_codes": "0,0",
+        "stdout_bytes": "81,81"
+      },
+      "evidence": "{\"changed\":false,\"sql\":\"\",\"destructive\":[],\"message\":\"No schema changes found.\"}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.sync.plain.drift",
+      "title": "declarative sync --exit-code sync.plain.drift",
+      "status": "info",
+      "detail": "exits 2,2; stdout bytes 0,0",
+      "measurements": {
+        "exit_codes": "2,2",
+        "stdout_bytes": "0,0"
+      },
+      "evidence": "Applying migration 20261217001432_create_items.sql...\nGenerated migration SQL:\nALTER TABLE \"public\".\"items\"",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.sync.agent.drift",
+      "title": "declarative sync --exit-code sync.agent.drift",
+      "status": "info",
+      "detail": "exits 2,2; stdout bytes 147,147",
+      "measurements": {
+        "exit_codes": "2,2",
+        "stdout_bytes": "147,147"
+      },
+      "evidence": "{\"changed\":true,\"sql\":\"ALTER TABLE \\\"public\\\".\\\"items\\\"\\n  ADD COLUMN \\\"hotfix_note\\\" text;\\n\",\"destructive\":[],\"message\":\"Schema changes found.\"}",
+      "durationMs": 190430
+    },
+    {
+      "id": "CL24.teardown",
+      "title": "project removed",
+      "status": "info",
+      "detail": "deleted kit-cl-diff-<id>: http 200",
+      "durationMs": 190430
+    }
+  ]
+}

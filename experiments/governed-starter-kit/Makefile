@@ -145,6 +145,24 @@ cm-probe: guard-tok
 		--experiment governed-starter-kit --out evidence/$(TS)
 	@echo "== evidence/$(TS)/ =="
 
+# CL24: `supabase db diff` exit code on drift (engine x env x state) plus
+# `db schema declarative sync --exit-code`, on a throwaway project removed at the
+# end. Needs the supabase CLI 3.6+ and Docker.
+#   sx SUPABASE_ACCESS_TOKEN -- make cli-probe
+# CL25 (hosted writes without --yes: db push, secrets set, config push, db query
+# --read-only escapes) reuses the target: make cli-probe CL_ONLY=CL25
+CL_PREFIX ?= kit-cl-
+CL_ONLY ?= CL24
+.PHONY: cli-probe
+cli-probe: guard-tok
+	@test -n "$(ORG_TEAM)" || (echo "no Team org slug - set ORG_TEAM=<slug> or fill supabase_org_id in secrets.tfvars"; exit 1)
+	@$(BUILD)
+	@mkdir -p evidence/$(TS)
+	@PVLAB_REF=none PVLAB_ORG_TEAM="$(ORG_TEAM)" PVLAB_PROJECT_PREFIX="$(CL_PREFIX)" \
+		$(RUNNER) --where local --only $(CL_ONLY) --destructive \
+		--experiment governed-starter-kit --out evidence/$(TS)
+	@echo "== evidence/$(TS)/ =="
+
 # K09: does a project-scoped role on production carry to its branches? Needs a
 # second Supabase account. roles-setup creates and keeps a kit-cm-roles-*
 # project; grant the second account a project-scoped role on it in the

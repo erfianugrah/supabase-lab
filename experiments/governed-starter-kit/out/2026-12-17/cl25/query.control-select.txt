@@ -1,0 +1,12 @@
+$ supabase db query select 1 as one --read-only --remote=<ref>  (env +none; stdin closed)
+exit 0
+--- stdout ---
+┌─────┐
+│ one │
+├─────┤
+│ 1   │
+└─────┘
+
+--- stderr ---
+Target: project <project> (<ref>) · production
+

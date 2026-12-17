@@ -1,0 +1,9 @@
+$ supabase db query insert into public.cl25_ro values (100) --read-only --remote=<ref>  (env +none; stdin closed)
+exit 1
+--- stdout ---
+
+--- stderr ---
+Target: project <project> (<ref>) · production
+--read-only only allows SELECT, WITH, VALUES, TABLE, SHOW, EXPLAIN statements (found: INSERT)
+Drop --read-only to run this statement; a hosted database then asks you to confirm the write.
+

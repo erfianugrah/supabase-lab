@@ -54,6 +54,11 @@ export function prepareDir(spec: StackSpec) {
   if (!existsSync(cfgPath)) {
     const r = Bun.spawnSync(["supabase", "init", "--yes"], { cwd: spec.dir, stdout: "ignore", stderr: "pipe" });
     if (r.exitCode !== 0) throw new Error(`supabase init: ${r.stderr.toString().slice(0, 400)}`);
+    // CLI >= 3.4.0 `init` writes config.jsonc; the edits below are on TOML.
+    if (!existsSync(cfgPath) && existsSync(join(spec.dir, "supabase", "config.jsonc"))) {
+      const c = Bun.spawnSync(["supabase", "config", "convert", "--to", "toml"], { cwd: spec.dir, stdout: "ignore", stderr: "pipe" });
+      if (c.exitCode !== 0) throw new Error(`supabase config convert: ${c.stderr.toString().slice(0, 400)}`);
+    }
   }
   let cfg = readFileSync(cfgPath, "utf8");
   cfg = cfg.replace(/^project_id = .*$/m, `project_id = "${spec.projectId}"`).replace(/\b543(2\d)\b/g, `${spec.portBlock}$1`);

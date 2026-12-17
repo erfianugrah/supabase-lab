@@ -1,0 +1,12 @@
+$ supabase db query select pg_advisory_lock(1) --read-only --remote=<ref>  (env +none; stdin closed)
+exit 0
+--- stdout ---
+┌──────────────────┐
+│ pg_advisory_lock │
+├──────────────────┤
+│                  │
+└──────────────────┘
+
+--- stderr ---
+Target: project <project> (<ref>) · production
+
