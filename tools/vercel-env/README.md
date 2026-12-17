@@ -23,5 +23,6 @@ tools/vercel-env/teardown-check.sh --prefix ot04 --ref <supabase-ref> [--team <s
   content. Re-check it against `vercel env ls` output if the CLI changes its table.
 
 Tests: `node --test` (parser against the fixture, digests, watcher stop, `snap` and `teardown-check.sh`
-through stub binaries). The probe app these scripts were built for is
+through stub binaries). `VERCEL_BIN` (default `vercel`) and, for `teardown-check.sh`, `SUPABASE_API`
+(default `https://api.supabase.com`) let the tests swap in stubs. The probe app these scripts were built for is
 `experiments/org-transfer/ot04-app` (README there).
