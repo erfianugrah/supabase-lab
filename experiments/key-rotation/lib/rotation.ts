@@ -270,6 +270,37 @@ export async function restProbe(
   return { status: res.status, code, text };
 }
 
+/**
+ * The PostgREST error code of a probe, or "" when the body carried none.
+ * Never the HTTP status: conflating the two is what left G34 unexplained.
+ */
+export function pgrstCode(p: RestProbe): string {
+  return p.code ?? "";
+}
+
+/** The four fields every key-rotation probe records (AGENTS.md key-rotation). */
+export interface ProbeFields {
+  pgrst_code: string;
+  http_status: number;
+  cached_kids: string[];
+  hub_jwks_kids: string[];
+  key_status: string;
+}
+
+/**
+ * Names of the four fields a probe failed to capture. A 2xx response has no
+ * PostgREST code, so pgrst_code counts as missing only on a non-2xx status.
+ */
+export function missingProbeFields(p: ProbeFields): string[] {
+  const missing: string[] = [];
+  const ok = p.http_status >= 200 && p.http_status < 300;
+  if (!ok && !p.pgrst_code) missing.push("pgrst_code");
+  if (p.cached_kids.length === 0) missing.push("cached_kids");
+  if (p.hub_jwks_kids.length === 0) missing.push("hub_jwks_kids");
+  if (!p.key_status || p.key_status === "not_found") missing.push("key_status");
+  return missing;
+}
+
 // ---- Key status lookup ----
 
 /**

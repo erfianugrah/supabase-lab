@@ -28,6 +28,8 @@ import {
   login,
   jwtHeader,
   restProbe,
+  pgrstCode,
+  missingProbeFields,
   listTpa,
   clearTpa,
   fetchJwks,
@@ -258,9 +260,9 @@ const mod: TestModule = {
         : { status: -1, code: "no_token", text: "" };
 
       probePoints.push({
-        old_pgrst_code: oldProbe.code ?? `HTTP_${oldProbe.status}`,
+        old_pgrst_code: pgrstCode(oldProbe),
         old_http_status: oldProbe.status,
-        new_pgrst_code: newProbe.code ?? `HTTP_${newProbe.status}`,
+        new_pgrst_code: pgrstCode(newProbe),
         new_http_status: newProbe.status,
         cached_kids: cachedKids,
         hub_jwks_kids: jwks.kids,
@@ -287,6 +289,16 @@ const mod: TestModule = {
     const hubJwksHasStandby = probePoints.every((p) =>
       p.hub_jwks_kids.includes(standby.kid),
     );
+    // Four-field rule: each probe (old and new token) must carry all four.
+    const missingByProbe = probePoints.flatMap((p, i) => {
+      const shared = { cached_kids: p.cached_kids, hub_jwks_kids: p.hub_jwks_kids };
+      const old = missingProbeFields({ ...shared, pgrst_code: p.old_pgrst_code, http_status: p.old_http_status, key_status: p.old_key_status });
+      const neu = missingProbeFields({ ...shared, pgrst_code: p.new_pgrst_code, http_status: p.new_http_status, key_status: p.new_key_status });
+      return [
+        ...(old.length ? [`#${i} old: ${old.join("+")}`] : []),
+        ...(neu.length ? [`#${i} new: ${neu.join("+")}`] : []),
+      ];
+    });
 
     results.push({
       id: "R02f",
@@ -341,6 +353,21 @@ const mod: TestModule = {
         : `kid ${standby.kid} missing from hub JWKS at some point`,
       measurements: {
         hub_has_standby_kid: String(hubJwksHasStandby),
+      },
+    });
+
+    results.push({
+      id: "R02j",
+      title: "Every probe recorded the four fields (pgrst_code, cached kids, hub JWKS, key status)",
+      status: probeCount > 0 && missingByProbe.length === 0 ? "pass" : "fail",
+      detail: probeCount === 0
+        ? "no probes completed"
+        : missingByProbe.length === 0
+          ? `all four fields present at all ${probeCount} probe points`
+          : `missing at ${missingByProbe.length} probe(s): ${missingByProbe.slice(0, 10).join("; ")}`,
+      measurements: {
+        probe_count: probeCount,
+        probes_missing_fields: missingByProbe.length,
       },
     });
 

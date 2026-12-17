@@ -25,6 +25,8 @@ import {
   login,
   jwtHeader,
   restProbe,
+  pgrstCode,
+  missingProbeFields,
   listTpa,
   clearTpa,
   fetchJwks,
@@ -277,7 +279,7 @@ const mod: TestModule = {
       const probe = await restProbe(spokeHost, spokeKeys.anon, revokeeToken);
 
       probePoints.push({
-        pgrst_code: probe.code ?? "",
+        pgrst_code: pgrstCode(probe),
         http_status: probe.status,
         cached_kids: cachedKids,
         hub_jwks_kids: jwks.kids,
@@ -292,6 +294,10 @@ const mod: TestModule = {
       (p) => p.old_key_status === "revoked",
     );
     const tokenAccepted = probePoints.every((p) => p.http_status < 400);
+    const missingByProbe = probePoints.flatMap((p, i) => {
+      const m = missingProbeFields({ ...p, key_status: p.old_key_status });
+      return m.length ? [`#${i}: ${m.join("+")}`] : [];
+    });
 
     results.push({
       id: "R03f",
@@ -314,6 +320,21 @@ const mod: TestModule = {
       evidence: probePoints.length > 0
         ? JSON.stringify(probePoints[0]).slice(0, 400)
         : undefined,
+    });
+
+    results.push({
+      id: "R03g",
+      title: "Every probe recorded the four fields (pgrst_code, cached kids, hub JWKS, key status)",
+      status: probeCount > 0 && missingByProbe.length === 0 ? "pass" : "fail",
+      detail: probeCount === 0
+        ? "no probes completed"
+        : missingByProbe.length === 0
+          ? `all four fields present at all ${probeCount} probe points`
+          : `missing at ${missingByProbe.length} probe(s): ${missingByProbe.slice(0, 10).join("; ")}`,
+      measurements: {
+        probe_count: probeCount,
+        probes_missing_fields: missingByProbe.length,
+      },
     });
 
     return results;
