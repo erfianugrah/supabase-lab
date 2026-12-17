@@ -1,0 +1,5 @@
+# bun test scans the repo; skip third-party checkouts under experiments/*/work/ (gitignored
+# clones), the Playwright specs pdf-corpus-graph/demo runs with its own config, and
+# Deno tests in Edge Function dirs (run with deno test)
+[test]
+pathIgnorePatterns = ["**/work/**", "**/node_modules/**", "experiments/pdf-corpus-graph/demo/e2e/**", "**/supabase/functions/**"]

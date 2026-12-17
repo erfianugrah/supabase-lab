@@ -32,6 +32,18 @@ const ALLOW = new Set<string>([
   "abcdefghijklmnopqrst",
   // the all-a placeholder a gateway fixture uses for a ref-shaped scope
   "aaaaaaaaaaaaaaaaaaaa",
+  // package and class names (`@modelcontextprotocol/sdk`, AWS `AccessTokenException`)
+  "modelcontextprotocol",
+  "accesstokenexception",
+  // placeholders in public vendor docs copied under docs/research/raw/2026-12-15-*:
+  // reversed alphabets (OAuth scoped-access guide), the Supabase Terraform provider
+  // docs' example project ref and organization id, and the image host every public
+  // supabase.com changelog entry embeds. None is a lab or customer id.
+  "zyxwvutsrqponmlkjihg",
+  "tsrqponmlkjihgfedcba",
+  "mayuaycdtijbctgqbycg",
+  "nknnyrtlhxudbsbuazsu",
+  "obuldanrptloktxcffvn",
 ]);
 
 // The redactor's own pattern (letter/digit bounded, JSON escapes count as a
@@ -61,6 +73,16 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 // Example addresses are fine: example.com, the reserved lab.test / lab.invalid
 // fixture domains, and the disposable-domain LIKE pattern S19 sends.
 const EMAIL_ALLOW = /@example\.(com|org|net)$|@supabase\.com$|@lab\.(test|invalid)$|^%@mailinator\.com$/;
+// Email-shaped strings in public vendor docs under docs/research/raw/2026-12-15-*:
+// DSN placeholders (password@host), a package spec, a SQL alias and a LIKE pattern.
+const VENDOR_EMAIL = new Set<string>([
+  "sql@logs.sql",
+  "supabase@v2.stable",
+  "pass@your-private-endpoint.vpce.amazonaws.com",
+  "sbp_111222333aaabbbccc@db.YOUR",
+  "sbp_111222333aaabbbccc@aws-1-us-west-1.pooler.supabase.com",
+  "%@supabase.io",
+]);
 
 /**
  * Tracked prose and published artifacts, PLUS untracked files that git would
@@ -86,7 +108,7 @@ describe("tracked prose, source and config carry no project ref, hostname, email
     test(rel, async () => {
       const text = await Bun.file(resolve(ROOT, rel)).text();
       const refs = [...new Set((text.match(REF) ?? []).filter((t) => !ALLOW.has(t)))];
-      const emails = [...new Set((text.match(EMAIL) ?? []).filter((e) => !EMAIL_ALLOW.test(e)))];
+      const emails = [...new Set((text.match(EMAIL) ?? []).filter((e) => !EMAIL_ALLOW.test(e) && !VENDOR_EMAIL.has(e)))];
       const creds = [...new Set((text.match(CRED) ?? []).filter((c) => !CRED_ALLOW.has(c)))];
       expect({ refs, emails, creds }).toEqual({ refs: [], emails: [], creds: [] });
     });

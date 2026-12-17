@@ -7,8 +7,9 @@ set -eu
 BURST=${BURST:-12}
 ROUNDS=${ROUNDS:-3}
 mkdir -p "$OUT"
+IFS= read -r VNP_TOK < "$TOKEN_FILE" || [ -n "${VNP_TOK:-}" ]
 one() { # region round idx
-  printf 'x-vnp-token: %s\n' "$(cat "$TOKEN_FILE")" | curl -s --max-time 60 -H @- "$BASE/api/$1?op=headers&marker=egress-$2-$3" \
+  printf 'x-vnp-token: %s\n' "$VNP_TOK" | curl -s --max-time 60 -H @- "$BASE/api/$1?op=headers&marker=egress-$2-$3" \
     | jq -r --arg r "$1" '[$r, .result.headers_seen_by_postgrest["cf-connecting-ip"], .result.headers_seen_by_postgrest["cf-ray"]] | @tsv'
 }
 : > "$OUT/egress.tsv"

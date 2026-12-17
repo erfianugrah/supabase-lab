@@ -6,8 +6,9 @@
 set -eu
 RUN=${1:?run label}
 mkdir -p "$OUT"
+IFS= read -r VNP_TOK < "$TOKEN_FILE" || [ -n "${VNP_TOK:-}" ]
 call() { # region op-query outfile
-  printf 'x-vnp-token: %s\n' "$(cat "$TOKEN_FILE")" | curl -s --max-time 400 -H @- "$BASE/api/$1?$2" > "$OUT/$3.json" || echo "curl exit $? for $3" >&2
+  printf 'x-vnp-token: %s\n' "$VNP_TOK" | curl -s --max-time 400 -H @- "$BASE/api/$1?$2" > "$OUT/$3.json" || echo "curl exit $? for $3" >&2
   printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$3" "$(jq -r '.wallMs // "ERR"' "$OUT/$3.json" 2>/dev/null || echo ERR)"
 }
 for spec in "env:op=env" \
