@@ -260,7 +260,7 @@ and paid add-on the same day.
   without the password and pass `{ ...process.env, PGPASSWORD }` (the CLI's
   `--db-url` resolves a missing password from PGPASSWORD, in libpq order), `-e NAME`
   for docker, a 0600 file for `aws ssm send-command --parameters file://`
-  (privatelink-aws `suite.sh` does not yet: work-supabase-lab#418). A
+  (privatelink-aws `suite.sh` writes it with `mktemp` and removes it on exit). A
   CLI with no env path (`projects create --db-password`, `wrangler hyperdrive
   create`) takes an `argv-secret-ok: <reason>` comment.
   `harness/src/shell-secrets.test.ts` does the same for every `experiments/` and

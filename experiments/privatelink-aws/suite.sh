@@ -74,6 +74,11 @@ done
 
 SVCNET_DNS=$(tofu output -raw service_network_dns 2>/dev/null || true)
 
+# The payload carries the DB password, PAT and anon key: mktemp creates it
+# 0600, and the trap removes it however the script exits.
+PAYLOAD=$(mktemp "${TMPDIR:-/tmp}/pvlab-run-$TS.XXXXXX")
+trap 'rm -f "$PAYLOAD"' EXIT
+
 JQ_DBPW="$DBPW" JQ_TOK="$TOK" JQ_ANON="$ANON" \
 jq -n --arg get "$GET_URL" --arg put "$PUT_URL" --arg d "$DESTRUCTIVE" --arg svcnet "$SVCNET_DNS" \
 	'$ENV.JQ_DBPW as $dbpw | $ENV.JQ_TOK as $tok | $ENV.JQ_ANON as $anon | {
@@ -83,8 +88,9 @@ jq -n --arg get "$GET_URL" --arg put "$PUT_URL" --arg d "$DESTRUCTIVE" --arg svc
     "export DB_PASSWORD=\"" + $dbpw + "\" SUPABASE_ANON_KEY=\"" + $anon + "\" SUPABASE_ACCESS_TOKEN=\"" + $tok + "\" PVLAB_ENDPOINT_SERVICE_NETWORK_DNS=\"" + $svcnet + "\"; pvlab --where runner --out /tmp/pvlab " + $d,
     "aws s3 cp \"$(ls -t /tmp/pvlab/run-*.json | head -1)\" \"" + $put + "\" && echo artifact-uploaded"
   ]
-}' > "/tmp/pvlab-run-$TS.json"
-ssm "/tmp/pvlab-run-$TS.json" runner | tail -25
+}' > "$PAYLOAD"
+ssm "$PAYLOAD" runner | tail -25
+rm -f "$PAYLOAD"
 aws s3 cp "s3://$BUCKET/artifacts/runner-$TS.json" "$EVID/runner.json" --quiet
 
 echo "== 4/5 run the local-side battery =="
