@@ -1,0 +1,827 @@
+{
+  "startedAt": "2026-12-16T23:05:38.239Z",
+  "finishedAt": "2026-12-16T23:08:45.234Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "sdk-clients",
+  "labCommit": "d67e7753",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "SDK01-auth-ready",
+      "title": "SDK01: seconds from schema apply until Auth admin create-user answers 200",
+      "status": "info",
+      "measurements": {
+        "seconds": 0.5,
+        "statuses": "200"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "SDK01-safeupdate",
+      "title": "SDK01: database-side guard behind the unfiltered-write errors (role settings)",
+      "status": "info",
+      "measurements": {
+        "role_settings": "[{\"rolname\":\"authenticator\",\"cfg\":\"{\\\"session_preload_libraries=supautils, safeupdate\\\",statement_timeout=8s,lock_timeout=8s}\"},{\"rolname\":\"service_role\",\"cfg\":null}]",
+        "libraries": "[{\"name\":\"session_preload_libraries\",\"setting\":\"supautils\"},{\"name\":\"shared_preload_libraries\",\"setting\":\"pg_stat_statements, pgaudit, plpgsql, plpgsql_check, pg_cron, pg_net, pgsodium, auto_explain, pg_tle, plan_filter, supabase_vault\"}]"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "SDK01-toolchain",
+      "title": "SDK01: toolchains",
+      "status": "info",
+      "measurements": {
+        "go": "go version go1.27.5 darwin/arm64",
+        "go_mod_floor": "go 1.26 (module files)",
+        "sdk_modules": "supabase-go v0.1.0-alpha.9; supabase-go/auth v0.1.0-alpha.8; supabase-go/core v0.1.0-alpha.6; supabase-go/postgrest v0.1.0-alpha.6",
+        "python": "3.13 stdlib venv per SDK version (uv not installed on this host)",
+        "org_plan": "Team-plan lab org",
+        "region": "ap-southeast-1",
+        "project_created": "2026-12-16T23:05:38.241Z",
+        "project_healthy_s": 12
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO01-admin-create",
+      "title": "GO01: Auth Admin CreateUser with the secret key",
+      "status": "pass",
+      "measurements": {
+        "users_created": 2,
+        "admin_requests": "{\"POST /auth/v1/admin/users\":2}"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO01-signin",
+      "title": "GO01: password sign-in through the publishable key",
+      "status": "pass",
+      "measurements": {
+        "aal": "aal1",
+        "alg": "ES256",
+        "kid_present": "true",
+        "lifetime_s": 3600,
+        "refresh_token_len_gt0": "true",
+        "role": "authenticated",
+        "sub_matches_admin_id": "true",
+        "typ": "JWT"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO01-claims-valid",
+      "title": "GO01: GetClaims on a valid token, 25 calls",
+      "status": "pass",
+      "measurements": {
+        "calls": 25,
+        "email_matches": "true",
+        "error": "",
+        "expires_in_s": 3598,
+        "header_alg": "ES256",
+        "header_kid_present": "true",
+        "jwks_fetches": 1,
+        "requests": "{\"GET /auth/v1/.well-known/jwks.json\":1}",
+        "role": "authenticated",
+        "server_verifications": 0,
+        "sub_matches": "true"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO01-claims-tampered",
+      "title": "GO01: GetClaims on tampered tokens",
+      "status": "pass",
+      "detail": "signature-trailing-bits-only changes the string but not the decoded signature bytes: accepting it is not a forgery",
+      "measurements": {
+        "payload-sub-swapped": "rejected ErrInvalidSignature requests={} err=auth: JWT signature is invalid",
+        "signature-middle-char-flipped": "rejected ErrInvalidSignature requests={} err=auth: JWT signature is invalid",
+        "signature-trailing-bits-only": "ACCEPTED  requests={} err=",
+        "signature-stripped": "rejected ErrMalformedJWT requests={} err=auth: JWT is malformed",
+        "alg-none": "rejected ErrMalformedJWT requests={} err=auth: JWT is malformed",
+        "alg-hs256-no-kid-garbage-sig": "rejected  auth_http=403 code=bad_jwt requests={\"GET /auth/v1/user\":1} err=auth: invalid JWT: unable to parse or verify signature, token signatur...",
+        "not-a-jwt": "rejected ErrMalformedJWT requests={} err=auth: JWT is malformed",
+        "empty": "rejected ErrMissingJWT requests={} err=auth: JWT is required"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO01-rest-tampered",
+      "title": "GO01: the same tampered tokens sent to PostgREST through the SDK",
+      "status": "info",
+      "measurements": {
+        "payload-sub-swapped": "rows=0 http=401 code=PGRST301 No suitable key or wrong key type",
+        "signature-middle-char-flipped": "rows=0 http=401 code=PGRST301 No suitable key or wrong key type",
+        "signature-trailing-bits-only": "rows=2 http=200 code=- ",
+        "signature-stripped": "rows=0 http=401 code=PGRST301 No suitable key or wrong key type",
+        "alg-none": "rows=0 http=401 code=PGRST301 Wrong or unsupported encoding algorithm",
+        "alg-hs256-no-kid-garbage-sig": "rows=0 http=401 code=PGRST301 No suitable key or wrong key type",
+        "not-a-jwt": "rows=0 http=401 code=PGRST301 Expected 3 parts in JWT; got 2"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO01-rls-select",
+      "title": "GO01: RLS-governed select as two users, with controls",
+      "status": "pass",
+      "measurements": {
+        "user-a": "rows=2 owners={\"A\":2} http=200 code=- ",
+        "user-b": "rows=1 owners={\"B\":1} http=200 code=- ",
+        "user-a-filters-b": "rows=0 owners={} http=200 code=- ",
+        "no-token-publishable-only": "rows=0 owners={} http=401 code=42501 permission denied for table practice_logs",
+        "secret-key-control": "rows=3 owners={\"A\":2,\"B\":1} http=200 code=- "
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO01-unfiltered-writes",
+      "title": "GO01 (extra): Go SDK Update/Delete with no filter",
+      "status": "info",
+      "measurements": {
+        "delete_error": "postgrest: DELETE requires a WHERE clause (code 21000, HTTP 400)",
+        "delete_requests": "{\"DELETE /rest/v1/go_scratch\":1}",
+        "insert_error": "<nil>",
+        "update_error": "postgrest: UPDATE requires a WHERE clause (code 21000, HTTP 400)",
+        "update_requests": "{\"PATCH /rest/v1/go_scratch\":1}",
+        "scratch_rows_after_delete_sql": "3"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO01-requests",
+      "title": "GO01: requests the SDK sent, per client",
+      "status": "info",
+      "measurements": {
+        "admin": "{\"GET /rest/v1/practice_logs\":1,\"POST /auth/v1/admin/users\":2,\"POST /rest/v1/practice_logs\":1}",
+        "publishable": "{\"GET /rest/v1/practice_logs\":29,\"POST /auth/v1/token\":2}",
+        "verifier": "{\"GET /auth/v1/.well-known/jwks.json\":1,\"GET /auth/v1/user\":1}"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO01-sql-crosscheck",
+      "title": "GO01: SQL cross-check of the seeded rows",
+      "status": "pass",
+      "measurements": {
+        "practice_logs_rows": "3"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO02-coverage",
+      "title": "GO02: Storage, Functions and Realtime on the Go client",
+      "status": "pass",
+      "detail": "blog: Storage, Edge Functions and Realtime 'come in later releases'",
+      "measurements": {
+        "compile_exit": 1,
+        "compile_errors": "client.Storage, client.Functions, client.Realtime",
+        "public_packages": 15,
+        "packages_matching_storage_functions_realtime": "none",
+        "sdk_modules": "supabase-go v0.1.0-alpha.9; supabase-go/auth v0.1.0-alpha.8; supabase-go/core v0.1.0-alpha.6; supabase-go/postgrest v0.1.0-alpha.6"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "GO02-fallback",
+      "title": "GO02: Storage with plain net/http and the user token (SDK has no Storage)",
+      "status": "info",
+      "measurements": {
+        "upload-owner": "http=200 {\"Key\":\"go02/<A>/a.txt\",\"Id\":\"bdfd7b71-8b68-4d96-87ae-05e59711580e\",\"version\":\"0ade212b-84f9-46f6-bda3-bb5cd19...",
+        "upload-other-into-owner-folder": "http=400 {\"statusCode\":\"403\",\"error\":\"Unauthorized\",\"message\":\"new row violates row-level security policy\",\"code\":\"Acce...",
+        "download-owner": "http=200 owner upload mxqqo0jl",
+        "download-other": "http=400 {\"statusCode\":\"404\",\"error\":\"not_found\",\"message\":\"Object not found\",\"code\":\"NoSuchKey\"}",
+        "list-other": "http=200 []"
+      },
+      "durationMs": 186993
+    },
+    {
+      "id": "PY01-unfiltered-update",
+      "title": "PY01-unfiltered-update",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "table=py01_nf_2_34_1 outcome=raised exc=APIError msg={'message': 'UPDATE requires a WHERE clause', 'code': '21000', 'hint': None, 'details': None} code=21000 requests_sent=[\"PATCH https py01_nf_2_34_1? -> 400\"] rows_before=3 rows_after=3 state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_2_34_2": "table=py01_nf_2_34_2 outcome=raised exc=APIError msg={'message': 'UPDATE requires a WHERE clause', 'code': '21000', 'hint': None, 'details': None} code=21000 requests_sent=[\"PATCH https py01_nf_2_34_2? -> 400\"] rows_before=3 rows_after=3 state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a3": "table=py01_nf_3_0_0a3 outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all() right after update() to run it without a filter on purpose. requests_sent=[] rows_before=3 rows_after=3 state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a4": "table=py01_nf_3_0_0a4 outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all() right after update() to run it without a filter on purpose. requests_sent=[] rows_before=3 rows_after=3 state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a5": "table=py01_nf_3_0_0a5 outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all() right after update() to run it without a filter on purpose. requests_sent=[] rows_before=3 rows_after=3 state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-unfiltered-delete",
+      "title": "PY01-unfiltered-delete",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "table=py01_nf_2_34_1 outcome=raised exc=APIError msg={'message': 'DELETE requires a WHERE clause', 'code': '21000', 'hint': None, 'details': None} code=21000 requests_sent=[\"DELETE https py01_nf_2_34_1? -> 400\"] rows_before=3 rows_after=3 state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_2_34_2": "table=py01_nf_2_34_2 outcome=raised exc=APIError msg={'message': 'DELETE requires a WHERE clause', 'code': '21000', 'hint': None, 'details': None} code=21000 requests_sent=[\"DELETE https py01_nf_2_34_2? -> 400\"] rows_before=3 rows_after=3 state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a3": "table=py01_nf_3_0_0a3 outcome=raised exc=ValueError msg=delete() has no filter that says which rows it affects. Add one, such as eq(), or call all() right after delete() to run it without a filter on purpose. requests_sent=[] rows_before=3 rows_after=3 state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a4": "table=py01_nf_3_0_0a4 outcome=raised exc=ValueError msg=delete() has no filter that says which rows it affects. Add one, such as eq(), or call all() right after delete() to run it without a filter on purpose. requests_sent=[] rows_before=3 rows_after=3 state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a5": "table=py01_nf_3_0_0a5 outcome=raised exc=ValueError msg=delete() has no filter that says which rows it affects. Add one, such as eq(), or call all() right after delete() to run it without a filter on purpose. requests_sent=[] rows_before=3 rows_after=3 state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-update-all",
+      "title": "PY01-update-all",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=no .all() method exc=AttributeError msg='SyncSelectRequestBuilder' object has no attribute 'all'",
+        "v_2_34_2": "outcome=no .all() method exc=AttributeError msg='SyncSelectRequestBuilder' object has no attribute 'all'",
+        "v_3_0_0a3": "table=py01_all_3_0_0a3 outcome=raised exc=PostgrestAPIError requests_sent=[\"PATCH https py01_all_3_0_0a3? -> 400\"] state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a4": "table=py01_all_3_0_0a4 outcome=raised exc=PostgrestAPIError requests_sent=[\"PATCH https py01_all_3_0_0a4? -> 400\"] state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a5": "table=py01_all_3_0_0a5 outcome=raised exc=PostgrestAPIError requests_sent=[\"PATCH https py01_all_3_0_0a5? -> 400\"] state_after=alpha:0,beta:0,gamma:0"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-filter-matrix[eq]",
+      "title": "PY01-filter-matrix[eq]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=returned requests_sent=[\"PATCH https py01_t?body=eq.alpha -> 200\"] rows_changed=1",
+        "v_2_34_2": "outcome=returned requests_sent=[\"PATCH https py01_t?body=eq.alpha -> 200\"] rows_changed=1",
+        "v_3_0_0a3": "outcome=returned requests_sent=[\"PATCH https py01_t?body=eq.alpha -> 204\"] rows_changed=1",
+        "v_3_0_0a4": "outcome=returned requests_sent=[\"PATCH https py01_t?body=eq.alpha -> 204\"] rows_changed=1",
+        "v_3_0_0a5": "outcome=returned requests_sent=[\"PATCH https py01_t?body=eq.alpha -> 204\"] rows_changed=1"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-filter-matrix[in_]",
+      "title": "PY01-filter-matrix[in_]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=returned requests_sent=[\"PATCH https py01_t?body=in.%28alpha%2Cbeta%29 -> 200\"] rows_changed=2",
+        "v_2_34_2": "outcome=returned requests_sent=[\"PATCH https py01_t?body=in.%28alpha%2Cbeta%29 -> 200\"] rows_changed=2",
+        "v_3_0_0a3": "outcome=returned requests_sent=[\"PATCH https py01_t?body=in.(alpha,beta) -> 204\"] rows_changed=2",
+        "v_3_0_0a4": "outcome=returned requests_sent=[\"PATCH https py01_t?body=in.(alpha,beta) -> 204\"] rows_changed=2",
+        "v_3_0_0a5": "outcome=returned requests_sent=[\"PATCH https py01_t?body=in.(alpha,beta) -> 204\"] rows_changed=2"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-filter-matrix[match]",
+      "title": "PY01-filter-matrix[match]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=returned requests_sent=[\"PATCH https py01_t?body=eq.alpha -> 200\"] rows_changed=1",
+        "v_2_34_2": "outcome=returned requests_sent=[\"PATCH https py01_t?body=eq.alpha -> 200\"] rows_changed=1",
+        "v_3_0_0a3": "outcome=returned requests_sent=[\"PATCH https py01_t?body=eq.alpha -> 204\"] rows_changed=1",
+        "v_3_0_0a4": "outcome=returned requests_sent=[\"PATCH https py01_t?body=eq.alpha -> 204\"] rows_changed=1",
+        "v_3_0_0a5": "outcome=returned requests_sent=[\"PATCH https py01_t?body=eq.alpha -> 204\"] rows_changed=1"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-filter-matrix[or_]",
+      "title": "PY01-filter-matrix[or_]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=returned requests_sent=[\"PATCH https py01_t?or=%28body.eq.alpha%2Cbody.eq.beta%29 -> 200\"] rows_changed=2",
+        "v_2_34_2": "outcome=returned requests_sent=[\"PATCH https py01_t?or=%28body.eq.alpha%2Cbody.eq.beta%29 -> 200\"] rows_changed=2",
+        "v_3_0_0a3": "outcome=returned requests_sent=[\"PATCH https py01_t?or=(body.eq.alpha,body.eq.beta) -> 204\"] rows_changed=2",
+        "v_3_0_0a4": "outcome=returned requests_sent=[\"PATCH https py01_t?or=(body.eq.alpha,body.eq.beta) -> 204\"] rows_changed=2",
+        "v_3_0_0a5": "outcome=returned requests_sent=[\"PATCH https py01_t?or=(body.eq.alpha,body.eq.beta) -> 204\"] rows_changed=2"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-filter-matrix[not_.eq]",
+      "title": "PY01-filter-matrix[not_.eq]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=returned requests_sent=[\"PATCH https py01_t?body=not.eq.alpha -> 200\"] rows_changed=2",
+        "v_2_34_2": "outcome=returned requests_sent=[\"PATCH https py01_t?body=not.eq.alpha -> 200\"] rows_changed=2",
+        "v_3_0_0a3": "outcome=returned requests_sent=[\"PATCH https py01_t?body=not.eq.alpha -> 204\"] rows_changed=2",
+        "v_3_0_0a4": "outcome=returned requests_sent=[\"PATCH https py01_t?body=not.eq.alpha -> 204\"] rows_changed=2",
+        "v_3_0_0a5": "outcome=returned requests_sent=[\"PATCH https py01_t?body=not.eq.alpha -> 204\"] rows_changed=2"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-filter-matrix[neq]",
+      "title": "PY01-filter-matrix[neq]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=returned requests_sent=[\"PATCH https py01_t?body=neq.alpha -> 200\"] rows_changed=2",
+        "v_2_34_2": "outcome=returned requests_sent=[\"PATCH https py01_t?body=neq.alpha -> 200\"] rows_changed=2",
+        "v_3_0_0a3": "outcome=returned requests_sent=[\"PATCH https py01_t?body=neq.alpha -> 204\"] rows_changed=2",
+        "v_3_0_0a4": "outcome=returned requests_sent=[\"PATCH https py01_t?body=neq.alpha -> 204\"] rows_changed=2",
+        "v_3_0_0a5": "outcome=returned requests_sent=[\"PATCH https py01_t?body=neq.alpha -> 204\"] rows_changed=2"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-filter-matrix[order+limit only]",
+      "title": "PY01-filter-matrix[order+limit only]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=raised exc=APIError msg={'message': 'UPDATE requires a WHERE clause', 'code': '21000', 'hint': None, 'details': None} requests_sent=[\"PATCH https py01_t?order=id.asc&limit=1 -> 400\"] rows_changed=0",
+        "v_2_34_2": "outcome=raised exc=APIError msg={'message': 'UPDATE requires a WHERE clause', 'code': '21000', 'hint': None, 'details': None} requests_sent=[\"PATCH https py01_t?order=id.asc&limit=1 -> 400\"] rows_changed=0",
+        "v_3_0_0a3": "outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all requests_sent=[] rows_changed=0",
+        "v_3_0_0a4": "outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all requests_sent=[] rows_changed=0",
+        "v_3_0_0a5": "outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all requests_sent=[] rows_changed=0"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-filter-matrix[range only]",
+      "title": "PY01-filter-matrix[range only]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=raised exc=APIError msg={'message': 'UPDATE requires a WHERE clause', 'code': '21000', 'hint': None, 'details': None} requests_sent=[\"PATCH https py01_t?offset=0&limit=1 -> 400\"] rows_changed=0",
+        "v_2_34_2": "outcome=raised exc=APIError msg={'message': 'UPDATE requires a WHERE clause', 'code': '21000', 'hint': None, 'details': None} requests_sent=[\"PATCH https py01_t?offset=0&limit=1 -> 400\"] rows_changed=0",
+        "v_3_0_0a3": "outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all requests_sent=[] rows_changed=0",
+        "v_3_0_0a4": "outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all requests_sent=[] rows_changed=0",
+        "v_3_0_0a5": "outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all requests_sent=[] rows_changed=0"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-filter-matrix[embedded-resource filter only]",
+      "title": "PY01-filter-matrix[embedded-resource filter only]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=raised exc=APIError msg={'message': \"'other' is not an embedded resource in this request\", 'code': 'PGRST108', 'hint': \"Verify that 'other' is included in the 'select' query parameter.\", 'details': None} requests_sent=[\"PATCH https py01_t?other.name=eq.x -> 400\"] rows_changed=0",
+        "v_2_34_2": "outcome=raised exc=APIError msg={'message': \"'other' is not an embedded resource in this request\", 'code': 'PGRST108', 'hint': \"Verify that 'other' is included in the 'select' query parameter.\", 'details': None} requests_sent=[\"PATCH https py01_t?other.name=eq.x -> 400\"] rows_changed=0",
+        "v_3_0_0a3": "outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all requests_sent=[] rows_changed=0",
+        "v_3_0_0a4": "outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all requests_sent=[] rows_changed=0",
+        "v_3_0_0a5": "outcome=raised exc=ValueError msg=update() has no filter that says which rows it affects. Add one, such as eq(), or call all requests_sent=[] rows_changed=0"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-filter-matrix[gte on id]",
+      "title": "PY01-filter-matrix[gte on id]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=returned requests_sent=[\"PATCH https py01_t?id=gte.0 -> 200\"] rows_changed=3",
+        "v_2_34_2": "outcome=returned requests_sent=[\"PATCH https py01_t?id=gte.0 -> 200\"] rows_changed=3",
+        "v_3_0_0a3": "outcome=returned requests_sent=[\"PATCH https py01_t?id=gte.0 -> 204\"] rows_changed=3",
+        "v_3_0_0a4": "outcome=returned requests_sent=[\"PATCH https py01_t?id=gte.0 -> 204\"] rows_changed=3",
+        "v_3_0_0a5": "outcome=returned requests_sent=[\"PATCH https py01_t?id=gte.0 -> 204\"] rows_changed=3"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-write-insert",
+      "title": "PY01-write-insert",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "result=APIResponse data=list[1]",
+        "v_2_34_2": "result=APIResponse data=list[1]",
+        "v_3_0_0a3": "result=None",
+        "v_3_0_0a4": "result=None",
+        "v_3_0_0a5": "result=None"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-write-insert-select",
+      "title": "PY01-write-insert-select",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "result=APIResponse data=list[1] rows=[\"w2\"]",
+        "v_2_34_2": "result=APIResponse data=list[1] rows=[\"w2\"]",
+        "v_3_0_0a3": "result=APIResponse data=list[1] rows=[\"w2\"]",
+        "v_3_0_0a4": "result=APIResponse data=list[1] rows=[\"w2\"]",
+        "v_3_0_0a5": "result=APIResponse data=list[1] rows=[\"w2\"]"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-write-update",
+      "title": "PY01-write-update",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "result=APIResponse data=list[1]",
+        "v_2_34_2": "result=APIResponse data=list[1]",
+        "v_3_0_0a3": "result=None",
+        "v_3_0_0a4": "result=None",
+        "v_3_0_0a5": "result=None"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-write-update-select",
+      "title": "PY01-write-update-select",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "result=APIResponse data=list[1] rows=[{\"id\":34,\"body\":\"w1\",\"n\":3}]",
+        "v_2_34_2": "result=APIResponse data=list[1] rows=[{\"id\":86,\"body\":\"w1\",\"n\":3}]",
+        "v_3_0_0a3": "result=APIResponse data=list[1] rows=[{\"id\":138,\"body\":\"w1\",\"n\":3}]",
+        "v_3_0_0a4": "result=APIResponse data=list[1] rows=[{\"id\":190,\"body\":\"w1\",\"n\":3}]",
+        "v_3_0_0a5": "result=APIResponse data=list[1] rows=[{\"id\":242,\"body\":\"w1\",\"n\":3}]"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-write-delete",
+      "title": "PY01-write-delete",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "result=APIResponse data=list[1]",
+        "v_2_34_2": "result=APIResponse data=list[1]",
+        "v_3_0_0a3": "result=None",
+        "v_3_0_0a4": "result=None",
+        "v_3_0_0a5": "result=None"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-write-prefer-header",
+      "title": "PY01-write-prefer-header",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "sent=[\"POST py01_t prefer=return=representation\",\"POST py01_t?select=id prefer=return=representation\"]",
+        "v_2_34_2": "sent=[\"POST py01_t prefer=return=representation\",\"POST py01_t?select=id prefer=return=representation\"]",
+        "v_3_0_0a3": "sent=[\"POST py01_t prefer=return=minimal\",\"POST py01_t?select=id prefer=return=representation\"]",
+        "v_3_0_0a4": "sent=[\"POST py01_t prefer=return=minimal\",\"POST py01_t?select=id prefer=return=representation\"]",
+        "v_3_0_0a5": "sent=[\"POST py01_t prefer=return=minimal\",\"POST py01_t?select=id prefer=return=representation\"]"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-immutable-dropped-return",
+      "title": "PY01-immutable-dropped-return",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "rows_returned=[\"alpha\"] requests_sent=[\"GET https py01_t?select=id%2Cbody&body=eq.alpha -> 200\"]",
+        "v_2_34_2": "rows_returned=[\"alpha\"] requests_sent=[\"GET https py01_t?select=id%2Cbody&body=eq.alpha -> 200\"]",
+        "v_3_0_0a3": "rows_returned=[\"alpha\",\"beta\",\"gamma\"] requests_sent=[\"GET https py01_t?select=id,body -> 200\"]",
+        "v_3_0_0a4": "rows_returned=[\"alpha\",\"beta\",\"gamma\"] requests_sent=[\"GET https py01_t?select=id,body -> 200\"]",
+        "v_3_0_0a5": "rows_returned=[\"alpha\",\"beta\",\"gamma\"] requests_sent=[\"GET https py01_t?select=id,body -> 200\"]"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-immutable-reuse-base",
+      "title": "PY01-immutable-reuse-base",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "first=[\"alpha\"] second=[] requests_sent=[\"GET https py01_t?select=id%2Cbody&n=eq.0&id=in.%2841%29 -> 200\",\"GET https py01_t?select=id%2Cbody&n=eq.0&id=in.%2841%29&id=in.%2842%29 -> 200\"]",
+        "v_2_34_2": "first=[\"alpha\"] second=[] requests_sent=[\"GET https py01_t?select=id%2Cbody&n=eq.0&id=in.%2893%29 -> 200\",\"GET https py01_t?select=id%2Cbody&n=eq.0&id=in.%2893%29&id=in.%2894%29 -> 200\"]",
+        "v_3_0_0a3": "first=[\"alpha\"] second=[\"beta\"] requests_sent=[\"GET https py01_t?n=eq.0&select=id,body&id=in.(145) -> 200\",\"GET https py01_t?n=eq.0&select=id,body&id=in.(146) -> 200\"]",
+        "v_3_0_0a4": "first=[\"alpha\"] second=[\"beta\"] requests_sent=[\"GET https py01_t?select=id,body&n=eq.0&id=in.(197) -> 200\",\"GET https py01_t?select=id,body&n=eq.0&id=in.(198) -> 200\"]",
+        "v_3_0_0a5": "first=[\"alpha\"] second=[\"beta\"] requests_sent=[\"GET https py01_t?id=in.(249)&n=eq.0&select=id,body -> 200\",\"GET https py01_t?id=in.(250)&n=eq.0&select=id,body -> 200\"]"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-immutable-execute-twice",
+      "title": "PY01-immutable-execute-twice",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "requests_sent=[\"GET https py01_t?select=id&n=eq.0 -> 200\",\"GET https py01_t?select=id&n=eq.0 -> 200\"]",
+        "v_2_34_2": "requests_sent=[\"GET https py01_t?select=id&n=eq.0 -> 200\",\"GET https py01_t?select=id&n=eq.0 -> 200\"]",
+        "v_3_0_0a3": "requests_sent=[\"GET https py01_t?n=eq.0&select=id -> 200\",\"GET https py01_t?n=eq.0&select=id -> 200\"]",
+        "v_3_0_0a4": "requests_sent=[\"GET https py01_t?select=id&n=eq.0 -> 200\",\"GET https py01_t?select=id&n=eq.0 -> 200\"]",
+        "v_3_0_0a5": "requests_sent=[\"GET https py01_t?n=eq.0&select=id -> 200\",\"GET https py01_t?n=eq.0&select=id -> 200\"]"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-immutable-not-property",
+      "title": "PY01-immutable-not-property",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "rows=[\"beta\",\"gamma\"] meaning=rows with body=alpha negated in v2, plain eq in v3 requests_sent=[\"GET https py01_t?select=id%2Cbody&body=not.eq.alpha -> 200\"]",
+        "v_2_34_2": "rows=[\"beta\",\"gamma\"] meaning=rows with body=alpha negated in v2, plain eq in v3 requests_sent=[\"GET https py01_t?select=id%2Cbody&body=not.eq.alpha -> 200\"]",
+        "v_3_0_0a3": "rows=[\"alpha\"] meaning=rows with body=alpha negated in v2, plain eq in v3 requests_sent=[\"GET https py01_t?select=id,body&body=eq.alpha -> 200\"]",
+        "v_3_0_0a4": "rows=[\"alpha\"] meaning=rows with body=alpha negated in v2, plain eq in v3 requests_sent=[\"GET https py01_t?select=id,body&body=eq.alpha -> 200\"]",
+        "v_3_0_0a5": "rows=[\"alpha\"] meaning=rows with body=alpha negated in v2, plain eq in v3 requests_sent=[\"GET https py01_t?body=eq.alpha&select=id,body -> 200\"]"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-maybe-single[read-0-rows]",
+      "title": "PY01-maybe-single[read-0-rows]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=None",
+        "v_2_34_2": "outcome=None",
+        "v_3_0_0a3": "outcome=None",
+        "v_3_0_0a4": "outcome=None",
+        "v_3_0_0a5": "outcome=None"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-maybe-single[read-1-row]",
+      "title": "PY01-maybe-single[read-1-row]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=SingleAPIResponse data=dict:{'id': 44, 'body': 'alpha'}",
+        "v_2_34_2": "outcome=SingleAPIResponse data=dict:{'id': 96, 'body': 'alpha'}",
+        "v_3_0_0a3": "outcome=SingleAPIResponse data=dict:{'id': 148, 'body': 'alpha'}",
+        "v_3_0_0a4": "outcome=SingleAPIResponse data=dict:{'id': 200, 'body': 'alpha'}",
+        "v_3_0_0a5": "outcome=SingleAPIResponse data=dict:{'id': 252, 'body': 'alpha'}"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-maybe-single[read-3-rows]",
+      "title": "PY01-maybe-single[read-3-rows]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=raised exc=APIError code=406 msg={'message': 'Cannot coerce the result to a single JSON object', 'code': '406', 'hint': 'Please check traceback of the code', 'details': 'The result contains more than one row.'}",
+        "v_2_34_2": "outcome=raised exc=APIError code=406 msg={'message': 'Cannot coerce the result to a single JSON object', 'code': '406', 'hint': 'Please check traceback of the code', 'details': 'The result contains more than one row.'}",
+        "v_3_0_0a3": "outcome=raised exc=PostgrestAPIError code=PGRST116 msg=Cannot coerce the result to a single JSON object",
+        "v_3_0_0a4": "outcome=raised exc=PostgrestAPIError code=PGRST116 msg=Cannot coerce the result to a single JSON object",
+        "v_3_0_0a5": "outcome=raised exc=PostgrestAPIError code=PGRST116 msg=Cannot coerce the result to a single JSON object"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-maybe-single-write[write-3-rows]",
+      "title": "PY01-maybe-single-write[write-3-rows]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=raised exc=APIError code=406 msg={'message': 'Cannot coerce the result to a single JSON object', 'code': '406', 'hint': 'Please check traceback of the code', 'details': 'The result contains more than one row.'} state_before=alpha:0,beta:0,gamma:0 state_after=alpha:4,beta:4,gamma:4",
+        "v_2_34_2": "outcome=raised exc=APIError code=406 msg={'message': 'Cannot coerce the result to a single JSON object', 'code': '406', 'hint': 'Please check traceback of the code', 'details': 'The result contains more than one row.'} state_before=alpha:0,beta:0,gamma:0 state_after=alpha:4,beta:4,gamma:4",
+        "v_3_0_0a3": "outcome=raised exc=PostgrestAPIError code=PGRST116 msg=Cannot coerce the result to a single JSON object state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a4": "outcome=raised exc=PostgrestAPIError code=PGRST116 msg=Cannot coerce the result to a single JSON object state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a5": "outcome=raised exc=PostgrestAPIError code=PGRST116 msg=Cannot coerce the result to a single JSON object state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-maybe-single-write[write-0-rows]",
+      "title": "PY01-maybe-single-write[write-0-rows]",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=None state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_2_34_2": "outcome=None state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a3": "outcome=None state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a4": "outcome=None state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0",
+        "v_3_0_0a5": "outcome=None state_before=alpha:0,beta:0,gamma:0 state_after=alpha:0,beta:0,gamma:0"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-http-raw",
+      "title": "PY01-http-raw",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "status=301 location=https://<host>/rest/v1/py01_t?sele",
+        "v_2_34_2": "status=301 location=https://<host>/rest/v1/py01_t?sele",
+        "v_3_0_0a3": "status=301 location=https://<host>/rest/v1/py01_t?sele",
+        "v_3_0_0a4": "status=301 location=https://<host>/rest/v1/py01_t?sele",
+        "v_3_0_0a5": "status=301 location=https://<host>/rest/v1/py01_t?sele"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-http-default",
+      "title": "PY01-http-default",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "client=created query={\"ok\":false,\"exc\":\"APIError\",\"module\":\"postgrest.exceptions\",\"msg\":\"{'message': 'Moved Permanently', 'code': '301', 'hint': None, 'details': '<html>\\\\r\\\\n<head><title>301 Moved Permanently</title></head>\\\\r\\\\n<body>\\\\r\\\\n<center><h1>301 Moved Permanently</h1></center>\\\\r\\\\n<hr><center>cloudflare</center>\\\\r\\...",
+        "v_2_34_2": "client=created query={\"ok\":false,\"exc\":\"APIError\",\"module\":\"postgrest.exceptions\",\"msg\":\"{'message': 'Moved Permanently', 'code': '301', 'hint': None, 'details': '<html>\\\\r\\\\n<head><title>301 Moved Permanently</title></head>\\\\r\\\\n<body>\\\\r\\\\n<center><h1>301 Moved Permanently</h1></center>\\\\r\\\\n<hr><center>cloudflare</center>\\\\r\\...",
+        "v_3_0_0a3": "client=not created exc=ValueError msg=Invalid URL: supabase_url 'http://<host>' must use https, since http sends the API key and the session of the user in clear text. http is only accepted for a loopback host, such as localhost, or when allow_insecure requests_sent=[]",
+        "v_3_0_0a4": "client=not created exc=ValueError msg=Invalid URL: supabase_url 'http://<host>' must use https, since http sends the API key and the session of the user in clear text. http is only accepted for a loopback host, such as localhost, or when allow_insecure requests_sent=[]",
+        "v_3_0_0a5": "client=not created exc=ValueError msg=Invalid URL: supabase_url 'http://<host>' must use https, since http sends the API key and the session of the user in clear text. http is only accepted for a loopback host, such as localhost, or when allow_insecure requests_sent=[]"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-http-default-session",
+      "title": "PY01-http-default-session",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "client=created allow_insecure_http=false query=ok APIResponse data=list[1]",
+        "v_2_34_2": "client=created allow_insecure_http=false query=ok APIResponse data=list[1]",
+        "v_3_0_0a3": "client=created allow_insecure_http=true query=ok APIResponse data=list[1]",
+        "v_3_0_0a4": "client=created allow_insecure_http=true query={\"exc\":\"PostgrestAPIError\",\"msg\":\"Moved Permanently\",\"code\":\"301\"}",
+        "v_3_0_0a5": "client=created allow_insecure_http=true query={\"exc\":\"PostgrestAPIError\",\"msg\":\"Moved Permanently\",\"code\":\"301\"}"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-auth-admin-access",
+      "title": "PY01-auth-admin-access",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "client_auth_has_admin_attribute=true built_by_hand=no",
+        "v_2_34_2": "client_auth_has_admin_attribute=true built_by_hand=no",
+        "v_3_0_0a3": "client_auth_has_admin_attribute=false built_by_hand=SyncSupabaseAuthAdmin(url, HttpxSession(httpx.Client()), default_headers)",
+        "v_3_0_0a4": "client_auth_has_admin_attribute=false built_by_hand=SyncSupabaseAuthAdmin(url, HttpxSession(httpx.Client()), default_headers)",
+        "v_3_0_0a5": "client_auth_has_admin_attribute=false built_by_hand=SyncSupabaseAuthAdmin(url, HttpxSession(httpx.Client()), default_headers)"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-auth-create-user-dict",
+      "title": "PY01-auth-create-user-dict",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "dict_form=ok",
+        "v_2_34_2": "dict_form=ok",
+        "v_3_0_0a3": "dict_form=ok",
+        "v_3_0_0a4": "dict_form=ok",
+        "v_3_0_0a5": "dict_form=ok"
+      },
+      "durationMs": 186994
+    },
+    {
+      "id": "PY01-auth-types",
+      "title": "PY01-auth-types",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "user_id_type=str id_equals_str=true id_equals_uuid=false created_at_type=datetime banned_until_type=NoneType",
+        "v_2_34_2": "user_id_type=str id_equals_str=true id_equals_uuid=false created_at_type=datetime banned_until_type=NoneType",
+        "v_3_0_0a3": "user_id_type=UUID id_equals_str=false id_equals_uuid=true created_at_type=datetime banned_until_type=NoneType",
+        "v_3_0_0a4": "user_id_type=UUID id_equals_str=false id_equals_uuid=true created_at_type=datetime banned_until_type=NoneType",
+        "v_3_0_0a5": "user_id_type=UUID id_equals_str=false id_equals_uuid=true created_at_type=datetime banned_until_type=NoneType"
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "PY01-auth-list-users",
+      "title": "PY01-auth-list-users",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "return_type=list iterable_as_list=true has_users_attr=false",
+        "v_2_34_2": "return_type=list iterable_as_list=true has_users_attr=false",
+        "v_3_0_0a3": "return_type=UserList iterable_as_list=false has_users_attr=true",
+        "v_3_0_0a4": "return_type=UserList iterable_as_list=false has_users_attr=true",
+        "v_3_0_0a5": "return_type=UserList iterable_as_list=false has_users_attr=true"
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "PY01-auth-signin-shape",
+      "title": "PY01-auth-signin-shape",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "dict_form=ok kwargs_form={\"exc\":\"TypeError\",\"msg\":\"SyncGoTrueClient.sign_in_with_password() got an unexpected keyword argument 'email'\"}",
+        "v_2_34_2": "dict_form=ok kwargs_form={\"exc\":\"TypeError\",\"msg\":\"SyncGoTrueClient.sign_in_with_password() got an unexpected keyword argument 'email'\"}",
+        "v_3_0_0a3": "kwargs_form=ok dict_form={\"exc\":\"TypeError\",\"msg\":\"SyncSupabaseAuthClient.sign_in_with_password() takes 1 positional argument but 2 were given\"}",
+        "v_3_0_0a4": "kwargs_form=ok dict_form={\"exc\":\"TypeError\",\"msg\":\"SyncSupabaseAuthClient.sign_in_with_password() takes 1 positional argument but 2 were given\"}",
+        "v_3_0_0a5": "kwargs_form=ok dict_form={\"exc\":\"TypeError\",\"msg\":\"SyncSupabaseAuthClient.sign_in_with_password() takes 1 positional argument but 2 were given\"}"
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "PY01-options-kwarg-timeout",
+      "title": "PY01-options-kwarg-timeout",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=raised exc=TypeError msg=create_client() got an unexpected keyword argument 'request_timeout'",
+        "v_2_34_2": "outcome=raised exc=TypeError msg=create_client() got an unexpected keyword argument 'request_timeout'",
+        "v_3_0_0a3": "-",
+        "v_3_0_0a4": "-",
+        "v_3_0_0a5": "-"
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "PY01-options-legacy-module",
+      "title": "PY01-options-legacy-module",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "outcome=importable",
+        "v_2_34_2": "outcome=importable",
+        "v_3_0_0a3": "outcome=ImportError exc=ModuleNotFoundError",
+        "v_3_0_0a4": "outcome=ImportError exc=ModuleNotFoundError",
+        "v_3_0_0a5": "outcome=ImportError exc=ModuleNotFoundError"
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "PY01-delete-all",
+      "title": "PY01-delete-all",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "-",
+        "v_2_34_2": "-",
+        "v_3_0_0a3": "table=py01_all_3_0_0a3 outcome=raised exc=PostgrestAPIError requests_sent=[\"DELETE https py01_all_3_0_0a3? -> 400\"] rows_after=3",
+        "v_3_0_0a4": "table=py01_all_3_0_0a4 outcome=raised exc=PostgrestAPIError requests_sent=[\"DELETE https py01_all_3_0_0a4? -> 400\"] rows_after=3",
+        "v_3_0_0a5": "table=py01_all_3_0_0a5 outcome=raised exc=PostgrestAPIError requests_sent=[\"DELETE https py01_all_3_0_0a5? -> 400\"] rows_after=3"
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "PY01-http-allow-insecure",
+      "title": "PY01-http-allow-insecure",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "-",
+        "v_2_34_2": "-",
+        "v_3_0_0a3": "client=created query={\"ok\":\"False\",\"exc\":\"PostgrestAPIError\",\"module\":\"postgrest.exceptions\",\"msg\":\"Moved Permanently\",\"code\":\"301\",\"details\":\"<html>\\r\\n<head><title>301 Moved Permanently</title></head>\\r\\n<body>\\r\\n<center><h1>301 Moved Permanently</h1></center>\\r\\n<hr>\"} requests_sent=[\"GET http py01_t?select=id&limit=1 -> 301...",
+        "v_3_0_0a4": "client=created query={\"ok\":\"False\",\"exc\":\"PostgrestAPIError\",\"module\":\"postgrest.exceptions\",\"msg\":\"Moved Permanently\",\"code\":\"301\",\"details\":\"<html>\\r\\n<head><title>301 Moved Permanently</title></head>\\r\\n<body>\\r\\n<center><h1>301 Moved Permanently</h1></center>\\r\\n<hr>\"} requests_sent=[\"GET http py01_t?limit=1&select=id -> 301...",
+        "v_3_0_0a5": "client=created query={\"ok\":\"False\",\"exc\":\"PostgrestAPIError\",\"module\":\"postgrest.exceptions\",\"msg\":\"Moved Permanently\",\"code\":\"301\",\"details\":\"<html>\\r\\n<head><title>301 Moved Permanently</title></head>\\r\\n<body>\\r\\n<center><h1>301 Moved Permanently</h1></center>\\r\\n<hr>\"} requests_sent=[\"GET http py01_t?limit=1&select=id -> 301..."
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "PY01-options-legacy-arg",
+      "title": "PY01-options-legacy-arg",
+      "status": "info",
+      "measurements": {
+        "v_2_34_1": "-",
+        "v_2_34_2": "-",
+        "v_3_0_0a3": "outcome=raised exc=TypeError msg=create_client() got an unexpected keyword argument 'options'",
+        "v_3_0_0a4": "outcome=raised exc=TypeError msg=create_client() got an unexpected keyword argument 'options'",
+        "v_3_0_0a5": "outcome=raised exc=TypeError msg=create_client() got an unexpected keyword argument 'options'"
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "PY01-claim-unfiltered",
+      "title": "PY01: unfiltered update()/delete() raise ValueError before any request (3.0.0a3); 2.34.1 sends the request",
+      "status": "pass",
+      "measurements": {
+        "v3_update": "raised ValueError requests=[] rows 3->3",
+        "v3_delete": "raised ValueError requests=[] rows 3->3",
+        "v2_update": "raised requests=[\"PATCH https py01_nf_2_34_1? -> 400\"] state alpha:0,beta:0,gamma:0 -> alpha:0,beta:0,gamma:0",
+        "v2_delete": "raised APIError {'message': 'DELETE requires a WHERE clause', 'code': '21000', 'hint': None, 'details': None} requests=[\"DELETE https py01_nf_2_34_1? -> 400\"] rows 3->3"
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "PY01-edge-log",
+      "title": "PY01: edge_logs per scratch table (nf = unfiltered attempts, all = .all() runs)",
+      "status": "info",
+      "measurements": {
+        "py01_nf_2_34_1": "rows=10 writes=4 unfiltered_writes=2 (PATCH 400, DELETE 400)",
+        "py01_nf_2_34_2": "rows=10 writes=4 unfiltered_writes=2 (PATCH 400, DELETE 400)",
+        "py01_nf_3_0_0a3": "rows=8 writes=2 unfiltered_writes=0",
+        "py01_nf_3_0_0a4": "rows=8 writes=2 unfiltered_writes=0",
+        "py01_nf_3_0_0a5": "rows=8 writes=2 unfiltered_writes=0",
+        "py01_all_2_34_1": "rows=2 writes=1 unfiltered_writes=0",
+        "py01_all_2_34_2": "rows=2 writes=1 unfiltered_writes=0",
+        "py01_all_3_0_0a3": "rows=8 writes=4 unfiltered_writes=2 (PATCH 400, DELETE 400)",
+        "py01_all_3_0_0a4": "rows=8 writes=4 unfiltered_writes=2 (PATCH 400, DELETE 400)",
+        "py01_all_3_0_0a5": "rows=8 writes=4 unfiltered_writes=2 (PATCH 400, DELETE 400)"
+      },
+      "detail": "edge_logs rows seen: 491",
+      "durationMs": 186995
+    },
+    {
+      "id": "GO01-expiry-config",
+      "title": "GO01: lowest JWT expiry the Management API accepted",
+      "status": "info",
+      "measurements": {
+        "accepted_s": 10,
+        "attempts": "jwt_exp=10:HTTP 200"
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "GO01-expiry",
+      "title": "GO01: GetClaims, GetUser and PostgREST on a token past its exp",
+      "status": "pass",
+      "measurements": {
+        "jwt_exp_s": 10,
+        "token_lifetime_s": "10",
+        "get_claims_before_exp": "<nil>",
+        "postgrest_before_exp": "http=200 rows=1 (row seeded for this user)",
+        "past_exp_3s_get_claims": "ErrExpiredJWT requests={}",
+        "past_exp_3s_get_user": "auth_http=403 code=bad_jwt",
+        "past_exp_3s_postgrest_token_used_before_exp": "http=200 rows=1 code=- ",
+        "past_exp_3s_postgrest_first_use_after_exp": "http=200 rows=1 code=-  (token's own age past exp: 3s)",
+        "past_exp_10s_get_claims": "ErrExpiredJWT requests={}",
+        "past_exp_10s_get_user": "auth_http=403 code=bad_jwt",
+        "past_exp_10s_postgrest_token_used_before_exp": "http=200 rows=1 code=- ",
+        "past_exp_10s_postgrest_first_use_after_exp": "http=200 rows=1 code=-  (token's own age past exp: 10s)",
+        "past_exp_20s_get_claims": "ErrExpiredJWT requests={}",
+        "past_exp_20s_get_user": "auth_http=403 code=bad_jwt",
+        "past_exp_20s_postgrest_token_used_before_exp": "http=200 rows=1 code=- ",
+        "past_exp_20s_postgrest_first_use_after_exp": "http=200 rows=1 code=-  (token's own age past exp: 20s)",
+        "past_exp_30s_get_claims": "ErrExpiredJWT requests={}",
+        "past_exp_30s_get_user": "auth_http=403 code=bad_jwt",
+        "past_exp_30s_postgrest_token_used_before_exp": "http=200 rows=1 code=- ",
+        "past_exp_30s_postgrest_first_use_after_exp": "http=200 rows=1 code=-  (token's own age past exp: 30s)",
+        "past_exp_45s_get_claims": "ErrExpiredJWT requests={}",
+        "past_exp_45s_get_user": "auth_http=403 code=bad_jwt",
+        "past_exp_45s_postgrest_token_used_before_exp": "http=401 rows=0 code=PGRST303 JWT expired",
+        "past_exp_45s_postgrest_first_use_after_exp": "http=401 rows=0 code=PGRST303 JWT expired (token's own age past exp: 44s)",
+        "past_exp_70s_get_claims": "ErrExpiredJWT requests={}",
+        "past_exp_70s_get_user": "auth_http=403 code=bad_jwt",
+        "past_exp_70s_postgrest_token_used_before_exp": "http=401 rows=0 code=PGRST303 JWT expired",
+        "past_exp_70s_postgrest_first_use_after_exp": "http=401 rows=0 code=PGRST303 JWT expired (token's own age past exp: 69s)"
+      },
+      "durationMs": 186995
+    },
+    {
+      "id": "SDK01-lifecycle",
+      "title": "SDK01: project lifecycle and leftover check",
+      "status": "pass",
+      "measurements": {
+        "created": "2026-12-16T23:05:38.241Z",
+        "deleted": "2026-12-16T23:08:45.088Z",
+        "delete_http": 200,
+        "leftovers_found_after_delete": "none",
+        "sdk_lw16_projects_left": 0
+      },
+      "durationMs": 186995
+    }
+  ]
+}

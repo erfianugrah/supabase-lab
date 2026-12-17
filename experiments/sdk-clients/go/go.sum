@@ -1,0 +1,8 @@
+github.com/supabase/supabase-go v0.1.0-alpha.9 h1:54YW7FN5I1qnQuxn5mYdg+bAKP0SXfCBzLYoLbWHjso=
+github.com/supabase/supabase-go v0.1.0-alpha.9/go.mod h1:6Y6S49Co/+PKjdEW1xw16VoQR32eku5JQ0Ij2ST4JcI=
+github.com/supabase/supabase-go/auth v0.1.0-alpha.8 h1:aHPgYRBNGG7ObAVWVFDlXa1RNxLWZOPUcX9PSlKQoqQ=
+github.com/supabase/supabase-go/auth v0.1.0-alpha.8/go.mod h1:1PCc2IkSgY4U1jf/1zEcuzJnq0JHdyB6Hv2Hdk7a4XQ=
+github.com/supabase/supabase-go/core v0.1.0-alpha.6 h1:UdgH0nK0iW1UMGEnzMg5aU7EG+eD1jfLl/rNki3AJ40=
+github.com/supabase/supabase-go/core v0.1.0-alpha.6/go.mod h1:FlccKnLYi6c/NqaCL1LgzhTFHdR1lbQyOLBlZxHOogE=
+github.com/supabase/supabase-go/postgrest v0.1.0-alpha.6 h1:iJOr7y3vVOdcl7ghgxxhVqulWsIQ2cAnDIq7PIyB/Mc=
+github.com/supabase/supabase-go/postgrest v0.1.0-alpha.6/go.mod h1:cZMWy2FrB5xLgmzGT7aFUaWQIj4PT+eg0XQ1wjwST5A=
