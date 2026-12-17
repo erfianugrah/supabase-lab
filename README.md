@@ -20,8 +20,8 @@ facts):
   identities, sessions, refresh_tokens and mfa_factors misses for aal2
   sessions.
 - `key-rotation` - what happens to a trusting project when the issuer rotates
-  its signing key. Ported mechanism; the findings it reproduces are already
-  measured, the port itself has not been run live.
+  its signing key. Ported mechanism, run live 2026-08-25: the consumer-cache
+  window reproduced; the revoked-key case (R03) still needs a dedicated run.
 - `http-tier-lockdown` - restricting the HTTP tier.
 - `privatelink-aws` - PrivateLink (VPC Lattice) to a Supabase project in
   ap-southeast-1 (demo region; region is one var - `aws_region` in
@@ -40,10 +40,11 @@ facts):
   where a `transfer_sub`-shaped claim lands, and which account-resolution
   decision arms the Before User Created hook.
 - `edge-resilience` - what a client can do about platform incidents that
-  are not theirs to fix: 25 measured modules (W01-W26) across JWT skew,
-  edge cache/failover (Cloudflare worker), warm-standby replication and
-  cutover, storage, realtime, edge functions, and pg_cron. Full battery
-  battery unattended. See its FAILURE-MATRIX.md + RUNLOG.md.
+  are not theirs to fix: 26 measured modules (W01-W13, W15-W27; W14 was a
+  manual drill) across JWT skew, edge cache/failover (Cloudflare worker),
+  warm-standby replication and cutover, storage, realtime, edge functions,
+  and pg_cron. `make battery` runs them unattended. See its
+  FAILURE-MATRIX.md + RUNLOG.md.
 - `platform-downtime` - what a platform operation (restart, resize,
   upgrade, pause) costs a client, per connection path, in measured
   seconds.
@@ -332,8 +333,9 @@ facts):
   Pro org. Measured 2026-10-10; see its RUNLOG.
 - `observability-surface` - what the observability surface does when probed
   from outside: supabase-js trace propagation by release and packaging, the
-  Health Check Advisors' firing rule (a failing-request count per two
-  clock-aligned five-minute buckets, not the stated 10% share) with detection,
+  Health Check Advisors' firing rule (inferred: a failing-request count of
+  about 5 in each of two five-minute buckets, not the stated 10% share; bucket
+  alignment and other volumes not run) with detection,
   cache and clearing times, a 36-minute log-ingestion canary, `supabase
   notebooks` pull and push, and a log-drain sink that is ready but blocked on
   an organization-level API gate. Self-provisioning, no OpenTofu state.
@@ -448,8 +450,9 @@ facts):
   write through the Management API: creation surface, a per-permission matrix
   from the OpenAPI `x-fga-permissions`, the SQL read-only boundary, CLI
   `whoami`, and the per-route rate-limit header. Token-dependent modules
-  self-skip until `PVLAB_SCOPED_PAT_*` are supplied. Measured 2026-10-10; see
-  its RUNLOG.
+  self-skip until `PVLAB_SCOPED_PAT_*` are supplied. Measured 2026-10-10 with
+  the full-access lab token standing in (no narrow-scope token was available);
+  see its RUNLOG.
 - `free-email-templates` - whether new free-plan projects can edit auth email
   templates through the Management API, on default SMTP and on dummy custom
   SMTP, with a Pro-org control (FE01, FE02). Self-provisioning. Measured
@@ -483,9 +486,10 @@ facts):
 - `terraform-edge-functions` - the OpenTofu `supabase_edge_function` and
   `supabase_edge_function_secrets` resources with 24 functions at
   `-parallelism=24`: tofu reports 25 created, the API lists 3 to 5, the rest
-  answer 200 but are not listed; updates land with exit 1; a width-24 destroy
-  leaves the listed functions in place and empties state. `-parallelism=1`
-  is clean. Measured 2026-10-10; see its RUNLOG.
+  answer 200 but are not listed; updates land with exit 1, at
+  `-parallelism=1` too; a width-24 destroy leaves the listed functions in
+  place and empties state. Create and destroy at `-parallelism=1` are clean.
+  Measured 2026-10-10; see its RUNLOG.
 - `sqlite-edge-compare` - Turso (libSQL), Cloudflare D1 and Supabase Postgres
   (Hyperdrive with and without caching, and PostgREST) on eight workloads from
   one probe Worker, all in Sydney: database-per-tenant create to first query,
@@ -587,9 +591,8 @@ make secrets-decrypt         # writes secrets.tfvars from secrets.enc.tfvars
 ```
 
 On a fresh machine, restore the age private key to `~/.config/sops/age/keys.txt`
-(mode 600) before the decrypt - that default path is the only thing sops looks at
-here, so no shell wrapper or `SOPS_AGE_*` export is needed and `make` works
-non-interactively. Without the key the decrypt just fails; `.sops.yaml` carries
+(mode 600) before the decrypt, or point `SOPS_AGE_KEY_FILE` at it; `make` then
+works non-interactively. Without the key the decrypt just fails; `.sops.yaml` carries
 only the public recipient. To give someone else access, add their age public key
 as a second recipient in `.sops.yaml` and re-run `make secrets-encrypt`.
 
@@ -601,13 +604,14 @@ AWS auth works two ways. Fill `aws_access_key_id` / `aws_secret_access_key`
 in `secrets.tfvars` and the provider uses them directly - highest precedence
 in the AWS chain, so a stale key pair exported in your shell cannot break the
 run. Leave them empty and everything falls back to the ambient chain
-(`aws configure sso`, a named profile, or env vars). Either way the Makefile
-exports the same values for the `aws` CLI calls, so tofu and the CLI never
-disagree.
+(`aws configure sso`, a named profile, or env vars). The Makefile exports the
+same values for its own `aws` CLI calls. `suite.sh` (`make suite`) unsets
+`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` and uses the ambient chain, so
+its `aws` and SSM calls can disagree with tofu when the two differ.
 
-`make suite` passes the DB password and PAT to the runner inside the SSM
-`send-command` payload - nothing secret is baked into the instance, but SSM
-keeps command parameters in history for ~30 days. That is an accepted
+`make suite` passes the DB password, PAT and anon key to the runner inside
+the SSM `send-command` payload - nothing secret is baked into the instance,
+but SSM keeps command parameters in its command history. That is an accepted
 tradeoff for a throwaway project destroyed the same day; use Parameter Store
 SecureString or Secrets Manager with an instance-role read if you lift this
 pattern into an environment that outlives the test.
@@ -617,7 +621,7 @@ pattern into an environment that outlives the test.
 ```sh
 cd experiments/privatelink-aws
 tofu init
-make phase1          # project + PrivateLink association
+make phase1          # project only; the association is a dashboard click (or -var send_association=true with a session JWT)
 make wait-ready      # polls association status (needs a dashboard session JWT - PATs get 401; or just watch the dashboard)
 make arns            # RAM share + resource config ARNs -> arns.tfvars
 make phase2          # VPC, endpoint, PHZ, runner
@@ -629,7 +633,8 @@ make suite-clean     # remove the suite artifact bucket (not tofu-tracked)
 ```
 
 `./suite.sh --destructive` adds the tests that mutate or interrupt the
-environment (project restart, endpoint replacement). They are deferred to the
+environment (association delete, network-ACL change, Data API disable,
+Realtime private-only, restart paths, read replica). They are deferred to the
 end so the read-only battery always produces results first.
 
 Suite evidence lands locally in `experiments/privatelink-aws/evidence/<ts>/`
@@ -644,6 +649,6 @@ and the measured numbers.
 
 ## Cost note
 
-NAT gateway + VPC endpoint + t3.micro is roughly $2.50/day. The lab is
+NAT gateway + VPC endpoint + t3.micro is roughly $2.50/day (an estimate from list prices, not a bill). The lab is
 designed to be applied and destroyed within a day. The Supabase project is
 deleted with `make destroy` (it is a tofu resource).

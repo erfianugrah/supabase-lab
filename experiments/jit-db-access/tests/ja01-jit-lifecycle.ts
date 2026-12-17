@@ -47,7 +47,7 @@
  *
  * Failed logins: ten failed auths through the pooler have banned the vantage
  * before (AGENTS.md S18), so refusals are probed once per path per phase and
- * `POST /network-bans/retrieve` is read after each phase; a ban would make a
+ * `POST /network-bans/retrieve` is read after the refusal phases (JA01e, g, i, j); a ban would make a
  * refusal uninterpretable and is lifted with DELETE /network-bans.
  *
  * Not settled: other roles beyond postgres and a custom login role, branch
