@@ -1,4 +1,4 @@
-# realtime-surface: self-provisioning modules (RT01-RT06). Each module creates a
+# realtime-surface: self-provisioning modules (RT01-RT14). Each module creates a
 # throwaway project on the Pro org, runs, and deletes it. No OpenTofu state.
 #
 #   make install                      # supabase-js at the old version RT04 receives on

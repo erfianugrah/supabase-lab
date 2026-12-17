@@ -1513,7 +1513,7 @@ authenticated user. Per policy variant, O and X each run: `listV2` (noncurrent
 and markers included), `download` of the oldest version by id, `info` and
 `createSignedUrl` by id, `move` restore, `copy` of the oldest version,
 `remove` plain, `remove` by version id, `remove` of a marker by id. The effect is
-read from `storage.objects` with the service role before and after (an
+read from a service-role supabase-js `listV2` listing before and after (an
 RLS-filtered delete answers `ok data=[]`, so the response alone does not
 decide). Run 2 also reads the installed policies back from `pg_policies`
 (`P4_installed_cmds` = `DELETE,INSERT,UPDATE`: no select policy).
@@ -1586,8 +1586,8 @@ the version by id is what withdraws it.
 ### SS20 (validation half) - lifecycle policy limits, replace and error codes
 
 On an ENABLED bucket through raw `PUT /bucket/{id}/lifecycle`: 9 accept cases
-and 19 scored refusals all matched the docs (artifact title), with the edge
-shapes `E01` to `E10` recorded unscored.
+and 19 scored refusals (R01-R18 plus edge shape `E02`) all matched the docs
+(artifact title), with the other edge shapes `E01` to `E10` recorded unscored.
 Accepted: one rule, `newerNoncurrentVersions` 1 and 100, id of 255 chars,
 `id` omitted (generated as `rule-<64 hex>`), status `Disabled`, 1,000 rules,
 `noncurrentDays` 3,650 and 2,147,483,647, two rules, an empty id. Refused

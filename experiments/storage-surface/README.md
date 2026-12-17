@@ -1,7 +1,8 @@
 # storage-surface
 
-Storage platform behaviours, measured on throwaway Pro-org projects
-(ap-southeast-1) and, for SS03 to SS06, also on the local self-hosted stack:
+Storage platform behaviours, measured on throwaway projects in the org
+`PVLAB_ORG_PRO` names (Pro-plan lab org for SS01-SS12, Team-plan lab org for
+SS13-SS21; ap-southeast-1) and, for SS03 to SS06, also on the local self-hosted stack:
 the direct-SQL delete guard and what a SQL delete leaves behind, cursor versus
 offset listing, the S3 endpoint's handling of special-character object keys,
 and the S3 / TUS contract on large and client-side encrypted objects, managed
@@ -9,7 +10,7 @@ against self-hosted.
 
 Self-provisioning: each module creates a project named
 `ss-<tag>-<epoch>` through the Management API and deletes it in
-`finally`. No OpenTofu state. Sources for the claims under test are public
+`finally` (SS10 and SS20b `PHASE=start` keep theirs, see below). No OpenTofu state. Sources for the claims under test are public
 (https://supabase.com/blog/supabase-storage-performance-security-reliability-updates,
 https://supabase.com/docs/guides/storage/management/delete-objects,
 https://supabase.com/docs/guides/storage/s3/authentication).
@@ -42,9 +43,9 @@ https://supabase.com/docs/guides/storage/s3/authentication).
 | SS13 | Object versioning (public alpha, Launch Week 16), Team-plan lab org: `capabilities.object_versioning`, the DISABLED / ENABLED / SUSPENDED status machine through REST and supabase-js, whether `PATCH /config/storage` has a versioning key |
 | SS14 | Versioning: upload and delete per bucket status (the docs table), the "one unversioned version per path" example, reads through a delete marker |
 | SS15 | Versioning: read by `versionId` (download, info, signed URL, authenticated route), restore with `move`, `copy` of a version, delete by `versionId`, stale and foreign ids |
-| SS16 | Versioning x RLS: five policy variants x two users x list / read / restore / copy / remove (plain, by id, marker); effect read from the table, not from the response |
+| SS16 | Versioning x RLS: five policy variants x two users x list / read / restore / copy / remove (plain, by id, marker); effect read from a separate service-role `listV2` listing before and after, not from the call's response |
 | SS17 | Versioning on a public bucket: anonymous reads of noncurrent versions by id, a deleted object still readable by id, CDN after delete by id and after a marker |
-| SS18 | Versioning: `deleteBucket` with only versions and a marker, `emptyBucket` time to zero in REST, SQL and S3 views (small and 1,200 rows), recreate the name, SQL deletes of versions (detached run, up to ~80 min) |
+| SS18 | Versioning: `deleteBucket` with only versions and a marker, `emptyBucket` time to zero in REST, SQL and S3 views (small and 1,200 rows), recreate the name, SQL deletes of versions (detached run; two drains each wait up to 70 min, not run yet) |
 | SS20 | Lifecycle policy validation: rule limits, filter, id length, replace semantics, `NoSuchLifecycleConfiguration`, policy on DISABLED / SUSPENDED / missing buckets |
 | SS20b | Lifecycle expiry, two phases on one kept project: `make ss20b PHASE=start`, optional `PHASE=poll`, `PHASE=check` about 72 h later (deletes the project) |
 | SS21 | S3 protocol on a versioned bucket: PutObject / DeleteObject / VersionId reads / ListObjectVersions / CopyObject / multipart / DeleteObjects / `aws s3 sync --delete` and their REST-visible effect |
@@ -56,7 +57,7 @@ storage-js docstring says and the delete-objects page does not); SS17 measured
 (anonymous reads of noncurrent versions by id succeed on a public bucket).
 SS18 and SS20b (the slow arms) are run separately; SS19 (billing) has no module
 here. Each arm names its Storage server version in `storage_version`
-(`1.109.3` and `1.112.1` both appear).
+(`storage_server` in SS20b; `1.109.3` and `1.112.1` both appear).
 
 ## Run
 
@@ -81,9 +82,9 @@ sx SUPABASE_ACCESS_TOKEN -- make probe MODS=SS10  # egress-meter load, N=600: ab
 sx SUPABASE_ACCESS_TOKEN -- make ss10-teardown REFS=<gz_ref>,<plain_ref>  # delete them after the usage read
 sx SUPABASE_ACCESS_TOKEN -- make probe MODS=SS11  # overwrite staleness, purge, past-2 GiB objects, parallel parts, TUS race (about 30 min; about 5.8 GiB up, 4.5 GiB down)
 make probe-sh SHMODS=SS12                          # on any self-hosted variant above: does a delete free backend space (about 5 min)
-sx SUPABASE_ACCESS_TOKEN -- env PVLAB_ORG_PRO=<Team lab org slug> make probe MODS=SS13   # SS13-SS18, SS20, SS21: one throwaway Team-org project per module, name prefix `ss-lw16-`, project lifecycle also logged to evidence/ss-lw16-projects.log
+sx SUPABASE_ACCESS_TOKEN -- env PVLAB_ORG_PRO=<Team lab org slug> make probe MODS=SS13   # one module id per entry, comma-separated (MODS=SS13,SS14,SS15); SS13-SS18, SS20, SS21: one throwaway Team-org project per module, name prefix `ss-lw16-`, project lifecycle also logged to evidence/ss-lw16-projects.log
 sx SUPABASE_ACCESS_TOKEN -- env PVLAB_ORG_PRO=<slug> make ss20b PHASE=start   # SS20b phase 1; PHASE=check about 72 h later
-# two probes started in the same second share one evidence/<TS> dir and the later artifact overwrites the earlier: pass TS=<unique> (make probe MODS=SS20 TS=20261217-ss20)
+# two probes started in the same second share one evidence/<TS> dir (artifacts stay apart by their millisecond stamp); pass TS=<unique> for separate dirs (make probe MODS=SS20 TS=20261217-ss20)
 make clean-fixtures                                # the 2 GiB, 256 MiB and 64 MiB fixtures, and SS11's 2304 MiB and two 64 MiB
 make sweep                                         # needs SUPABASE_ACCESS_TOKEN: lists leftovers
 make publish-evidence RUN=evidence/<ts>/run-<stamp>.json

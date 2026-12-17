@@ -193,7 +193,7 @@ sx SUPABASE_ACCESS_TOKEN -- make roles-teardown PEER_ROLES=<ref>
 ```
 
 CL24 (arm of work-supabase-lab#403) re-measures K08's "exit 0 on drift" on the
-installed CLI: `db diff --remote` by engine (default, `--use-migra`), environment
+installed CLI: `db diff --remote` by engine (default, `--use-migra`, `--use-migra` with a pooler URL), environment
 (plain non-TTY, `CLAUDECODE=1`, `--output-format json`) and state (no drift,
 drift), plus `db schema declarative sync --exit-code` locally. Helpers in
 `lib/cli-probe.ts` (`bun test lib/cli-probe.test.ts`), module
@@ -330,7 +330,8 @@ CL25 (arm of work-supabase-lab#403) checks the hosted-write consent contract of
 CLI 3.6.0 without `--yes` for `db push`, `secrets set` and `config push` (stdin
 `y`, JSON, `CLAUDECODE=1`, `.env` files, `.env.local`, a pty), and the
 `db query --read-only` escape attempts. Module `tests/cl25-hosted-writes.ts`,
-result in RUNLOG.md (2026-12-17).
+result in RUNLOG.md (2026-12-17; the pty decline cells did not complete and
+are recorded as not run).
 
 ```bash
 sx SUPABASE_ACCESS_TOKEN -- make cli-probe CL_ONLY=CL25     # kit-cl-hw-*

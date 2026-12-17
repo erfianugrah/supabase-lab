@@ -1,11 +1,11 @@
 # RUNLOG - standby-reverify
 
 Run 2026-12-10 from a laptop (Singapore), Management API via `sx SUPABASE_ACCESS_TOKEN`.
-Lab Team org (kqiknhvnmyxpyhudlyxh), Micro compute, primary `lab-stb-primary`
+Lab Team org (<team-lab-org>), Micro compute, primary `lab-stb-primary`
 us-west-2, standby `lab-stb-standby` us-east-1. Raw outputs in `evidence/` (git-ignored).
 Helpers: `api.sh` (Management API), `sql.ts` (pg runner, copied from dr-reverify), `log.sh`.
 
-- 13:55:24 UTC - POST /v1/projects x2 (HTTP 201, 3.4 s / 3.3 s): primary ref nprdztlsntwkuvtotwpj us-west-2 micro, standby ref pwxtadeycddnerzakfwf us-east-1 micro
+- 13:55:24 UTC - POST /v1/projects x2 (HTTP 201, 3.4 s / 3.3 s): primary ref <primary-ref> us-west-2 micro, standby ref <standby-ref> us-east-1 micro
 - 13:56:27 UTC - step 2 start: primary schema/publication/slot, standby schema (setup-primary.sql, setup-standby.sql). Laptop has no IPv6 (direct host db.<ref>.supabase.co is AAAA-only: ENOTFOUND here) so client SQL goes through the session pooler (5432); only the subscription uses the direct host
 - 13:56:29 UTC - step 2a: CREATE SUBSCRIPTION via session pooler host aws-0-us-west-2.pooler.supabase.com:5432 (docs FAQ says pooler will not work)
 - 13:57:28 UTC - step 2a result: CREATE SUBSCRIPTION (create_slot=false, copy_data=true) via the pooler returned CREATE in 824 ms but never started: pg_stat_subscription pid null, srsubstate 'i', 0 rows, slot stb_slot inactive after ~40 s, 0 walsenders. Pooler cannot be the source (matches docs FAQ). Error text not read (Management logs endpoint dialect changed, postgres_logs table not found)

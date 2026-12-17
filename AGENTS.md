@@ -3451,8 +3451,9 @@ README.md, RUNLOG.md and docs/.
   a TTY. RUNLOG CL24.
 - **Hosted writes need `--yes` or `SUPABASE_YES` in the shell (CL25, 2026-12-17, CLI 3.6.0, Team org, run 2)**:
   `db push`, `secrets set` and `config push` without consent exit 1 and apply
-  nothing (plain, stdin `echo y`, `--output-format json`, `CLAUDECODE=1`); with
-  `--yes` or a shell `SUPABASE_YES=1` they exit 0 and apply. `SUPABASE_YES` in
+  nothing, and with `--yes` they exit 0 and apply (all three: plain,
+  `CLAUDECODE=1`, `--yes`; `db push` only: stdin `echo y`, `--output-format
+  json` and a shell `SUPABASE_YES=1`, which also applied). `SUPABASE_YES` in
   `supabase/.env`, a cwd `.env` or `.env.local` does not confirm (`.env.local`
   also voids a shell export). `HostedMutationConsentRequiredError` is printed
   only in JSON or agent mode; plain mode prints "Confirmation required ...
@@ -3849,7 +3850,8 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   into the past hides a row from replay too. Reconnect (RT14, socket closed with
   4000): the client re-sends its original `since`, so replay returns up to
   `limit` of the newest, with duplicates of messages already seen (limit 100,
-  gap 25: 30 arrived, 5 duplicates; limit 10, gap 25: 15 never delivered). The
+  gap 25: 30 arrived, 5 duplicates; limit 10, gap 25: 15 never delivered; the gap messages were
+  client-sent with `persist`, database-sent ones were not run). The
   channel's `since` is not advanced (inferred from arrivals). RUNLOG RT07,
   RT10, RT11, RT14.
 - **`persist` is stored only if the insert policy allows the `persistence` extension (RT08, 2026-12-17, Team org)**:
@@ -3857,8 +3859,9 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   `persistence_unauthorized`, 0 rows stored, still delivered; `httpSend` and
   REST under the same policy return success/202, 0 rows, delivered (the caller
   is told nothing). Valid `ttl` 1 to 259200 s (a string `"60"` accepted);
-  invalid ttl returns `persistence_invalid_ttl` on WebSocket and 422 on REST,
-  nothing stored or delivered (`ack: false` with ttl 0 returns `ok`, delivers 0).
+  invalid ttl returns `persistence_invalid_ttl` on WebSocket (0 stored, 0
+  delivered) and 422 on REST (stored and delivered not recorded); `ack: false`
+  with ttl 0 returns `ok`, delivers 0.
   `persist` on a public channel: refused on all three paths, 0 delivered; the
   batch endpoint ignores it. Stored `extension` always reads `broadcast`.
   `vsn: "1.0.0"` cannot store; supabase-js 2.90.0 ignores `persist` and returns
@@ -4946,8 +4949,9 @@ and https://supabase.com/docs/guides/platform/temporary-access.
 
 Setup: `make probe ARMS=GO01,PY01,GO02` (module `SDK01`) from a local Mac over
 the public internet; Go go1.27.5, Python 3.13 with one venv per supabase-py
-version. Final run 10 pass, 0 fail after 5 earlier runs fixed harness bugs
-(runs 4 and 5 gave the same answers); n = 1 project, one trial per probe except
+version. Final run 10 pass, 0 fail after 5 earlier runs (run 2 died on SIGHUP
+before creating a project, run 1 also hit an admin create-user 500 not seen
+again; runs 4 and 5 gave the same answers); n = 1 project, one trial per probe except
 the 25 `GetClaims` calls and the expiry probes.
 
 - **Go `GetClaims` verifies locally and refuses every byte-changing tamper (GO01, 2026-12-17)**:
@@ -4955,7 +4959,7 @@ the 25 `GetClaims` calls and the expiry probes.
   `/auth/v1/user`. Swapped payload or a flipped signature char gives
   `ErrInvalidSignature`, stripped signature, `alg: none` and `abc.def` give
   `ErrMalformedJWT`, empty gives `ErrMissingJWT`, all with 0 requests; PostgREST
-  returned 401 `PGRST301` for the same strings. An HS256 header with a garbage
+  returned 401 `PGRST301` for the same strings except the empty one (not sent). An HS256 header with a garbage
   signature has no local sentinel: it went to the server (403 `bad_jwt`). A
   change to only the trailing padding bits of the signature is accepted by both,
   not a forgery. RLS through `postgrest.Collect`: user A 2 rows, user B 1,
@@ -4990,8 +4994,8 @@ the 25 `GetClaims` calls and the expiry probes.
   v2 raised after changing all three rows, v3 raised and changed nothing. v3
   refuses a non-loopback `http://` URL without `allow_insecure_http=True`; the
   default session followed the 301 to https on 2.34.1, 2.34.2 and 3.0.0a3 and
-  returned it as an error on a4 and a5 (the cross-origin redirect case and the
-  source reading behind it were not run). v3 `client.auth` has no `admin`,
+  returned it as an error on a4 and a5 (the cross-origin redirect case was not
+  run; the worker's source reading of it was not retained in a log). v3 `client.auth` has no `admin`,
   user ids are `UUID`, `create_client(options=...)` and
   `supabase.lib.client_options` are gone. No case separated 2.34.1 from 2.34.2
   or a4 from a5. RUNLOG PY01. Follow-ups: work-supabase-lab#413.
@@ -5245,8 +5249,8 @@ not list the zone). Details: RUNLOG.md.
   run, pending work-supabase-lab#405. S3: `PutObject`, multipart overwrite and
   `CopyObject` over a key each add a version (responses carry no `VersionId`);
   `DeleteObject` adds a marker; every call with a version id (`GetObject`,
-  `HeadObject`, `CopyObject` source, `DeleteObject` `VersionId`) answers `409
-  NotSupported`; `ListObjectVersions` returns 0 versions while REST holds the
+  `CopyObject` source, `DeleteObject` `VersionId`) answers `409
+  NotSupported` (`HeadObject`: `409 Unknown`); `ListObjectVersions` returns 0 versions while REST holds the
   rows; `PutBucketVersioning` changes the status the REST API guards; `aws s3
   sync --delete` over 3 keys exited 0 and left a marker plus all versions on each
   (`ListObjectsV2` empty). Not measured: a Free-org project, SS16 on DISABLED or

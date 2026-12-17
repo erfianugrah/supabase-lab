@@ -146,7 +146,7 @@ const mod: TestModule = {
               measurements: { replay_3s: r3.join(","), replay_8s: r8.join(","), rows: rowsNow.length, partitions: parts.length },
               evidence: rowsNow.map((r) => `${r.pl} | ${r.extension} | inserted ${r.ins} | expires ${r.exp ?? "null"} | ttl_s ${r.ttl_s ?? "null"}`).join("\n"),
             });
-            // back-dating shortcut: does the schema allow a row older than the partitions?
+            // back-dating probe: does the schema allow a row older than the partitions?
             const back = async (q: string) => {
               try {
                 const r = await pg.query(q);

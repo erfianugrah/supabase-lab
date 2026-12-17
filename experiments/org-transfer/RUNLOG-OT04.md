@@ -77,7 +77,7 @@ lab Team org (ErfiCorpZwei, Team plan), as planned. Vercel team is Hobby.
 
 Supabase side after install: org `vercel_icfg_x4IQ65DzUZQcNFEpQiq0yXeL`
 ("erfianugrah's projects", Free, 1 project, Nano, project ref
-ovwfqarqjtrkpjclrrpq, name ot04-supabase). Vercel resource ot04-supabase
+<ref-1>, name ot04-supabase). Vercel resource ot04-supabase
 status before transfer: connected (not re-read before the click).
 
 ### R1 - transfer Vercel-managed (Free) org -> Team org (Free source)
@@ -131,7 +131,7 @@ ErfiCorpDrei, ErfiCorpVier, ErfiCorpZwei), selected ErfiCorpZwei (shots/16,
 17), clicked "Install integration" at 12:57:51.
 
 Result: attached. The next Supabase screen was
-`/dashboard/integrations/vercel/kqiknhvnmyxpyhudlyxh/marketplace/choose-project`
+`/dashboard/integrations/vercel/<team-lab-org>/marketplace/choose-project`
 (organization slug = the TEAM org; header "ErfiCorpZwei"), with a NEW Vercel
 configuration id icfg_VXCtq7j4YFgGa844u5d0kxpK, different from the Marketplace
 installation icfg_x4IQ65DzUZQcNFEpQiq0yXeL. The screen said "13 environment
@@ -191,7 +191,7 @@ not read.
   ot04-supabase `Uninstalled`; 18 original env vars on ot04-app.
 - Second Vercel configuration icfg_VXCtq7j4YFgGa844u5d0kxpK connected to
   ErfiCorpZwei with one project connection; its sync fails.
-- Supabase project ovwfqarqjtrkpjclrrpq in ErfiCorpZwei (Team).
+- Supabase project <ref-1> in ErfiCorpZwei (Team).
 - Teardown not done (phase 2): `vercel project rm ot04-app`, delete the
   Supabase project, remove both Vercel installations, delete the connection.
 
@@ -246,8 +246,8 @@ marketplace installations found"; `vercel integration list`: "No resources
 found" (13:07).
 
 Despite the dialog saying the database would be deleted, the Supabase project
-ovwfqarqjtrkpjclrrpq survived: Management API GET 200, status ACTIVE_HEALTHY,
-organization_slug kqiknhvnmyxpyhudlyxh (ErfiCorpZwei) at 13:07. It had been
+<ref-1> survived: Management API GET 200, status ACTIVE_HEALTHY,
+organization_slug <team-lab-org> (ErfiCorpZwei) at 13:07. It had been
 transferred to the Team org before the delete.
 Link Existing installation icfg_VXCtq7j4YFgGa844u5d0kxpK survived: still on the
 Vercel Integrations list, and the Supabase ErfiCorpZwei Integrations page still
@@ -345,7 +345,7 @@ All read back at the time shown:
   approve this command", action_required); `--confirm-name ot04-app` deleted it
   at 13:11:52 as the task brief allowed. `vercel project ls` 13:12 -> "No
   projects found under erfianugrahs-projects".
-- Supabase project ovwfqarqjtrkpjclrrpq: Management API DELETE 200 at 13:12:01,
+- Supabase project <ref-1>: Management API DELETE 200 at 13:12:01,
   GET 404 at 13:12:06; no project named ot04* in GET /v1/projects.
 - Source Vercel-managed org vercel_icfg_x4IQ65...: Management API 404 since
   13:07 and absent from the dashboard org list; the dashboard organizations page
@@ -402,7 +402,7 @@ Run 2 stopped at the payment step: a Supabase Team plan through the Marketplace 
 ## OT05 checks (PrivateLink us-west-2, sync toggles)
 
 Two claims already sent to a customer, tested 2026-12-10 on the lab Team org
-(ErfiCorpZwei, slug kqiknhvnmyxpyhudlyxh) with a Chrome driven over CDP
+(ErfiCorpZwei, slug <team-lab-org>) with a Chrome driven over CDP
 (tools/dashboard-driver) and the vercel CLI. n=1 per row. All times UTC.
 Screenshots (local only): agent-work/ot04-browser/shots-ot05/NN-*.png, numbers below.
 Lab projects only; nothing customer-specific.
@@ -451,14 +451,14 @@ Not covered: values were not compared (names only), no deployment was made after
 
 - 14:03:08 Supabase dashboard "Manage connection" > "Delete connection" (dialog text: "Existing environment variables will remain unchanged", shots 31, 32): `DELETE .../connections/{id}` -> 200. Counts read once at 14:03:08: **0 / 0 / 0**, i.e. the synced variables were gone within seconds despite the dialog text (single reading, not repeated; the project was deleted two minutes later).
 - 14:05:44 installation icfg_LBiv5LmQHtelvnf6q6Lh0OEd: the Vercel integration page (shots 33-37) has Configure (links to Supabase), Manage Access (project list only) and no remove control; `vercel integration remove supabase --yes` answers "No integration supabase found" and `vercel integration installations` never listed it (it is not a Marketplace installation). Removed with `DELETE /v1/integrations/configuration/{id}?teamId=...` using the CLI's stored token (not printed) -> 204; the follow-up GET returns 404 not_found. Supabase org Integrations page afterwards shows "Install Vercel integration" only (shot 39).
-- 14:05:51 `vercel project rm lab-pl-ot05 --confirm-name lab-pl-ot05`: deleted; `vercel project ls` empty. Supabase project qywdxdxnimfzkjlkbjxl: `DELETE /v1/projects/{ref}` -> 200.
-- 14:06:04 `tools/vercel-env/teardown-check.sh --prefix lab-pl --ref qywdxdxnimfzkjlkbjxl --no-installations`, exit 0:
+- 14:05:51 `vercel project rm lab-pl-ot05 --confirm-name lab-pl-ot05`: deleted; `vercel project ls` empty. Supabase project <ref-2>: `DELETE /v1/projects/{ref}` -> 200.
+- 14:06:04 `tools/vercel-env/teardown-check.sh --prefix lab-pl --ref <ref-2> --no-installations`, exit 0:
 
 ```
 ok      vercel projects: none named lab-pl*
 ok      vercel installations: none named lab-pl*
 ok      supabase projects (by name): none named lab-pl*
-ok      supabase project qywdxdxnimfzkjlkbjxl: HTTP 404
+ok      supabase project <ref-2>: HTTP 404
 teardown clean
 ```
 

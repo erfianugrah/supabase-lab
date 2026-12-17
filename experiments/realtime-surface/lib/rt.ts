@@ -1,5 +1,5 @@
 /**
- * Shared assembly for the realtime-surface modules (RT01-RT06).
+ * Shared assembly for the realtime-surface modules (RT01-RT14).
  *
  * Self-provisioning, like bu-attribution and sfp-platforms: `withProject`
  * creates a throwaway project on the Pro org (`ctx.orgs.pro`), runs the

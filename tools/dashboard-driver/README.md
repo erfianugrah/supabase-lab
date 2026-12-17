@@ -30,7 +30,8 @@ Rules the code enforces: the URL substring must match exactly one tab (no silent
 selector strategies are exclusive (testid, role + name, text, placeholder, button-containing); URLs
 are printed without query strings; `--capture-writes` lists non-GET responses whose URL contains
 `supabase` or `vercel` (method, URL and status; `--capture-body` adds the first 600 characters of the
-body, redacted).
+body, redacted). `--settle MS` (default 6000) is how long it waits after the click before printing
+the captured writes.
 
 ## vault-fill (owner override)
 

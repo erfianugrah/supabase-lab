@@ -7,12 +7,12 @@
  * Why this is only a proxy:
  *  - The partner session is a login as `<org>_partner_user_<id>` (read level:
  *    privileges of `supabase_read_only_user`; write level: switched to
- *    `postgres` on connect). Here the session user is `postgres` and the role
- *    is assumed with `set local role`, so grants the partner role itself
- *    carries beyond the mapped role are not seen, and a `set role postgres`
- *    inside the read session ALWAYS succeeds (session_user is postgres), which
- *    a real partner session would not allow. That cell is recorded as an
- *    artefact, never as a finding.
+ *    `postgres` on connect). Here the read level runs on the Management
+ *    read-only route's `supabase_read_only_user` session (see `as()` below) and
+ *    other roles are assumed with `set local role` from a `postgres` session,
+ *    so grants the partner role itself carries beyond the mapped role are not
+ *    seen. T01f records whether `set role postgres` from the read-only route
+ *    works (refused, 42501, on 2026-12-17).
  *  - Nothing here involves an OAuth token, the pooler, `jit=true` or SSL.
  *
  * Each probe is its own request (own implicit transaction), `set local role X;`

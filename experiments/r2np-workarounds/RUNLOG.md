@@ -52,7 +52,7 @@ nothing customer-specific. Raw outputs: `evidence/` (git-ignored). Helpers:
 
 ## 2026-12-15 06:13-06:20 UTC - run 1 (Team org, Micro, ap-southeast-1; vantage Singapore laptop)
 
-Source `xyzchtfyefxcirztqvhn` (`lab-r2np-src-1215`), PG 17.12.0.002.
+Source `<ref-1>` (`lab-r2np-src-1215`), PG 17.12.0.002.
 
 - Create: `POST /v1/projects` 201 in 1.6 s at 06:13:57 and already
   `ACTIVE_HEALTHY`; `created_at` 05:59:22 and its first physical backup
@@ -72,7 +72,7 @@ Source `xyzchtfyefxcirztqvhn` (`lab-r2np-src-1215`), PG 17.12.0.002.
   41-byte object. M2 (10 rows) at 06:15:01.469, then the branch call, then M3.
 - W1: `POST /v1/projects/{ref}/branches` `{"branch_name":"r2np-data","with_data":true}`
   with a plain PAT: 201 in 0.64 s at 06:15:01, branch project
-  `giuskkugbhkpfkvowltc`. The account passes the `allowDataBranching` flag (the
+  `<ref-2>`. The account passes the `allowDataBranching` flag (the
   flag is per user email, so this says nothing about other accounts).
   - `GET /v1/projects/<branch ref>` answers 404 "Project not found"; status
     comes from `GET /v1/branches/{id}`.
@@ -98,7 +98,7 @@ Source `xyzchtfyefxcirztqvhn` (`lab-r2np-src-1215`), PG 17.12.0.002.
 
 - `POST /v1/projects/{ref}/branches` `{"with_data":true,"region":"ap-northeast-1"}`
   from the ap-southeast-1 source: 201 in 0.60 s at 06:18:41, branch project
-  `tmneoxkxonszgknzfbhi`.
+  `<ref-3>`.
 - Placement honoured: `db.<branch ref>` resolved to `2406:da14:1772:...`,
   inside AWS `2406:da14::/35` (ap-northeast-1, ip-ranges.json); the source
   resolves to `2406:da18:...` (ap-southeast-1).
@@ -135,7 +135,7 @@ Source `xyzchtfyefxcirztqvhn` (`lab-r2np-src-1215`), PG 17.12.0.002.
 
 Same source; its second daily backup is 21:08:55 (id 2573530307), after the
 06:14 seed. M4 (10 rows) written 23:41:33, then `POST .../branches`
-`{"with_data":true}` 201 in 0.43 s at 23:41:33, branch `arnuwymtmedtsixyvkxt`.
+`{"with_data":true}` 201 in 0.43 s at 23:41:33, branch `<ref-4>`.
 
 - COMING_UP to 23:44:28, RESTORING 23:44:43, `ACTIVE_HEALTHY` + clone
   `COMPLETED` 23:45:30: about 4 min (2 MB-scale database).
@@ -166,7 +166,7 @@ copied pg_cron jobs right after it comes up.
 
 ## 2026-12-16 00:15 UTC - run 3: v0 clone (work-supabase-lab#407; Team org, Micro, ap-southeast-1)
 
-Source `kyecudcwmzaxsnkquwje` (`lab-r2np-v0-1216`), PG 17.12, created 00:15:23
+Source `<ref-5>` (`lab-r2np-v0-1216`), PG 17.12, created 00:15:23
 (`created_at` 23:56:59, pre-provisioned as in run 1). Token: an experimental
 (`sbp_v0_`) PAT; the plain PAT got 401 on these routes on 2026-12-15.
 
@@ -179,7 +179,7 @@ Source `kyecudcwmzaxsnkquwje` (`lab-r2np-v0-1216`), PG 17.12, created 00:15:23
   just before the call, M3 (10 rows) just after.
 - `POST /v0/database/{ref}/clone` `{newProjectName, newDbPass, cloneBackupId:
   2574345615}` with PITR off: 201 in 1.26 s at 00:15:59, target
-  `nofxbtvctfhbjitjvkme` (micro, 3 GB). PITR is not needed for a clone from a
+  `<ref-6>` (micro, 3 GB). PITR is not needed for a clone from a
   backup id. v0 `clone/status` lists it `IN_PROGRESS` at 00:16:00.
 - Clone poll (15 s): COMING_UP to 00:19:26, RESTORING 00:19:41,
   `ACTIVE_HEALTHY` + clone `COMPLETED` 00:20:12, 4 min 13 s after the call.
@@ -200,8 +200,8 @@ Source `kyecudcwmzaxsnkquwje` (`lab-r2np-v0-1216`), PG 17.12, created 00:15:23
   00:00:04-00:19:34.
 - M4 (10 rows) at 00:21:35.831, M5 (10 rows) after 00:21:45. PITR clone
   `recoveryTimeTarget` 1797380499 (00:21:39): 201 in 1.19 s at 00:21:52,
-  target `ksbuttxqqoyybwmyhjnr`. Expect M1-M4 and cron ticks to 00:21, no M5.
-- First clone `nofxbtvctfhbjitjvkme` deleted after its checks.
+  target `<ref-7>`. Expect M1-M4 and cron ticks to 00:21, no M5.
+- First clone `<ref-6>` deleted after its checks.
 - PITR clone poll: COMING_UP to 00:25:05, RESTORING 00:25:36,
   `ACTIVE_HEALTHY` + `COMPLETED` 00:26:06, 4 min 14 s after the call.
 - Contents: M1 (md5 matches), M2, M3, M4 present; M5 (written after the

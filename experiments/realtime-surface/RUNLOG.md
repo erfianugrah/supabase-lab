@@ -664,8 +664,9 @@ project. Claims come from the Broadcast page
 (https://supabase.com/docs/guides/realtime/broadcast, Replay and Store
 messages sections) and the Replay GA post
 (https://supabase.com/blog/realtime-replay-generally-available). RT09
-(retention, two-phase) and RT13 (billing meter, dashboard only) are not in
-this entry.
+(retention, two-phase; started 2026-12-16 22:47:22 UTC on a kept Team-org
+project, results due by 2026-12-20, work-supabase-lab#405) and RT13 (billing
+meter, dashboard only, not run) are not in this entry.
 
 Artifacts (redacted, `.facts.md` beside each), all in `out/2026-12-16/`:
 RT08 `run-2026-12-16T22-49-51-069Z`, RT07 `run-2026-12-16T22-49-59-961Z`,
