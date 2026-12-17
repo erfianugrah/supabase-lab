@@ -10,7 +10,7 @@
  * artifacts, and an inherited `SUPABASE_ACCESS_TOKEN` would make a "no login"
  * probe silently authenticated. Every spawn starts from an allow-list.
  */
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TestResult } from "../../../harness/src/types.js";
@@ -211,6 +211,11 @@ export async function initLocalProject(name: string, slot: number, opts: { stack
     run([SB, ...args], { cwd: dir, env: env(o.env), timeoutMs: o.timeoutMs ?? 600_000 });
   const init = await sb(["init", "--force"]);
   if (init.code !== 0) throw new Error(`supabase init failed: ${tail(init.all, 5)}`);
+  // CLI >= 3.4.0 `init` writes config.jsonc; the patching below reads TOML.
+  if (!existsSync(join(dir, "supabase", "config.toml")) && existsSync(join(dir, "supabase", "config.jsonc"))) {
+    const conv = await sb(["config", "convert", "--to", "toml"]);
+    if (conv.code !== 0) throw new Error(`supabase config convert failed: ${tail(conv.all, 5)}`);
+  }
   const cfgPath = join(dir, "supabase", "config.toml");
   const cfg = await Bun.file(cfgPath).text();
   writeFileSync(cfgPath, patchConfig(cfg, id, ports));

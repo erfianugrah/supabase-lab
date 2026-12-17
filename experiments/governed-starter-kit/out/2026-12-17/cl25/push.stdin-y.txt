@@ -1,0 +1,10 @@
+$ supabase db push --remote=<ref>  (env +none; stdin "y\n")
+exit 1
+--- stdout ---
+
+--- stderr ---
+Target: project <project> (<ref>) · production
+Initialising login role...
+Confirmation required: Apply 1 migration (target: project <project> (<ref>) · production). This run can't ask because stdout is not a terminal. Nothing was changed.
+Re-run with --yes to confirm.
+

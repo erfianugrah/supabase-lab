@@ -192,6 +192,17 @@ sx SUPABASE_ACCESS_TOKEN PVLAB_PAT2=<vault item> -- make roles-probe PEER_ROLES=
 sx SUPABASE_ACCESS_TOKEN -- make roles-teardown PEER_ROLES=<ref>
 ```
 
+CL24 (arm of work-supabase-lab#403) re-measures K08's "exit 0 on drift" on the
+installed CLI: `db diff --remote` by engine (default, `--use-migra`), environment
+(plain non-TTY, `CLAUDECODE=1`, `--output-format json`) and state (no drift,
+drift), plus `db schema declarative sync --exit-code` locally. Helpers in
+`lib/cli-probe.ts` (`bun test lib/cli-probe.test.ts`), module
+`tests/cl24-db-diff-exit.ts`, result in RUNLOG.md (2026-12-17).
+
+```bash
+sx SUPABASE_ACCESS_TOKEN -- make cli-probe                   # CL24, kit-cl-diff-*, needs Docker
+```
+
 The kit targets the supabase CLI 3.x: hosted projects are selected with
 `--remote=<ref>` (`--project-ref` is deprecated there; K10 moved to
 `--remote=<ref> --yes` on 2026-11-30, work-supabase-lab#353), and `db push`,
@@ -314,3 +325,13 @@ ready project for the agent that finds and fixes them; `make fault-clear`
 drops the faults and proves the schema matches the pre-inject snapshot.
 Runbook, prompt, measured before/after numbers and the metrics/log-drain
 export options: `docs/OBSERVABILITY.md`.
+
+CL25 (arm of work-supabase-lab#403) checks the hosted-write consent contract of
+CLI 3.6.0 without `--yes` for `db push`, `secrets set` and `config push` (stdin
+`y`, JSON, `CLAUDECODE=1`, `.env` files, `.env.local`, a pty), and the
+`db query --read-only` escape attempts. Module `tests/cl25-hosted-writes.ts`,
+result in RUNLOG.md (2026-12-17).
+
+```bash
+sx SUPABASE_ACCESS_TOKEN -- make cli-probe CL_ONLY=CL25     # kit-cl-hw-*
+```

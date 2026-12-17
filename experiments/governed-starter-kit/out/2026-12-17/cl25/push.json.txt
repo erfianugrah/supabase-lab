@@ -1,0 +1,9 @@
+$ supabase db push --remote=<ref> --output-format json  (env +none; stdin closed)
+exit 1
+--- stdout ---
+{"target":{"kind":"linked","project_ref":"<ref>","project_name":"<project>","environment":"production"},"_tag":"Error","error":{"code":"HostedMutationConsentRequiredError","message":"Confirmation required: Apply 1 migration (target: project <project> (<ref>) · production). This run can't ask because its output format is json. Nothing was changed.","suggestion":"Re-run with --yes to confirm."}}
+
+--- stderr ---
+Target: project <project> (<ref>) · production
+Initialising login role...
+

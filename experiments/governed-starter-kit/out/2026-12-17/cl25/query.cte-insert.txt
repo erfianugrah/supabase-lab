@@ -1,0 +1,9 @@
+$ supabase db query with x as (insert into public.cl25_ro values (1) returning *) select * from x --read-only --remote=<ref>  (env +none; stdin closed)
+exit 1
+--- stdout ---
+
+--- stderr ---
+Target: project <project> (<ref>) · production
+unexpected status 400: {"message":"Failed to run sql query: ERROR:  25006: cannot execute SELECT in a read-only transaction\n"}
+Try rerunning the command with --debug to troubleshoot the error.
+

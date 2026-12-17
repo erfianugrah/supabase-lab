@@ -1,0 +1,11 @@
+$ supabase db push --remote=<ref> --yes  (env +none; stdin closed)
+exit 0
+--- stdout ---
+Finished supabase db push.
+
+--- stderr ---
+Target: project <project> (<ref>) · production
+Initialising login role...
+Confirmed by --yes: Apply 1 migration on project <project> (<ref>) · production
+Applying migration 20261217120005_cl25_push_5.sql...
+

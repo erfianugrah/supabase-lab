@@ -1,5 +1,86 @@
 # governed-starter-kit - RUNLOG
 
+## 2026-12-17 - CL24: `db diff` exit code on drift, CLI 3.6.0 (arm of work-supabase-lab#403, LW16 test plan)
+
+Claim under test: K08.03/K08.06 (2026-11-06) saw `db diff --remote` exit 0 with
+and without drift; the LW16 docs state no exit-code contract for `db diff`;
+3.6.0 added `--exit-code` for `db schema declarative sync` only. Prediction
+written before the run: exit 0 on both states; a non-zero exit under agent mode
+would be new.
+
+Setup: `supabase --version` 3.6.0 (Homebrew), Docker 29.10.2 for the shadow
+database. One throwaway Team-org project (`kit-cl-` prefix, ap-southeast-1,
+deleted in finally: DELETE http 200 both runs), `supabase init`, one migration
+(`items` table) pushed with `db push --remote=<ref> --yes`, then for the drift
+state `alter table public.items add column hotfix_note text` plus an index
+through the Management API SQL route (history unchanged, as K08.01). Every CLI
+spawn used the cli-surface `baseEnv` allow-list with stdin closed and piped
+stdout/stderr (non-TTY); the operator shell carries CLAUDECODE and AI_AGENT,
+and the module throws if a non-agent cell would carry one. Module
+`tests/cl24-db-diff-exit.ts`, helpers `lib/cli-probe.ts` (6 bun tests pass),
+`make cli-probe`. n = 2 per cell, 2 runs of the module (run 1: 2 engines; run 2
+added the pooler-URL migra engine, same project recipe, fresh project).
+
+Cells (exit code, both reps identical in every cell; stdout bytes no-drift /
+drift; run 2):
+
+| engine | env | exit no-drift | exit drift | stdout B no-drift / drift | stdout content |
+|---|---|---|---|---|---|
+| default (pg-delta) | plain non-TTY | 0 | 0 | 376 / 504 | text; the diff SQL on stdout; "No schema changes found" and "Finished" on stderr |
+| default | `CLAUDECODE=1` | 0 | 0 | 244 / 381 | one JSON object |
+| default | `--output-format json` | 0 | 0 | 244 / 381 | the same JSON object |
+| `--use-migra`, `--remote=<ref>` | plain | 1 | 1 | 0 / 0 | error on stderr |
+| `--use-migra`, `--remote=<ref>` | `CLAUDECODE=1` | 1 | 1 | 391 / 391 | JSON error object |
+| `--use-migra`, `--remote=<ref>` | json | 1 | 1 | 391 / 391 | the same JSON error object |
+| `--use-migra`, `--remote=<pooler url>` | plain | 0 | 0 | 38 / 164 | text diff SQL |
+| `--use-migra`, pooler url | `CLAUDECODE=1` | 0 | 0 | 280 / 416 | one JSON object |
+| `--use-migra`, pooler url | json | 0 | 0 | 280 / 416 | the same JSON object |
+| `db schema declarative sync --exit-code --no-apply` (local), schema tree equals migrations | plain | 0 | - | 0 | nothing on stdout |
+| same, schema tree adds a column | plain | - | 2 | 0 | stderr: "Exiting 2: schema changes found (--exit-code)." |
+| same | `CLAUDECODE=1` | 0 | 2 | 81 / 147 | JSON `{changed, sql, destructive, message}` |
+
+JSON envelope keys: default and migra-by-URL success `diff, dropStatements,
+engine, file, files, message, schemas, target`; migra-by-ref failure `_tag,
+error, target` (error code `MigraDiffError`); sync `changed, destructive,
+message, sql`. `CLAUDECODE=1` alone switches stdout to the JSON envelope; no
+`--output-format` flag is needed. `target.kind` is `linked` for a ref and
+`db-url` for a URL.
+
+Verdict:
+- Confirmed for the default engine: exit 0 with and without drift, in plain
+  non-TTY, agent env and JSON output (6 of 6 cells, 12 of 12 runs). Drift shows
+  only in stdout content (diff SQL or the `diff` field), not in the exit code.
+  K08's finding holds on 3.6.0.
+- Not a drift result for `--use-migra --remote=<ref>`: exit 1 in all 12 runs,
+  no-drift and drift alike, so it measures a failure to connect, not drift. The
+  error is `getaddrinfo ENOTFOUND db.<ref>.supabase.co` (a name lookup failure
+  on the direct database host from this machine). Cause not established: the
+  host may have no A record, but that was not checked; the default engine does
+  not hit it. A user running migra by ref sees exit 1 on a clean project too.
+- `--use-migra` through a pooler URL (session mode, a fresh CLI login role, so
+  not the same target line as the ref form) exits 0 with and without drift.
+  Caveat: the no-drift run is not clean, because the shadow database has no
+  `pg_net` and migra prints `drop extension if exists "pg_net"` in both states
+  (`dropStatements` in JSON); the exit code does not change for it either.
+- `db schema declarative sync --exit-code` exists in 3.6.0 and is the only
+  diff-shaped command with an exit-code contract measured here: 0 with no
+  changes, 2 with changes, in plain and agent env. This ran locally against a
+  `supabase/schemas` tree, not against the remote (the subcommand's target is
+  local only).
+- Unmeasured: `--strict-coverage` on a cast fixture, local `db diff`, a TTY
+  run, and migra-by-ref on a host with IPv6. n = 2 per cell on one project per
+  run, so a flaky exit code at low rate would not show.
+- Side observation: every default-engine cell prints a pg-delta notice that
+  "parameter ACL" objects are not managed; in plain mode it is on stdout
+  (376 of the 376 no-drift bytes), so a script that treats non-empty stdout as
+  drift reads a false positive.
+
+Artifacts: redacted copies in `out/2026-12-17/` (run 1 `00-08-22`, run 2
+`00-11-45`, each with a facts.md); raw per-cell output in `evidence/`
+(gitignored). Leftover sweep: project list after both runs shows no `kit-cl-`
+project; the two `supabase_edge_runtime_cl24-*` Docker volumes that `init`
+leaves behind were removed by hand.
+
 ## 2026-12-15 - demo SQL editor snippets (make demo-snippets)
 
 Seven demo queries (`demo/snippets/`, names in `manifest.tsv`) were added to
@@ -1319,3 +1400,17 @@ peer range stops at ^9.7). `bun run lint`, `next build` and the OpenNext
 `build:cf` all pass. `bun audit`: one high (braces <=3.0.3,
 GHSA-vfj7-8cjw-p6xm) via the shadcn CLI and the Next ESLint plugin - dev
 tooling only, and no patched braces is published.
+
+## 2026-12-17 - CL25: hosted writes without --yes, CLI 3.6.0 (arm of work-supabase-lab#403, LW16 test plan)
+
+Claim: on CLI 3.6.0 hosted writes never run without --yes. Setup: supabase 3.6.0, one throwaway Team-org project (kit-cl-, deleted in finally, DELETE http 200), module `tests/cl25-hosted-writes.ts`, helpers in `lib/cli-probe.ts` (10 bun tests pass), `make cli-probe CL_ONLY=CL25`. baseEnv allow-list, stdin closed unless stated. Ground truth read through the Management API (schema_migrations row, secret names, auth site_url, probe-table rows). Run 1 was void for the agent cells (the module passed `--agent no`) and for config push (config file is `config.jsonc`, not toml); run 2 fixed both. Redacted raw output: `out/2026-12-17/cl25/`.
+
+db push, one fresh migration per cell (exit; tag; applied remotely):
+- plain non-TTY: 1; message only; no. stdin `echo y`: 1; no. `--output-format json`: 1; HostedMutationConsentRequiredError; no. CLAUDECODE=1: 1; HostedMutationConsentRequiredError; no.
+- `--yes`: 0, "Confirmed by --yes"; yes. shell SUPABASE_YES=1: 0, "Confirmed by SUPABASE_YES"; yes.
+- SUPABASE_YES=1 in supabase/.env: 1; no. In cwd .env: 1; no. In .env.local plus shell export: 1; no (message adds "SUPABASE_YES in .env.local does not confirm hosted changes; pass --yes.").
+secrets set (plain / CLAUDECODE=1 / --yes): 1 no / 1 no (tag in agent mode) / 0 yes. config push, same three cells: 1 no / 1 no / 0 yes.
+
+Verdicts: never-without-consent confirmed (no unconsented cell applied in db push, secrets, config push); `echo y` confirmed not to confirm; .env files do not count, confirmed; .env.local voids shell export, confirmed. Differs in detail: the tag HostedMutationConsentRequiredError appears only in JSON output and agent mode (CLAUDECODE=1 gives JSON); plain text mode prints "Confirmation required: ... can't ask because stdout is not a terminal" with no tag. Decline (HostedMutationDeclinedError): not scored. Run 2's pty cells timed out (the prompt regex never matched) and the module was stopped before its own teardown, so no summary.json was written; the project was deleted through the API (HTTP 200). Run 1's pty cell, whose raw files were not kept (worker notes only): prompt "Yes / No" with No as default, answer n ended with "context canceled", exit 1; the tag was not printed in text mode; JSON-mode decline not captured.
+db query --read-only: select 1 ok; plain insert, CTE insert ("cannot execute SELECT in a read-only transaction", from Postgres), pg_terminate_backend on own backend (FATAL 57P01, connection terminated), set transaction read write (refused client-side, only SELECT/WITH/VALUES/TABLE/SHOW/EXPLAIN allowed), set_config + insert, commit + insert: all exit 1, no rows written. pg_advisory_lock(1): exit 0, not refused. The terminate-backend and advisory-lock rows come from run 1 and were not re-checked in run 2; whether the lock outlives the CLI connection was not checked.
+Not run: the pty decline cells (n, bare Enter, y control) and a JSON-mode decline; the config push plain-mode message text was captured (out/2026-12-17/cl25/config.plain.txt) but not reviewed.

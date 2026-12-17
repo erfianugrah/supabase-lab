@@ -1,0 +1,9 @@
+$ supabase db push --remote=<ref>  (env +CLAUDECODE; stdin closed)
+exit 1
+--- stdout ---
+{"target":{"kind":"linked","project_ref":"<ref>","project_name":"<project>","environment":"production"},"_tag":"Error","error":{"code":"HostedMutationConsentRequiredError","message":"Confirmation required: Apply 1 migration (target: project <project> (<ref>) · production). This run can't ask because it is running in agent mode. Nothing was changed.","suggestion":"This is an agent run: ask the user before re-running with --yes."}}
+
+--- stderr ---
+Target: project <project> (<ref>) · production
+Initialising login role...
+

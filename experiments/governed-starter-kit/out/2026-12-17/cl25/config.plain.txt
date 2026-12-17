@@ -1,0 +1,66 @@
+$ supabase config push --remote=<ref>  (env +none; stdin closed)
+exit 1
+--- stdout ---
+
+--- stderr ---
+Target: project <project> (<ref>) · production
+Comparison scope: api, auth, database, pooler, realtime, storage
+Remote API config is up to date.
+Remote DB config is up to date.
+Would update Auth service with:
+auth.additional_redirect_urls [update]
+  local:  ["https://127.0.0.1:3000"]
+  remote: []
+
+auth.email.enable_confirmations [update]
+  local:  false
+  remote: true
+
+auth.email.max_frequency [update]
+  local:  "1s"
+  remote: "1m0s"
+
+auth.email.otp_length [update]
+  local:  6
+  remote: 8
+
+auth.mfa.totp.enroll_enabled [update]
+  local:  false
+  remote: true
+
+auth.mfa.totp.verify_enabled [update]
+  local:  false
+  remote: true
+
+auth.password_requirements [local-only]
+  local:  ""
+  remote: (not returned)
+
+auth.site_url [update]
+  local:  "http://cl25-plain.invalid:3000"
+  remote: "http://localhost:3000"
+
+auth.sms.enable_confirmations [update]
+  local:  false
+  remote: true
+
+Would update Storage service with:
+storage.analytics.enabled [update]
+  local:  false
+  remote: true
+
+storage.vector.enabled [update]
+  local:  true
+  remote: false
+
+storage.vector.max_buckets [local-only]
+  local:  10
+  remote: (not returned)
+
+storage.vector.max_indexes [local-only]
+  local:  5
+  remote: (not returned)
+
+Confirmation required: Push config changes to Auth and Storage (target: project <project> (<ref>) · production). This run can't ask because stdout is not a terminal. Nothing was changed.
+Re-run with --yes to confirm.
+
