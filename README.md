@@ -611,10 +611,13 @@ its `aws` and SSM calls can disagree with tofu when the two differ.
 
 `make suite` passes the DB password, PAT and anon key to the runner inside
 the SSM `send-command` payload - nothing secret is baked into the instance,
-but SSM keeps command parameters in its command history. That is an accepted
-tradeoff for a throwaway project destroyed the same day; use Parameter Store
-SecureString or Secrets Manager with an instance-role read if you lift this
-pattern into an environment that outlives the test.
+but SSM keeps command parameters in its command history (retention not
+checked). Only the anon key dies with the project: the PAT and `db_password`
+come from the repo-wide `secrets.tfvars`, which other experiments share, so a
+copy in that history stays valid after `make destroy`
+(work-supabase-lab#422). Use Parameter Store SecureString or Secrets Manager
+with an instance-role read if you lift this pattern into an environment that
+outlives the test.
 
 ## Running an experiment (privatelink-aws)
 
