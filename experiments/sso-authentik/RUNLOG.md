@@ -90,3 +90,99 @@ as two keys on the same signing path (read, not measured).
 Providers deleted after each leg (200 both). `make clean` removed the stack and
 `work/stack`; `docker ps -a` shows no leftover containers. The generated SAML
 keys and the invented-IdP certificate were in a temporary directory, removed.
+
+## Run 2 - SC1, SC2, SC4 on the self-hosted fixture, 2026-12-21: app-user sign-in through authentik
+
+Arm: SC1 (register the IdP), SC2 (SAML sign-in), SC4 (OIDC sign-in), on the
+`experiments/self-hosted-defaults` fixture (same pin and image tags as Run 1:
+`supabase/gotrue:v2.196.0`), `make stack`, `make pull up LAYERS=saml`.
+Vantage: Docker Desktop host (Apple silicon), gateway at `localhost:8000`,
+IdP reached over the public internet. IdP: the owner's authentik, version
+2026.11.1 (`/admin/version/`). Acceptance from work-supabase-lab#425: a normal
+authentik login yields a Supabase session, then `GET /auth/v1/user` with it.
+No token, cookie, password or SAML response was printed or stored; the driver
+logs paths, statuses and challenge names only.
+
+Fixture note: the SAML layer needs `SAML_PRIVATE_KEY` as base64 DER PKCS#1.
+`openssl rsa -traditional` does not exist in macOS LibreSSL 3.3.6 and yields an
+empty key (Auth then crash-loops with "SAML private key not in PKCS#1 format");
+`openssl genrsa 2048 | openssl rsa -outform DER | base64` works there.
+
+IdP objects:
+
+- SAML: provider and application `supabase-fixture-saml`, declared in the
+  IdP's blueprint (work-supabase-lab#428). ACS
+  `http://localhost:8000/auth/v1/sso/saml/acs`, audience the fixture's SP
+  entity ID `http://localhost:8000/auth/v1/sso/saml/metadata`, HTTP-POST
+  binding, signed assertion, signed response off, `default_name_id_policy`
+  persistent, no NameID mapping, `verification_kp` null (request signatures not
+  checked). Mappings: the managed Email, Name and Groups mappings plus a
+  `department` mapping that returns `None` when the user has no department
+  (authentik then omits the attribute).
+- OIDC: runtime objects `pvlab-sso-oidc-fixture` (confidential OAuth2
+  provider, redirect `http://localhost:8000/auth/v1/callback`, scopes openid,
+  profile, email, plus a `department` scope mapping), application bound to the
+  test-user group.
+- Users `pvlab-sso-alice` (department sales), `pvlab-sso-bob` (finance),
+  `pvlab-sso-carol` (none), emails on `pvlab-sso.test` (RFC 2606 reserved, no
+  mailbox), in a group that is the only binding on both applications.
+
+Driver: `lib/authentik.ts` (cookie jar; flow UIs completed through
+`/api/v3/flows/executor/<slug>/`), `lib/signin.ts` (one sign-in plus
+`GET /auth/v1/user`), offline tests `lib/authentik.test.ts` (5 pass).
+Measured executor shape: a POST answers 302 back to the executor; the next GET
+returns the next challenge; a finished flow answers the GET with a 302 and then
+an `xak-flow-redirect` to the provider. Default authentication flow seen:
+`ak-stage-identification`, then `ak-stage-password`; the implicit-consent
+authorization flow added no challenge.
+
+### Measured
+
+| step | result |
+|---|---|
+| SC1 register by `metadata_url` (`POST /auth/v1/admin/sso/providers`, secret key) | 201. The IdP metadata URL answers 302 to an API download URL; Auth followed it and stored the XML (`metadata_xml` present), `entity_id` taken from the metadata, `attribute_mapping` echoed, `name_id_format` null |
+| SC2 SAML, alice / bob / carol (n=1 each, plus bob again through the CLI) | `POST /auth/v1/sso` 200 -> IdP accepted the rsa-sha1 HTTP-Redirect AuthnRequest (unverified, `verification_kp` null) -> login -> auto-post form -> ACS 302 with a session. `GET /auth/v1/user` 200 for all; `app_metadata.provider` `sso:<provider id>`; `user_metadata.custom_claims` `{department: sales / finance / "none", groups: [<group>]}`; carol's `"none"` is the Supabase `attribute_mapping` default applied to an omitted attribute; JWT `amr` `[{method: "sso/saml", provider: <provider id>}]` |
+| SC4 OIDC create (`POST /auth/v1/admin/custom-providers`, `provider_type: oidc`, identifier `custom:ak`) | 201, discovery resolved |
+| SC4 first sign-in | the IdP refused `/application/o/authorize/` with `invalid_request` "The request is otherwise malformed" before any login, for every parameter combination tried. Cause: an OAuth2 provider created through the API without `grant_types` gets `[]`; the IdP's blueprint-made providers set `[authorization_code, refresh_token]`. Setting them fixed it. An IdP-side setup error, not a Supabase one |
+| SC4 second sign-in, IdP's managed email scope | login and code exchange passed; `/auth/v1/callback` 302 with `error=server_error` "Error sending confirmation email". The managed authentik email scope returns `email_verified: False` (expression read from the API), so Auth treats the user as unconfirmed and mails a confirmation; the fixture has no mail host (`lookup supabase-mail: no such host`). A self-hosted stack without SMTP fails the first OIDC sign-in from a default authentik provider this way |
+| SC4 third sign-in, email scope replaced by one returning `email_verified: True` | session for alice, bob, carol; `GET /auth/v1/user` 200; `provider` `custom:ak`; `amr` `[{method: "oauth"}]`; no `custom_claims` (the `department` claim was dropped) |
+| SC4 with `custom_claims_allowlist: ["department"]` (`PUT .../custom-providers/custom:ak`, 200) | alice `custom_claims.department` sales; carol `department: null` (an OIDC claim set to `None` is sent as null, unlike the SAML attribute, which is omitted); matches AU01 (claims reach `custom_claims` only with the allowlist) and adds the no-allowlist case AU01 did not run |
+| same email over both protocols | two `auth.users` rows per email (one SSO user, one `custom:ak` user), no linking, read with psql in the db container |
+
+### Not covered by this run
+
+- The homelab-cluster stack leg of work-supabase-lab#425: registering the IdP there needs
+  the stack's private admin routes (cluster or port-forward), not reachable
+  from this host today.
+- SC3 (RLS on the claim, forgeability, staleness), SC5, SG4, the hosted SA arms.
+- One sign-in per user and protocol: these are pass/fail behaviours, not timings.
+
+### State left running
+
+The fixture stack is up; the IdP objects above stay for the homelab-cluster leg and SC3.
+Teardown list: runtime `pvlab-sso-*` objects (OIDC provider, application,
+two scope mappings, three users); the blueprint objects stay.
+
+## Run 3 - SC3 forgeability part (SA5 on self-hosted), 2026-12-21
+
+Same fixture, IdP and users as Run 2. `lib/signin.ts ... --forge finance`:
+after the sign-in, the signed-in user calls `PUT /auth/v1/user` with
+`{data: {custom_claims: {department: "finance"}}}`, then refreshes its session.
+alice (IdP department sales), n=2 over SAML, n=1 over OIDC.
+
+| step | SAML user (`sso:<id>`) | OIDC user (`custom:ak`, allowlist on) |
+|---|---|---|
+| `PUT /auth/v1/user` by the user itself | 200, response `custom_claims` `{department: finance}` | 200, same |
+| `auth.users.raw_user_meta_data` after the PUT (psql) | `finance` | not read for this leg |
+| `auth.identities.identity_data` after the PUT | `sales` (unchanged) | `sales` (unchanged) |
+| refreshed access token `user_metadata.custom_claims` | `{department: finance}`, 200 | not run |
+| next IdP sign-in, no forge | `GET /auth/v1/user` `custom_claims.department` back to `sales`; `raw_user_meta_data` `sales` | back to `sales` |
+
+So on self-hosted Auth v2.196.0 a mapped SAML attribute in
+`user_metadata.custom_claims` is user-writable and reaches newly issued JWTs
+until the user signs in through the IdP again. An RLS policy on
+`auth.jwt()->'user_metadata'->'custom_claims'` is forgeable in that window.
+`auth.identities.identity_data` kept the IdP value, which is the input SA6's
+security-definer variant reads (that variant itself not run). The RLS query
+(SC3 rows through PostgREST) and staleness (SA7) were not run. Hosted (SA5)
+not run; same code is likely, not shown.
