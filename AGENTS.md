@@ -7611,7 +7611,21 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   `custom_oauth_enabled` false and custom providers working anyway;
   `rate_limit_email_sent` 2; `audit_log_disable_postgres` true, so
   `auth.audit_log_entries` stays empty.
-- Harness: `lib/hosted.ts up|sigalg|facts|idp|admin|cap|down` (needs
+- Hosted Run 7 (#436): IdP-initiated SAML signs in and lands on `site_url`;
+  the IdP's group binding refuses a user outside it before any Response. An
+  email change at the IdP keeps the same Supabase user (persistent NameID):
+  `identity_data.email` follows, `auth.users.email` and the session `email` do
+  not. Response-only, assertion-only or both signed are accepted, rsa-sha1 to
+  rsa-sha512 and SHA-1 digests included; unsigned is refused (HTTP description
+  generic, Auth log line "signature element not present"). SG4 holds with the
+  hosted SP key (per project, not-after 2170). `dedicated_scope: true` moves
+  entity ID and ACS to `/auth/v1/sso/<provider-id>/saml/...`, same cert; the
+  shared ACS refuses that provider's Responses. One email signing in through
+  N SSO providers gives N users. Rate limits exercised from one IP in a
+  clean window: `POST /auth/v1/sso` 30 then 429 `over_request_rate_limit`,
+  the ACS 20 then 429 (failed assertions count); neither is in
+  `GET config/auth`; refill window not measured.
+- Harness: `lib/hosted.ts up|sigalg|facts|idp|admin|cap|variant|erin|verify|scoped|ratelimit|logs|down` (needs
   `SUPABASE_ACCESS_TOKEN`, `PVLAB_ORG_TEAM`, `AUTHENTIK_URL`,
   `AUTHENTIK_TOKEN`, the fixture OIDC client env, `HOSTED_STATE` outside the
   repo); `lib/signin.ts` drives one sign-in plus REST, forge, hook and refresh.

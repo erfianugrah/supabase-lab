@@ -12,7 +12,14 @@
  *   bun lib/hosted.ts idp <user> <department|none|deactivate|activate>   IdP-side change (SA7/SA7b hooks)
  *   bun lib/hosted.ts admin <ban|unban|delete> <email> [sso|custom]      Supabase-side change (SA7b hooks)
  *   bun lib/hosted.ts cap [n]            create up to n extra custom OIDC providers, report the refusal
- *   bun lib/hosted.ts down               delete the project and the IdP objects `up` made
+ *   bun lib/hosted.ts variant <resp 0|1> <assert 0|1> [rsa-sha1|256|384|512] [sha1|256|384|512]   SA8 IdP signing
+ *   bun lib/hosted.ts erin up|down       SA4a: IdP user in no group (password to a local-only file)
+ *   bun lib/hosted.ts idp <user> email=<addr>   SA4b: change the user's email at the IdP
+ *   bun lib/hosted.ts verify             SG4: verifying IdP provider with the hosted SP cert, second Supabase provider
+ *   bun lib/hosted.ts scoped up | scoped acs scoped|shared   SA1b: dedicated_scope provider
+ *   bun lib/hosted.ts ratelimit [n_sso] [n_acs]   exercise the SSO and SAML-assertion limits
+ *   bun lib/hosted.ts logs [minutes] [regex]      Auth log lines via the Mgmt API logs endpoint
+ *   bun lib/hosted.ts down               delete the project and every IdP object the verbs made
  *
  * env: SUPABASE_ACCESS_TOKEN, PVLAB_ORG_TEAM, AUTHENTIK_URL, AUTHENTIK_TOKEN,
  * OIDC_CLIENT_ID / OIDC_CLIENT_SECRET (the fixture OIDC client, for `up`),
@@ -27,7 +34,7 @@ import { inflateRawSync } from "node:zlib";
 import { chmod } from "node:fs/promises";
 import type { Ctx } from "../../../harness/src/types";
 import { mgmt } from "../../../harness/src/mgmt";
-import { fetchKeys } from "../../../harness/src/platform";
+import { fetchKeys, logsQuery } from "../../../harness/src/platform";
 import { SITE_URL, authFetch, createProviderWhenResolvable, destroyProject, patchAuthConfig, provisionProject, type Rig } from "../../auth-providers/lib/rig";
 
 const AK = (process.env.AUTHENTIK_URL ?? "").replace(/\/$/, "");
@@ -53,6 +60,9 @@ interface State {
   akSamlProviderPk?: number;
   akSamlAppSlug?: string;
   akOidcRedirectAdded?: string;
+  /** #436 extra IdP providers/apps, Supabase providers and the SG4 cert, deleted by `down`. */
+  extra?: { akPk?: number; akSlug?: string; supaId?: string; certUuid?: string }[];
+  erinPk?: number;
 }
 
 const base = (): Ctx =>
@@ -124,6 +134,61 @@ create policy idp_claim on public.dept_docs_idp
   using ((select public.sso_department()) = department);
 `;
 
+/**
+ * IdP SAML provider + application copied from the fixture blueprint provider
+ * (same flows, signing key, mappings, group binding), with ACS and audience
+ * set. `extra` overrides provider fields (verification_kp for SG4). Recorded in
+ * state before returning so `down` can delete it.
+ */
+async function akProviderApp(s: State, slug: string, acs: string, audience: string, extra: Record<string, unknown>, track = true): Promise<number> {
+  const fx = (await ak("GET", `/providers/saml/?search=${FIXTURE_SAML}`)).json.results?.[0];
+  const prov = await ak("POST", "/providers/saml/", {
+    name: slug,
+    acs_url: acs,
+    audience,
+    sp_binding: fx.sp_binding,
+    sign_assertion: fx.sign_assertion,
+    sign_response: fx.sign_response,
+    default_name_id_policy: fx.default_name_id_policy,
+    authorization_flow: fx.authorization_flow,
+    invalidation_flow: fx.invalidation_flow,
+    signing_kp: fx.signing_kp,
+    property_mappings: fx.property_mappings,
+    ...extra,
+  });
+  if (prov.status !== 201) throw new Error(`IdP provider ${prov.status} ${JSON.stringify(prov.json).slice(0, 300)}`);
+  if (track) {
+    s.extra = [...(s.extra ?? []), { akPk: prov.json.pk, akSlug: slug }];
+    await save(s);
+  }
+  const app = await ak("POST", "/core/applications/", { name: slug, slug, provider: prov.json.pk });
+  const fxApp = (await ak("GET", `/core/applications/?slug=${FIXTURE_SAML}`)).json.results?.[0];
+  const binds = (await ak("GET", `/policies/bindings/?target=${fxApp.pk}`)).json.results ?? [];
+  for (const b of binds) await ak("POST", "/policies/bindings/", { target: app.json.pk, group: b.group, order: b.order, enabled: true, timeout: 30 });
+  console.log("IdP provider", slug, prov.status, "app", app.status, "bindings copied", binds.length);
+  return prov.json.pk;
+}
+
+/** Register an IdP app with Supabase through the Management API, by metadata URL. */
+async function registerSaml(s: State, slug: string, domain: string, extra: Record<string, unknown> = {}): Promise<Record<string, any>> {
+  const reg = await mgmt(base(), "POST", `/projects/${s.ref}/config/auth/sso/providers`, {
+    type: "saml",
+    metadata_url: `${AK}/application/saml/${slug}/metadata/`,
+    domains: [domain],
+    attribute_mapping: ATTRIBUTE_MAPPING,
+    ...extra,
+  });
+  const rj = (reg.json ?? {}) as Record<string, any>;
+  console.log(
+    "POST config/auth/sso/providers",
+    slug,
+    reg.status,
+    reg.status < 300 ? JSON.stringify({ keys: Object.keys(rj), entity_id: rj.saml?.entity_id, metadata_xml: !!rj.saml?.metadata_xml, name_id_format: rj.saml?.name_id_format ?? null, dedicated_scope: rj.saml?.dedicated_scope ?? null }) : reg.text.slice(0, 300),
+  );
+  if (reg.status >= 300) throw new Error("register failed");
+  return rj;
+}
+
 async function up(): Promise<void> {
   const org = process.env.PVLAB_ORG_TEAM ?? "";
   if (!org || !AK || !process.env.AUTHENTIK_TOKEN || !process.env.OIDC_CLIENT_ID) throw new Error("PVLAB_ORG_TEAM, AUTHENTIK_URL, AUTHENTIK_TOKEN, OIDC_CLIENT_ID required");
@@ -145,41 +210,10 @@ async function up(): Promise<void> {
   console.log("SP metadata", meta.status, "entityID", entityId, "AuthnRequestsSigned attr", /AuthnRequestsSigned=/.test(metaXml));
 
   // IdP: copy the fixture's blueprint provider, change ACS and audience.
-  const fx = (await ak("GET", `/providers/saml/?search=${FIXTURE_SAML}`)).json.results?.[0];
-  const prov = await ak("POST", "/providers/saml/", {
-    name: SAML_SLUG,
-    acs_url: `${host}/auth/v1/sso/saml/acs`,
-    audience: entityId,
-    sp_binding: fx.sp_binding,
-    sign_assertion: fx.sign_assertion,
-    sign_response: fx.sign_response,
-    default_name_id_policy: fx.default_name_id_policy,
-    authorization_flow: fx.authorization_flow,
-    invalidation_flow: fx.invalidation_flow,
-    signing_kp: fx.signing_kp,
-    property_mappings: fx.property_mappings,
-  });
-  if (prov.status !== 201) throw new Error(`IdP provider ${prov.status} ${JSON.stringify(prov.json).slice(0, 300)}`);
-  s.akSamlProviderPk = prov.json.pk;
-  await save(s);
-  const app = await ak("POST", "/core/applications/", { name: SAML_SLUG, slug: SAML_SLUG, provider: prov.json.pk });
+  s.akSamlProviderPk = await akProviderApp(s, SAML_SLUG, `${host}/auth/v1/sso/saml/acs`, entityId, {}, false);
   s.akSamlAppSlug = SAML_SLUG;
   await save(s);
-  const fxApp = (await ak("GET", `/core/applications/?slug=${FIXTURE_SAML}`)).json.results?.[0];
-  const binds = (await ak("GET", `/policies/bindings/?target=${fxApp.pk}`)).json.results ?? [];
-  for (const b of binds) await ak("POST", "/policies/bindings/", { target: app.json.pk, group: b.group, order: b.order, enabled: true, timeout: 30 });
-  console.log("IdP provider", prov.status, "app", app.status, "bindings copied", binds.length);
-
-  // Register with Supabase through the Management API, by metadata URL.
-  const reg = await mgmt(base(), "POST", `/projects/${rig.ref}/config/auth/sso/providers`, {
-    type: "saml",
-    metadata_url: `${AK}/application/saml/${SAML_SLUG}/metadata/`,
-    domains: [DOMAIN],
-    attribute_mapping: ATTRIBUTE_MAPPING,
-  });
-  const rj = reg.json as Record<string, any> | undefined;
-  console.log("POST config/auth/sso/providers", reg.status, reg.status < 300 ? JSON.stringify({ keys: Object.keys(rj ?? {}), entity_id: rj?.saml?.entity_id, metadata_xml: !!rj?.saml?.metadata_xml, name_id_format: rj?.saml?.name_id_format ?? null }) : reg.text.slice(0, 300));
-  s.samlProviderId = rj?.id;
+  s.samlProviderId = (await registerSaml(s, SAML_SLUG, DOMAIN)).id;
   await save(s);
 
   // OIDC: same IdP client as the fixture, hosted callback added.
@@ -258,7 +292,7 @@ async function idp(user: string, what: string): Promise<void> {
   const attrs = { ...u.attributes };
   if (what === "none") delete attrs.department;
   else attrs.department = what;
-  const body = what === "deactivate" ? { is_active: false } : what === "activate" ? { is_active: true } : { attributes: attrs };
+  const body = what.startsWith("email=") ? { email: what.slice(6) } : what === "deactivate" ? { is_active: false } : what === "activate" ? { is_active: true } : { attributes: attrs };
   const r = await ak("PATCH", `/core/users/${u.pk}/`, body);
   console.log("IdP", user, what, r.status);
 }
@@ -302,6 +336,12 @@ async function down(): Promise<void> {
   console.log("DELETE project", s.ref, await destroyProject(base(), s.ref));
   if (s.akSamlAppSlug) console.log("IdP app delete", (await ak("DELETE", `/core/applications/${s.akSamlAppSlug}/`)).status);
   if (s.akSamlProviderPk) console.log("IdP provider delete", (await ak("DELETE", `/providers/saml/${s.akSamlProviderPk}/`)).status);
+  for (const e of [...(s.extra ?? [])].reverse()) {
+    if (e.akSlug) console.log("IdP app delete", e.akSlug, (await ak("DELETE", `/core/applications/${e.akSlug}/`)).status);
+    if (e.akPk) console.log("IdP provider delete", e.akPk, (await ak("DELETE", `/providers/saml/${e.akPk}/`)).status);
+    if (e.certUuid) console.log("IdP cert delete", (await ak("DELETE", `/crypto/certificatekeypairs/${e.certUuid}/`)).status);
+  }
+  if (s.erinPk) console.log("IdP user erin delete", (await ak("DELETE", `/core/users/${s.erinPk}/`)).status);
   if (s.akOidcRedirectAdded) {
     const op = (await ak("GET", `/providers/oauth2/?search=${OIDC_SLUG}`)).json.results?.[0];
     const uris = op.redirect_uris.filter((u: { url: string }) => u.url !== s.akOidcRedirectAdded);
@@ -309,7 +349,157 @@ async function down(): Promise<void> {
   }
 }
 
-const [verb, a1, a2, a3] = process.argv.slice(2);
+const ALG: Record<string, string> = {
+  "rsa-sha1": "http://www.w3.org/2000/09/xmldsig#rsa-sha1",
+  "rsa-sha256": "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256",
+  "rsa-sha384": "http://www.w3.org/2001/04/xmldsig-more#rsa-sha384",
+  "rsa-sha512": "http://www.w3.org/2001/04/xmldsig-more#rsa-sha512",
+  sha1: "http://www.w3.org/2000/09/xmldsig#sha1",
+  sha256: "http://www.w3.org/2001/04/xmlenc#sha256",
+  sha384: "http://www.w3.org/2001/04/xmldsig-more#sha384",
+  sha512: "http://www.w3.org/2001/04/xmlenc#sha512",
+};
+
+/** SA8: set the hosted IdP provider's signing flags and algorithms (authentik enum values). */
+async function variant(resp: string, assertion: string, sig = "rsa-sha256", digest = "sha256"): Promise<void> {
+  const s = await load();
+  const body = { sign_response: resp === "1", sign_assertion: assertion === "1", signature_algorithm: ALG[sig], digest_algorithm: ALG[digest] };
+  if (!body.signature_algorithm || !body.digest_algorithm) throw new Error(`unknown algorithm ${sig} / ${digest}`);
+  const r = await ak("PATCH", `/providers/saml/${s.akSamlProviderPk}/`, body);
+  console.log("IdP variant", JSON.stringify({ sign_response: r.json.sign_response, sign_assertion: r.json.sign_assertion, sig, digest }), r.status);
+}
+
+/** SA4a: an IdP user in no group (outside the application's only binding). Password to a local-only file. */
+async function erin(what: string): Promise<void> {
+  const s = await load();
+  const file = `${STATE.replace(/[^/]*$/, "")}erin-password.env`;
+  if (what === "down") {
+    if (s.erinPk) console.log("IdP user erin delete", (await ak("DELETE", `/core/users/${s.erinPk}/`)).status);
+    s.erinPk = undefined;
+    await save(s);
+    return;
+  }
+  const u = await ak("POST", "/core/users/", { username: "pvlab-sso-erin", name: "pvlab-sso-erin", email: "erin@pvlab-sso.test", is_active: true, groups: [], attributes: { department: "sales" } });
+  if (u.status !== 201) throw new Error(`erin ${u.status} ${JSON.stringify(u.json).slice(0, 200)}`);
+  s.erinPk = u.json.pk;
+  await save(s);
+  const pw = crypto.randomUUID() + crypto.randomUUID();
+  const sp = await ak("POST", `/core/users/${u.json.pk}/set_password/`, { password: pw });
+  await Bun.write(file, `pvlab-sso-erin=${pw}\n`);
+  await chmod(file, 0o600);
+  console.log("IdP user erin", u.status, "groups 0, set_password", sp.status, "pwfile", file);
+}
+
+/** SG4 on hosted: verifying IdP provider (verification_kp = the hosted SP cert), registered as a second provider. */
+async function verify(): Promise<void> {
+  const s = await load();
+  const host = `https://${s.ref}.supabase.co`;
+  const xml = await (await fetch(`${host}/auth/v1/sso/saml/metadata`)).text();
+  const der = xml.match(/<(?:\w+:)?X509Certificate[^>]*>([^<]+)</)?.[1]?.replace(/\s+/g, "") ?? "";
+  const entityId = xml.match(/entityID="([^"]+)"/)?.[1] ?? "";
+  const pem = `-----BEGIN CERTIFICATE-----\n${der.match(/.{1,64}/g)?.join("\n")}\n-----END CERTIFICATE-----\n`;
+  const kp = await ak("POST", "/crypto/certificatekeypairs/", { name: "pvlab-sso-hosted-sp-cert", certificate_data: pem });
+  if (kp.status !== 201) throw new Error(`cert ${kp.status} ${JSON.stringify(kp.json).slice(0, 200)}`);
+  s.extra = [...(s.extra ?? []), { certUuid: kp.json.pk }];
+  await save(s);
+  console.log("IdP cert from hosted SP metadata", kp.status, "subject", kp.json.cert_subject ?? "", "expiry", kp.json.cert_expiry ?? "");
+  const slug = "pvlab-sso-hosted-verify";
+  await akProviderApp(s, slug, `${host}/auth/v1/sso/saml/acs`, entityId, { verification_kp: kp.json.pk });
+  const rj = await registerSaml(s, slug, "pvlab-sso-verify.test");
+  s.extra = [...(s.extra ?? []), { supaId: rj.id }];
+  await save(s);
+  console.log("SG4 provider id", rj.id);
+}
+
+const meta = (t: string) => ({
+  entityID: t.match(/entityID="([^"]+)"/)?.[1] ?? "",
+  acs: t.match(/AssertionConsumerService[^>]*Location="([^"]+)"/)?.[1] ?? "",
+  cert: t.match(/X509Certificate[^>]*>([^<]+)</)?.[1] ?? "",
+});
+
+/**
+ * SA1b: a provider with dedicated_scope true. The IdP provider is created with the
+ * shared ACS first (the scoped URLs exist only once Supabase has the provider id),
+ * then `scoped acs scoped|shared` points it at the scoped or the shared endpoints.
+ */
+async function scoped(what = "up", where = "scoped"): Promise<void> {
+  const s = await load();
+  const host = `https://${s.ref}.supabase.co`;
+  const slug = "pvlab-sso-hosted-scoped";
+  const shared = meta(await (await fetch(`${host}/auth/v1/sso/saml/metadata`)).text());
+  if (what === "up") {
+    await akProviderApp(s, slug, shared.acs || `${host}/auth/v1/sso/saml/acs`, shared.entityID, {});
+    const rj = await registerSaml(s, slug, "pvlab-sso-scoped.test", { dedicated_scope: true });
+    s.extra = [...(s.extra ?? []), { supaId: rj.id }];
+    await save(s);
+    const get = await mgmt(base(), "GET", `/projects/${s.ref}/config/auth/sso/providers/${rj.id}`);
+    console.log("GET provider", get.status, "dedicated_scope", (get.json as any)?.saml?.dedicated_scope ?? null);
+    for (const [label, id] of [["scoped", rj.id], ["shared-provider", s.samlProviderId]] as const) {
+      const r = await fetch(`${host}/auth/v1/sso/${id}/saml/metadata`);
+      const t = await r.text();
+      const m = meta(t);
+      console.log(`GET /auth/v1/sso/<${label}-id>/saml/metadata`, r.status, JSON.stringify(r.status < 300 ? { entityID: m.entityID.replace(String(id), `<${label}-id>`), acs: m.acs.replace(String(id), `<${label}-id>`), cert_same_as_shared: m.cert === shared.cert } : { body: t.slice(0, 160) }));
+    }
+    console.log("shared metadata", JSON.stringify({ entityID: shared.entityID, acs: shared.acs }));
+    return;
+  }
+  const e = (s.extra ?? []).find((x) => x.akSlug === slug);
+  const ids = (s.extra ?? []).filter((x) => x.supaId).map((x) => x.supaId);
+  const sc = meta(await (await fetch(`${host}/auth/v1/sso/${ids[ids.length - 1]}/saml/metadata`)).text());
+  const t = where === "scoped" ? sc : shared;
+  const r = await ak("PATCH", `/providers/saml/${e?.akPk}/`, { acs_url: t.acs, audience: t.entityID });
+  console.log("IdP scoped provider ->", where, r.status);
+}
+
+/** Exercise the SSO and SAML-assertion rate limits instead of reading config. */
+async function ratelimit(nSso = 40, nAcs = 25): Promise<void> {
+  const s = await load();
+  const host = `https://${s.ref}.supabase.co`;
+  const tally = async (label: string, n: number, f: () => Promise<Response>) => {
+    const counts: Record<number, number> = {};
+    let first429 = 0;
+    let body = "";
+    const t0 = Date.now();
+    for (let i = 1; i <= n; i++) {
+      const r = await f();
+      counts[r.status] = (counts[r.status] ?? 0) + 1;
+      const t = await r.text();
+      if (r.status === 429 && !first429) {
+        first429 = i;
+        body = t.slice(0, 160);
+      }
+      if (i === 1) console.log(label, "first response", r.status, t.slice(0, 160));
+    }
+    console.log(label, JSON.stringify({ n, counts, first429, seconds: Math.round((Date.now() - t0) / 1000), body429: body }));
+  };
+  await tally("POST /auth/v1/sso", nSso, () =>
+    fetch(`${host}/auth/v1/sso`, { method: "POST", headers: { apikey: s.pub, "content-type": "application/json" }, body: JSON.stringify({ domain: DOMAIN, skip_http_redirect: true }) }),
+  );
+  await tally("POST /auth/v1/sso/saml/acs (junk SAMLResponse)", nAcs, () =>
+    fetch(`${host}/auth/v1/sso/saml/acs`, { method: "POST", redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "SAMLResponse=" + encodeURIComponent(Buffer.from("<x/>").toString("base64")) }),
+  );
+}
+
+/** Auth log lines from the last <minutes> whose message contains <needle>, via the shared logsQuery helper. */
+async function logs(minutes = 30, needle = "saml"): Promise<void> {
+  const s = await load();
+  const rig = await rigFor(s);
+  const since = new Date(Date.now() - minutes * 60_000).toISOString().replace("T", " ").slice(0, 19);
+  const q = `select timestamp, event_message from logs where source = 'auth_logs' and timestamp > toDateTime64('${since}', 6) and positionCaseInsensitive(event_message, '${needle.replace(/'/g, "")}') > 0 order by timestamp asc limit 200`;
+  const r = await logsQuery(rig.ctx, q, Math.max(1, Math.ceil(minutes / 60)));
+  console.log("logs", r.status, r.rows.length, r.error);
+  for (const x of r.rows as { timestamp: string; event_message: string }[]) {
+    let m: any;
+    try {
+      m = JSON.parse(x.event_message);
+    } catch {
+      m = { msg: x.event_message };
+    }
+    console.log(String(x.timestamp).slice(11, 19), m.status ?? "", m.path ?? "", m.level ?? "", m.error_code ?? "", String(m.msg ?? "").slice(0, 120), String(m.error ?? "").slice(0, 240));
+  }
+}
+
+const [verb, a1, a2, a3, a4] = process.argv.slice(2);
 const verbs: Record<string, () => Promise<void>> = {
   up,
   sigalg,
@@ -318,9 +508,15 @@ const verbs: Record<string, () => Promise<void>> = {
   idp: () => idp(a1, a2),
   admin: () => admin(a1, a2, a3),
   cap: () => cap(Number(a1 ?? 6)),
+  variant: () => variant(a1, a2, a3, a4),
+  erin: () => erin(a1 ?? "up"),
+  verify,
+  scoped: () => scoped(a1, a2),
+  ratelimit: () => ratelimit(Number(a1 ?? 40), Number(a2 ?? 25)),
+  logs: () => logs(Number(a1 ?? 30), a2),
 };
 if (!verbs[verb]) {
-  console.error("usage: hosted.ts up|sigalg|facts|idp|admin|cap|down");
+  console.error("usage: hosted.ts up|sigalg|facts|idp|admin|cap|variant|erin|verify|scoped|ratelimit|logs|down");
   process.exit(2);
 }
 await verbs[verb]();
