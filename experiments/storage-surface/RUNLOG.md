@@ -1665,7 +1665,38 @@ fixed; the published run is the third.
   than 2.118.0.
 - SS17 repeats, other PoPs and regions, a version cached before it became
   noncurrent, the by-id CDN 0 s figure at n > 1.
-- SS20 expiry (SS20b), SS18, SS19.
+- SS20 expiry (SS20b, now below), SS18, SS19.
 - Whether the `1.109.3` -> `1.112.1` rollout changed anything: SS16 effect
   matrices are identical on both; SS13, SS14 and SS17's skipped first run were
   not repeated on `1.112.1` except SS17.
+
+## 2026-12-21 - SS20b lifecycle expiry of noncurrent versions (Team lab org, ap-southeast-1)
+
+One kept default-compute project in the Team lab org, seeded 2026-12-16
+22:47:20 UTC (PHASE=start), checked 2026-12-20 23:59:11 UTC (PHASE=check,
+97.2 h after seeding), then deleted by the module (HTTP 200 at 23:59:13 UTC).
+Storage server `1.112.1`, supabase-js and storage-js 2.118.0. n=1 per bucket.
+Seed and claims are in the module header (`tests/ss20b-lifecycle-expiry.ts`):
+four versioned buckets, paths `p.bin` (versions of 1000..5000 B, four
+noncurrent) and `m.bin` (1000 B, 2000 B, a delete marker, then 3000 B).
+
+Result: pass, every bucket matched the docs.
+
+- `lc1` (`noncurrentDays` 1): only the current version of each path was left;
+  all four noncurrent `p.bin` versions and the noncurrent delete marker plus
+  both noncurrent `m.bin` versions had expired.
+- `lc2` (`noncurrentDays` 1, `newerNoncurrentVersions` 2): kept the current
+  version plus the two newest noncurrent entries (`p.bin` 3000 B and 4000 B;
+  `m.bin` the delete marker and 2000 B), so a noncurrent delete marker counts
+  toward `newerNoncurrentVersions` as the docs say.
+- `sus` (rule 1 day, bucket SUSPENDED after the seed, then one upload of 6000 B
+  while suspended): only the 6000 B current version was left; the five older
+  versions, including the 5000 B one that became noncurrent through the
+  suspended-state upload, had expired. The rule kept running on a SUSPENDED
+  bucket.
+- `ctl` (no policy): nothing expired.
+
+The check ran once, at 97 h, so it bounds expiry at "within 97 h" and says
+nothing about the "up to a day after" scheduling claim beyond that.
+
+Artifact (redacted, `.facts.md` beside it): `out/2026-12-20/run-2026-12-20T23-59-11-387Z`.

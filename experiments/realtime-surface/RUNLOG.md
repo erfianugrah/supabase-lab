@@ -898,6 +898,47 @@ connection, `persist: true`, `ack: true` unless noted; counts are acks, rows in
   first after 2.1 s, last after 3.4 s, ascending.
 - Not tested: the pause when the database fails to accept writes.
 
+## 2026-12-21 - RT09 ttl against retention: final reading at 97 h (Team lab org, ap-southeast-1)
+
+One kept default-compute project in the Team lab org, started 2026-12-16
+22:47:22 UTC (PHASE=start), read once more 2026-12-20 23:58:22 UTC
+(PHASE=check FINAL=1, about 97.2 h after the messages were sent), then deleted
+by the module (HTTP 200 at 23:58:32 UTC). The intermediate +24/+48/+71/+73/+76 h
+reads were dropped by the owner, so RT09 has a start reading and this one.
+n=1, one project, one message per ttl (1 s, 5 s, 3600 s, 86400 s,
+`persist: true`) plus one `realtime.send` from the database. Prior art: RT03
+(2026-10-10) could not observe the boundary.
+
+At start (2026-12-16): replay at +3 s returned the 5 s message and not the
+1 s one, at +8 s neither; `expires_at - inserted_at` equalled the ttl exactly
+(`persist: true` gave 259200 s, `realtime.send` gave null); an insert or update
+back-dating `inserted_at` was refused with `no partition of relation messages
+found for row`.
+
+At 97 h:
+
+- All 6 rows were still selectable, all in partition `messages_2026_12_16`
+  (range 2026-12-16 00:00 to 2026-12-17 00:00 UTC, which had closed about 95 h
+  before the read). The docs say Realtime keeps messages for 72 hours and drops
+  a whole daily partition at once; at 97 h the row age was 25 h past 72 and the
+  partition's end 23 h past it, and the partition had not been dropped.
+- Partitions present at the read: `messages_2026_12_15` (0 rows) through
+  `messages_2026_12_23` (0 rows), so the oldest partition still attached was
+  6 days old. What sets the drop is not measured here.
+- Every ttl message (1 s to 86400 s and `persist: true`) was past its
+  `expires_at`; replay since the start of the run returned only the
+  `realtime.send` message (no `expires_at`), 97 h after it was sent.
+- The replay subscription's first join returned `CHANNEL_ERROR`
+  (`MissingPartition: Realtime was unable to find the expected messages
+  partition`) and then `SUBSCRIBED` on the retry. Replay since four days back
+  returned nothing (that window starts after the messages were sent).
+
+What this does not settle: when the 12-16 partition is dropped (a read past
+6 days was not taken), whether the MissingPartition join error repeats, and any
+plan other than Team.
+
+Artifact (redacted, `.facts.md` beside it): `out/2026-12-20/run-2026-12-20T23-58-22-398Z`.
+
 ## Harness lessons (2026-10-10, unpublished iterations)
 
 - A client given only an `Authorization` header and `realtime.setAuth(token)`

@@ -1,0 +1,64 @@
+{
+  "startedAt": "2026-12-20T23:59:11.387Z",
+  "finishedAt": "2026-12-20T23:59:13.680Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "storage-surface",
+  "labCommit": "dbd960a8",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "SS20b_check",
+      "title": "lifecycle expiry snapshot 97.2 h after seeding",
+      "status": "pass",
+      "detail": "expired and kept versions match the docs",
+      "measurements": {
+        "hours_since_seed": "97.2",
+        "storage_server_now": "1.112.1-node-26.15.1",
+        "supabase_js": "2.118.0",
+        "storage_js": "2.118.0",
+        "org_plan": "team",
+        "lc1_p.bin_initial": "cur:5000B | nc:1000B | nc:2000B | nc:3000B | nc:4000B",
+        "lc1_p.bin_now": "cur:5000B",
+        "lc1_p.bin_expired": "nc:4000B, nc:3000B, nc:2000B, nc:1000B",
+        "lc1_m.bin_initial": "cur:3000B | nc:1000B | nc:2000B | nc:DM",
+        "lc1_m.bin_now": "cur:3000B",
+        "lc1_m.bin_expired": "nc:DM, nc:2000B, nc:1000B",
+        "lc2_p.bin_initial": "cur:5000B | nc:1000B | nc:2000B | nc:3000B | nc:4000B",
+        "lc2_p.bin_now": "cur:5000B | nc:3000B | nc:4000B",
+        "lc2_p.bin_expired": "nc:2000B, nc:1000B",
+        "lc2_m.bin_initial": "cur:3000B | nc:1000B | nc:2000B | nc:DM",
+        "lc2_m.bin_now": "cur:3000B | nc:2000B | nc:DM",
+        "lc2_m.bin_expired": "nc:1000B",
+        "sus_p.bin_initial": "cur:6000B | nc:1000B | nc:2000B | nc:3000B | nc:4000B | nc:5000B",
+        "sus_p.bin_now": "cur:6000B",
+        "sus_p.bin_expired": "nc:5000B, nc:4000B, nc:3000B, nc:2000B, nc:1000B",
+        "sus_m.bin_initial": "cur:3000B | nc:1000B | nc:2000B | nc:DM",
+        "sus_m.bin_now": "cur:3000B",
+        "sus_m.bin_expired": "nc:DM, nc:2000B, nc:1000B",
+        "ctl_p.bin_initial": "cur:5000B | nc:1000B | nc:2000B | nc:3000B | nc:4000B",
+        "ctl_p.bin_now": "cur:5000B | nc:1000B | nc:2000B | nc:3000B | nc:4000B",
+        "ctl_p.bin_expired": "(none)",
+        "ctl_m.bin_initial": "cur:3000B | nc:1000B | nc:2000B | nc:DM",
+        "ctl_m.bin_now": "cur:3000B | nc:1000B | nc:2000B | nc:DM",
+        "ctl_m.bin_expired": "(none)",
+        "polls_so_far": "97.2h",
+        "scored": "true"
+      },
+      "durationMs": 2292
+    },
+    {
+      "id": "SS20b_teardown",
+      "title": "kept project deleted",
+      "status": "info",
+      "detail": "DELETE HTTP 200 at 2026-12-20T23:59:13.675Z",
+      "durationMs": 2292
+    }
+  ]
+}
