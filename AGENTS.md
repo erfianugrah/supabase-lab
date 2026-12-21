@@ -7581,3 +7581,37 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
 - IPv4 add-on from Vercel pdx1 (experiments/vercel-network-path RUNLOG "IPv4 add-on arm"): with the add-on on, the direct host got an A record within 24 s of the PATCH and a pdx1 function connected direct on 5432 at p50 about 17.5 ms and to the dedicated pooler on 6543 at about 12-13 ms (n=50 per pass, verified TLS); removing it made the direct host unreachable from pdx1 again (AAAA only). Listed at $4/month. MS02 earlier saw over 10 minutes with no record after enabling, so allow for both.
 - Cross-region standby (experiments/standby-reverify): logical replication us-west-2 -> us-east-1 on Micro, 2,000 rows over 60 s, all arrived, lag p50 34.4 ms, p95 38.2 ms, max 76.2 ms. The subscription works over the direct host and never starts through the session pooler. Storage files do not reach the standby; sequences are not replicated (duplicate key until setval). Switch: standby writable about 1.8 s after writes stopped; with the primary unreachable (simulated by pointing the CONNECTION at a non-existent host), DISABLE, set slot_name = NONE, then DROP the subscription.
 - PrivateLink in us-west-2 and sync toggles (experiments/org-transfer RUNLOG-OT04 "OT05 checks"): in an org with `security.private_link` true, a us-west-2 project offers AWS PrivateLink and a connection request reached WAITING with us-west-2 ARNs (AWS-side accept not run). Link Existing connection: Preview and Development toggles are off by default; switching them on wrote nothing until Resync, which then wrote all 18 vars to all three environments. Deleting the connection removed its synced vars within seconds although the dialog says they stay (one reading).
+
+## experiments/sso-authentik - key facts (2026-12-21; self-hosted fixture Auth v2.196.0 Runs 1-5, hosted Team org Micro ap-southeast-1 Auth v2.200.0 Run 6; authentik 2026.11.1 as the IdP; n=1 per cell)
+
+- Same IdP, users and steps on hosted and self-hosted gave the same behaviour
+  on every row (RUNLOG Run 6 matrix): SAML and custom OIDC sign-in, mapped
+  attributes in `user_metadata.custom_claims` (SAML mapping `default` fills a
+  missing attribute; OIDC sends null), RLS outcomes per department.
+- Every SP-initiated AuthnRequest is HTTP-Redirect signed with rsa-sha1 (fixed
+  in crewjam/saml `DefaultServiceProvider`, no setting), while SP metadata omits
+  `AuthnRequestsSigned`. authentik verifies it only with `verification_kp` set,
+  and then after the password step.
+- Forgeable claim: the user can `PUT /auth/v1/user` its own
+  `custom_claims.department`; the refreshed JWT carries it, so an RLS policy on
+  `auth.jwt()->'user_metadata'->'custom_claims'` returns the forged rows until
+  the next IdP sign-in. A `security definer` function reading
+  `auth.identities.identity_data` keeps the IdP value (both platforms, both
+  protocols).
+- Refresh never re-reads the IdP: a department change or an IdP deactivation
+  reaches Supabase only at the next IdP sign-in. A Supabase ban or delete fails
+  the next refresh, but the access token issued before it still answered 200 at REST
+  right after (not read near `exp`; 3600 s on both setups); a delete alone lets the next IdP sign-in
+  re-create the user.
+- Hosted-only differences: SAML is enabled by `PATCH config/auth
+  {saml_enabled}` (live in 6 s) and providers registered through the Mgmt API;
+  custom OIDC only through `/auth/v1/admin/custom-providers` (no v1/v2 route);
+  `custom_oauth_max_providers` read 3 on create and 32767 after the first
+  `PATCH config/auth` on Team too (AU05 saw this on Pro), with
+  `custom_oauth_enabled` false and custom providers working anyway;
+  `rate_limit_email_sent` 2; `audit_log_disable_postgres` true, so
+  `auth.audit_log_entries` stays empty.
+- Harness: `lib/hosted.ts up|sigalg|facts|idp|admin|cap|down` (needs
+  `SUPABASE_ACCESS_TOKEN`, `PVLAB_ORG_TEAM`, `AUTHENTIK_URL`,
+  `AUTHENTIK_TOKEN`, the fixture OIDC client env, `HOSTED_STATE` outside the
+  repo); `lib/signin.ts` drives one sign-in plus REST, forge, hook and refresh.
