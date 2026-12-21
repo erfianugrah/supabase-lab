@@ -352,3 +352,85 @@ create policy idp_claim on public.dept_docs_idp
   for select to authenticated
   using ((select public.sso_department()) = department);
 ```
+
+## Run 6 - hosted SA arms and the hosted vs self-hosted matrix, 2026-12-21 (work-supabase-lab#429)
+
+Arm: SA0, SA1, SA2, SA3, SA5, SA6, SA7, SA7b on one throwaway project in the
+Team lab org (Micro, ap-southeast-1, `ss-sso-*`), created and deleted the same
+sitting by `lib/hosted.ts up` / `down`. Same IdP (authentik 2026.11.1), same
+users (`pvlab-sso-alice` sales, `-bob` finance, `-carol` no attribute), same
+attribute mapping, same OIDC client (`pvlab-sso-oidc-fixture`, hosted callback
+added for the run and removed after), same schema and policies as Run 4 (the
+`SCHEMA` constant in `lib/hosted.ts` is the Run 4 read-back), same driver
+(`lib/signin.ts`). The IdP SAML provider for the hosted ACS
+(`pvlab-sso-hosted-saml`) is a copy of the fixture's blueprint provider with
+only ACS and audience changed. n=1 per cell: pass/fail behaviour, not timings.
+
+Harness step (`lib/hosted.ts up`): project healthy 14 s after create;
+`PATCH config/auth {saml_enabled: true, site_url}` 200, settled in
+`/auth/v1/settings` after 6 s; SAML provider registered with
+`POST /v1/projects/{ref}/config/auth/sso/providers` (metadata URL, 201: the
+302 to the IdP's download URL was followed, `metadata_xml` stored,
+`name_id_format` null); custom OIDC via `POST /auth/v1/admin/custom-providers`
+with the secret key (201; the v1 and v2 Management API specs have no
+custom-provider route, read 2026-12-21; v0 not read).
+
+First sign-in batch discarded: zsh passed an unquoted `$R` (the `--rest` flags)
+as one argument, so no REST lines printed, and the reset of alice's
+department after the SA7 SAML row failed, so the SA7 OIDC row started with
+alice already in finance. Re-run under bash from a reset (alice back to sales
+at the IdP, then a fresh sign-in on each protocol).
+
+### Matrix: hosted vs self-hosted, same IdP and steps
+
+Self-hosted = the `self-hosted-defaults` fixture, supabase/supabase pin
+`8617532`, Runs 1-5. "source" = read in supabase/auth at the cited tag, not
+measured.
+
+| row | hosted (Team, Run 6) | self-hosted fixture (Runs 1-5) |
+|---|---|---|
+| Auth version | `v2.200.0` (`/auth/v1/health`) | `v2.196.0` (image tag) |
+| SAML enable path | `PATCH /v1/projects/{ref}/config/auth {saml_enabled: true}`, 200, live in 6 s; no key handling (platform-managed SP key) | env `GOTRUE_SAML_ENABLED` + `GOTRUE_SAML_PRIVATE_KEY` (base64 DER PKCS#1) and a container restart |
+| provider registration | Mgmt API `POST .../config/auth/sso/providers`, metadata URL followed through the IdP's 302, 201 | `POST /auth/v1/admin/sso/providers` with the secret key, same result (Run 2) |
+| SP metadata `AuthnRequestsSigned` | absent | absent (source: nil) |
+| AuthnRequest | HTTP-Redirect; params `SAMLRequest, RelayState, SigAlg, Signature`; `SigAlg` rsa-sha1; signature 344 b64 chars (2048-bit key); no embedded `<Signature>`; ProtocolBinding HTTP-POST; NameIDPolicy persistent | identical (Run 1, 2048-bit leg) |
+| SAML sign-in alice/bob/carol | session; `provider` `sso:<id>`; `custom_claims` sales / finance / `"none"` (mapping default) + `groups`; `amr` `sso/saml` with provider id | identical (Run 2) |
+| OIDC sign-in (`custom:ak`, allowlist `department`) | session; alice `department` sales; carol `department: null`; `amr` `oauth` | identical (Runs 2, 4) |
+| `custom_oauth_enabled` in `GET config/auth` | `false`, yet `custom:ak` created and signed users in | not applicable (no Management API config on self-hosted) |
+| custom OIDC provider cap | `custom_oauth_max_providers` 3 on create, 32767 after the SAML-enable PATCH; 5 more created with no refusal (6 in total) | no cap read (self-hosted config has no Mgmt value; not measured) |
+| RLS rows, JWT-claim policy A | alice sales x2, bob finance, carol none, OIDC carol `[]`, anon `[]` | identical (Run 4) |
+| RLS rows, `identity_data` policy B | same as A | identical (Run 4) |
+| SA5 forge `PUT /auth/v1/user custom_claims.department=finance` + refresh | SAML and OIDC: PUT 200, refreshed JWT finance, policy A returns finance rows, policy B sales; the next IdP sign-in (the SA7 reset sign-in) showed `custom_claims.department` sales again; `identity_data` itself not read on hosted | identical (Run 4) |
+| SA7 IdP department change, then refresh | old token and refreshed JWT stay sales on both policies; next IdP sign-in gives finance on both (SAML and OIDC) | identical (Run 4) |
+| SA7b IdP deactivate mid-session | old token REST 200, refresh 200 claims unchanged, REST 200; fresh IdP sign-in refused at the password stage (SAML and OIDC) | identical (Run 5) |
+| SA7b Supabase ban 24h / delete | pre-issued token REST 200 (sales rows) when read right after either (not read again near `exp`); refresh 400; after delete the next IdP sign-in creates a new user with sales rows | identical (Run 5 and addendum) |
+| JWT expiry | `jwt_exp` 3600 | `JWT_EXPIRY` 3600 |
+| rate limits (config values, not exercised) | `GET config/auth`: `rate_limit_email_sent` 2, `token_refresh` 150, `verify` 30, `otp` 30, `anonymous_users` 30, `web3` 30; no SSO or SAML-assertion limit in the response | compose sets no `RATE_LIMIT` vars, so source defaults (v2.196.0 `internal/conf`): email 30, token refresh 150, verify 30, otp 30, sso 30, SAML assertion 15 |
+| audit log entries | `audit_log_disable_postgres: true`; `auth.audit_log_entries` 0 rows after more than 20 sign-ins plus forges, bans and deletes (matches the lab key fact: the in-database copy is off by default and the Mgmt API cannot switch it on) | source default `AuditLog.DisablePostgres` false, so entries go to the table; not counted on the fixture |
+| session settings | `sessions_timebox` 0, `sessions_inactivity_timeout` 0, refresh rotation on | not read |
+
+Result: on every behaviour row the hosted project matched the self-hosted
+fixture, including both security findings: a JWT-claim RLS policy on
+`user_metadata.custom_claims` follows a value the user writes, and offboarding takes effect at the next refresh, with the pre-issued access token still accepted right after (expected until `exp`, not read then). The differences are operational: Auth version, the enable and
+registration path, the custom-provider cap read-back and enable flag, the
+email rate limit default, and where audit entries land.
+
+The admin calls in the SA7b hooks ran inside `signin.ts --hook`, which prints
+only the hook's exit code (0); the refresh 400 after each and the unban 200
+show the ban and delete took effect.
+
+### Not covered
+
+- SA4 (IdP-side negative controls, IdP-initiated), SA8 (response/assertion
+  signing variants), SA1b (`dedicated_scope`), SG4 against the hosted SP key.
+- Rate limits were read from config, not exercised; Auth log lines for audit
+  events were not queried (logs query rejected the table name in this sitting).
+- The dashboard org SSO (SB, work-supabase-lab#433) and the homelab stack
+  (work-supabase-lab#434).
+
+### Teardown
+
+`lib/hosted.ts down`: project DELETE 200, `ss-` list empty 20 s later; IdP
+app and provider deleted (204, search count 0); the OIDC provider's
+redirect URIs back to the fixture callback only; alice active, department
+sales.
