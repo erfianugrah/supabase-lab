@@ -9,6 +9,7 @@
  *   add --rest <path> (repeatable) to read PostgREST with the session, and again after a refresh
  *   add --hook '<shell cmd>' to run a command between sign-in and refresh (SA7)
  *   bun lib/signin.ts saml-idp <username> <base> [--app <authentik app slug>]   IdP-initiated (SA4); needs AUTHENTIK_URL
+ *   add --probe METHOD:URL (repeatable) to call another API with the session (SB: platform profile, orgs)
  *   saml: --provider-id <uuid> instead of --domain; --tamper-signature flips one Signature character (SG4)
  *
  * env: PUB (publishable key of the stack), PWFILE (lines `<username>=<password>`,
@@ -111,6 +112,13 @@ try {
       }),
     );
     console.log("amr", JSON.stringify(JSON.parse(Buffer.from(access.split(".")[1], "base64url").toString()).amr));
+    // SB (org dashboard SSO): call other APIs with this session, e.g. --probe GET:https://api.supabase.com/platform/profile.
+    // Prints status and the first 240 characters of the body; the token itself is never printed.
+    for (const spec of rest.flatMap((a, i) => (a === "--probe" ? [rest[i + 1]] : []))) {
+      const [method, ...u] = spec.split(":");
+      const r = await fetch(u.join(":"), { method, headers: { authorization: `Bearer ${access}`, "content-type": "application/json" }, ...(method === "GET" ? {} : { body: "{}" }) });
+      console.log("probe", method, new URL(u.join(":")).pathname, r.status, (await r.text()).replace(/\s+/g, " ").slice(0, 240));
+    }
     // SC3/SA3: REST reads with this session; prints the departments of the rows returned.
     const restPaths = rest.flatMap((a, i) => (a === "--rest" ? [rest[i + 1]] : []));
     const readRest = async (token: string, label: string) => {

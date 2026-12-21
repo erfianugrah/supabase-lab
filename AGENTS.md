@@ -3624,7 +3624,11 @@ docs/plans/2026-10-02-bu-attribution.md.
   platform-facts F08b (2026-11-12) measured only the DELETE: the Team org got
   past its plan check (400 `validation_failed`) and the Pro and Free orgs got
   402 `payment_required`. The role PATCH and invitation POST were not
-  measured on any org. v1 has only `GET .../members`. On the platform-plan org
+  measured on any org until sso-authentik Run 8 (2026-12-21): both returned 402
+  "This feature requires the Enterprise organization plan" on the Team lab org
+  (org-wide role only), and the live spec read that day was back to
+  `x-allowed-plans: ["Enterprise"]` on both, so the gate has changed twice since
+  2026-10-07: re-read the spec before quoting it. v1 has only `GET .../members`. On the platform-plan org
   `api.members.roles` reads false (BA01a), so an org admin there assigns roles
   in the dashboard, where a project-scoped invite names one project.
 - Credential for the write path: a scoped PAT limited to the one org with
@@ -7625,6 +7629,16 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   clean window: `POST /auth/v1/sso` 30 then 429 `over_request_rate_limit`,
   the ACS 20 then 429 (failed assertions count); neither is in
   `GET config/auth`; refill window not measured.
+- Org dashboard SSO (Run 8, Team org): one platform SP for every org
+  (`https://alt.supabase.io/auth/v1/sso/saml/{metadata,acs}`), never shown in
+  the form; no domain verification; auto-join membership is created at the
+  user's first platform profile creation, not at the SAML sign-in, and a
+  later sign-in did not reset a changed role; SP-initiated needs the
+  dashboard's hCaptcha. Audit log records SSO create/update/delete and role
+  changes with empty metadata (no values) and nothing for auto-join, SSO
+  sign-ins or the member removals. Deleting the provider removed every
+  `is_sso_user` member, including one from another SSO provider. v2 member
+  role and invitation routes are Enterprise-only (402) on Team.
 - Harness: `lib/hosted.ts up|sigalg|facts|idp|admin|cap|variant|erin|verify|scoped|ratelimit|logs|down` (needs
   `SUPABASE_ACCESS_TOKEN`, `PVLAB_ORG_TEAM`, `AUTHENTIK_URL`,
   `AUTHENTIK_TOKEN`, the fixture OIDC client env, `HOSTED_STATE` outside the

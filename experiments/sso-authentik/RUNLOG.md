@@ -557,3 +557,111 @@ later; IdP apps and providers `pvlab-sso-hosted-saml`, `-verify`, `-scoped`,
 the hosted SP cert and `pvlab-sso-erin` deleted (204; search counts 0); OIDC
 redirect URIs back to the fixture callback only; alice active, email
 `alice@pvlab-sso.test`, department sales.
+
+## Run 8 - SB: organization dashboard SSO on the Team lab org, 2026-12-21 (work-supabase-lab#433, #385)
+
+Operator: the owner signed in as the org Owner (non-SSO, password) in a CDP
+Chrome profile; the agent drove the dashboard through it from SB1b on
+(`tools/dashboard-driver` plus small Playwright probes kept local-only) and
+read members and entitlements through the Management API. A second, empty
+profile was used for the SP-initiated sign-in. IdP: authentik 2026.11.1, app
+and provider `pvlab-sso-dash` (copy of the fixture blueprint provider, group
+binding `supabase-sso-users`); users `pvlab-sso-alice`, `-bob`, and
+`pvlab-sso-dave` created for this run. Times UTC. n=1 per cell.
+
+SB0 (09:33): org on the Team plan; entitlements `auth.platform.sso` true,
+`security.audit_logs_days` 62, `audit_log_drains` true; members: Owner
+(non-SSO) and Administrator (the owner's work account, `is_sso_user: true`
+from a different SSO provider). No projects in the org.
+
+### SB1 - the form
+
+- Offered on Team. Toggles: Enable Single Sign-On, Enable SP-initiated login,
+  Automatically add users to organization on sign up. Email Domains appears
+  only with SP-initiated on; the default role selector (Owner, Administrator,
+  Developer, Read-only, No-access; default Developer) only with auto-join on.
+- Metadata by URL or uploaded file. Attribute mapping: email required;
+  user_name, first_name, last_name optional; presets GSuite, Azure, Okta.
+- Advanced settings holds one field, "ID-JAG Issuer" ("Required for
+  enterprise-managed MCP authorization").
+- The form never shows the SP values. The docs give a single platform SP,
+  confirmed live: entity ID `https://alt.supabase.io/auth/v1/sso/saml/metadata`,
+  ACS `https://alt.supabase.io/auth/v1/sso/saml/acs` (the IdP was set to these).
+- Created 09:39:48 with uploaded metadata, IdP-initiated only, auto-join off.
+  Every later save was refused client-side ("Please provide either a metadata
+  XML URL or upload a metadata XML file") until the metadata was supplied
+  again: the form does not reload an uploaded file. The 10:03 save therefore
+  also switched the source to the metadata URL; the stored record then held
+  both `metadata_xml_url` and `metadata_xml_file`.
+- No domain verification: `pvlab-sso.test` (unverifiable `.test`) saved at
+  10:08:21 with no DNS or ownership step.
+
+Settings as stored (PUT response body, 10:08): `enabled`, `domains`,
+`metadata_xml_url`, `metadata_xml_file`, `email_mapping`, `user_name_mapping`,
+`first_name_mapping`, `last_name_mapping`, `join_org_on_signup_enabled`,
+`join_org_on_signup_role`. The platform route
+`/platform/organizations/{slug}/sso` refuses a PAT (401 "Unsupported access
+token"); no v1/v2 route exists (plan read).
+
+### SB3/SB4 - sign-ins and auto-join
+
+| step | result |
+|---|---|
+| SB3 10:02, auto-join off, alice IdP-initiated (headless driver) | ACS 302 to `https://app.supabase.com/` with a session; user `sso:<org provider id>`; `custom_claims` `sb_sso_auto_join_org_enabled: false`, `sb_sso_auto_join_org_role: "Developer"`; no org membership |
+| 10:03:25 auto-join on, role Read-only | claims on the next sign-ins: `sb_sso_auto_join_org_enabled: true`, role `Read-only`, `sb_sso_auto_join_org_slugs: [<org>]` |
+| SB4 dave IdP-initiated, sign-in only | session; still not a member; `GET /platform/profile` 404 "User's profile not found", orgs `[]` |
+| dave `POST /platform/profile` (what the dashboard does on first visit) 10:04:28 | 201; dave is a member, role Read-only; `GET /platform/organizations` lists only this org |
+| owner changes dave to Developer (dashboard Team page, PATCH 200, 10:07) then dave signs in again (profile and orgs read) | role stays Developer: auto-join did not re-apply the default role on that path (a full dashboard page load as dave was not done) |
+| bob SP-initiated from `supabase.com/dashboard/sign-in-sso` (10:09-10:12) | hCaptcha challenge first (a human solved it); then authentik login; landed on `/dashboard/organizations` showing only this org; member, Read-only. A direct `POST https://alt.supabase.io/auth/v1/sso {domain}` is refused 400 `captcha_failed` |
+
+The membership is created at profile creation, not at the SAML sign-in.
+
+### SB2 - organization audit log (#385)
+
+Read in the dashboard (Organization settings, Audit Logs; no API) at 10:05
+and 10:19. Each event is listed three times with the same timestamp.
+
+| edit (UTC) | audit entry |
+|---|---|
+| create 09:39:48 | "Create the organization's SSO Provider", POST `/platform/organizations/:slug/sso`, 201 |
+| auto-join on, role, metadata URL 10:03:25 | "Update the organization's SSO Provider", PUT, 200 |
+| SP-initiated on, domain added 10:08:21 | "Update the organization's SSO Provider", PUT, 200 |
+| member role change 10:07:00 | "Assign organization member with new role", PATCH `/platform/organizations/:slug/members/:gotrue_id`, 200 |
+| provider deleted 10:18:36 | "Delete the organization's SSO Provider", DELETE, 200 |
+| auto-join of dave 10:04:28, bob 10:12, and the removal of three members at the delete | no entry |
+| SSO sign-ins | no entry |
+
+Every SSO entry has Metadata "-": actor, method, route, status and time are
+recorded, the changed values are not, so the log shows that the SSO config
+changed but not what changed (default, auto-join, role, domains look the
+same). Control in the same window: Run 7's project calls (17:04-17:14 SGT,
+including "Deletes the given project" and "Get project api keys" with
+metadata `{"reveal":"true"}`).
+
+### Management API gates met on the way
+
+`PATCH /v2/organizations/{slug}/members/{id}/roles` and
+`POST /v2/organizations/{slug}/members/invitations` both answered 402
+`payment_required` "This feature requires the Enterprise organization plan"
+on this Team org; the same changes went through the dashboard (platform
+routes) with 200/201.
+
+### SB7 - teardown
+
+Members before: Owner (non-SSO), Administrator (SSO, other provider), dave
+(SSO, Developer), bob (SSO, Read-only). The delete dialog said "3
+organization members who authenticate via SSO will be permanently removed"
+and required typing the first domain. Deleted 10:18:33 (DELETE 200). Members
+after: the Owner only. So deletion removes every member flagged as an SSO
+user, including one whose SSO comes from a different provider. The owner
+chose this in advance; the work account was re-invited as Administrator from
+the dashboard (POST invitations 201) for the owner to accept. Org projects 0
+before and after. IdP app, provider and `pvlab-sso-dave` deleted (204, search
+0); both CDP browsers stopped.
+
+### Not covered
+
+- SB5 (one email with a password account and an SSO account) and SB6 (invite
+  types that allow or require SSO), carded.
+- Whether a full dashboard visit by an existing member re-applies the
+  auto-join role; Enterprise-only behaviours (no Enterprise org in the lab).
