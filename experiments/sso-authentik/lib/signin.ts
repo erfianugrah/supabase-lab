@@ -123,6 +123,8 @@ try {
     if (hook) {
       const h = Bun.spawnSync(["sh", "-c", hook], { stdout: "pipe", stderr: "pipe" });
       console.log("hook exit", h.exitCode);
+      // The access token issued at sign-in, used again after the hook (SA7b: does it outlive a ban?).
+      await readRest(access, "old-token-after-hook");
     }
     if ((forge || hook) && refresh) {
       const r = await fetch(`${base}/auth/v1/token?grant_type=refresh_token`, {

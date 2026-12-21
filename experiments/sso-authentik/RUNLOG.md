@@ -307,3 +307,48 @@ both sides: block at the IdP, and ban or delete (or sign out) in Supabase.
 Not covered: whether the access token issued before the ban or delete keeps
 working at REST until its `exp` (not measured; PostgREST checks the JWT, not
 the session row); `auth.admin.signOut`; session time-box settings; hosted.
+
+### Run 5 addendum - the access token issued before a ban or delete
+
+Same procedure, plus a REST read with the sign-in access token after the
+admin action (`old-token-after-hook`). `JWT_EXPIRY=3600` on this stack. n=1 each.
+
+| admin action (200) | REST with the pre-issued access token | refresh |
+|---|---|---|
+| ban 24h | 200, sales rows | 400 |
+| delete user | 200, sales rows | 400 |
+
+The access token keeps working at REST after the user is banned or deleted,
+until its `exp` (up to an hour here): PostgREST checks the JWT signature and
+claims, not the session or user row. Offboarding therefore takes effect at
+the next refresh, so the worst case is the JWT lifetime. A shorter
+`JWT_EXPIRY`, or an RLS check against `auth.sessions`/`auth.users`, narrows
+it (neither measured).
+
+### Run 4 policy and function definitions (read back 2026-12-21)
+
+Read from the fixture database with `pg_policies` and `pg_get_functiondef`,
+so later write-ups quote these instead of the prose description above:
+
+```sql
+create policy jwt_claim on public.dept_docs
+  for select to authenticated
+  using ((auth.jwt()->'user_metadata'->'custom_claims'->>'department') = department);
+
+create or replace function public.sso_department() returns text
+language sql stable security definer set search_path = ''
+as $$
+  select i.identity_data->'custom_claims'->>'department'
+  from auth.identities i
+  where i.user_id = (select auth.uid())
+    and (i.provider like 'sso:%' or i.provider like 'custom:%')
+  order by i.last_sign_in_at desc nulls last
+  limit 1
+$$;
+revoke all on function public.sso_department() from public, anon;
+grant execute on function public.sso_department() to authenticated;
+
+create policy idp_claim on public.dept_docs_idp
+  for select to authenticated
+  using ((select public.sso_department()) = department);
+```
