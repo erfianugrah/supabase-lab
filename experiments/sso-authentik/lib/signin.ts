@@ -8,6 +8,7 @@
  *   add --forge <department> to have the user PUT its own custom_claims.department (SC3/SA5)
  *   add --rest <path> (repeatable) to read PostgREST with the session, and again after a refresh
  *   add --hook '<shell cmd>' to run a command between sign-in and refresh (SA7)
+ *   bun lib/signin.ts saml-idp <username> <base> [--app <authentik app slug>]   IdP-initiated (SA4); needs AUTHENTIK_URL
  *   saml: --provider-id <uuid> instead of --domain; --tamper-signature flips one Signature character (SG4)
  *
  * env: PUB (publishable key of the stack), PWFILE (lines `<username>=<password>`,
@@ -20,7 +21,7 @@ const flag = (name: string, dflt: string) => {
   const i = rest.indexOf(`--${name}`);
   return i >= 0 ? rest[i + 1] : dflt;
 };
-if (!["saml", "oidc"].includes(mode) || !user || !base) {
+if (!["saml", "saml-idp", "oidc"].includes(mode) || !user || !base) {
   console.error("usage: signin.ts saml|oidc <username> <base> [--domain D | --provider P]");
   process.exit(2);
 }
@@ -42,7 +43,20 @@ let refresh: string | undefined;
 let ok = false;
 
 try {
-  if (mode === "saml") {
+  if (mode === "saml-idp") {
+    // SA4: IdP-initiated. Start at authentik's init URL; no AuthnRequest, no RelayState from the SP.
+    const ak = (process.env.AUTHENTIK_URL ?? "").replace(/\/$/, "");
+    const start = `${ak}/application/saml/${flag("app", "pvlab-sso-hosted-saml")}/sso/binding/init/`;
+    const { landing, acs } = await samlSignIn(b, start, creds);
+    console.log("landing", landing.kind, landing.kind === "error" ? landing.detail : "", landing.kind === "saml-form" ? `relayState ${landing.relayState ? "present" : "empty"}` : "");
+    if (acs) {
+      const loc = acs.headers.get("location") ?? "";
+      const t = tokensFrom(loc || `${base}/`);
+      console.log("acs", acs.status, "redirect to", loc ? new URL(loc).origin + new URL(loc).pathname : "(none)", "session", !!t.access, t.error ?? "", t.errorDescription ?? "", loc ? "" : (await acs.text()).slice(0, 200));
+      access = t.access;
+      refresh = t.refresh;
+    }
+  } else if (mode === "saml") {
     const sso = await fetch(`${base}/auth/v1/sso`, {
       method: "POST",
       headers: { apikey: pub, "content-type": "application/json" },

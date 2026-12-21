@@ -434,3 +434,126 @@ show the ban and delete took effect.
 app and provider deleted (204, search count 0); the OIDC provider's
 redirect URIs back to the fixture callback only; alice active, department
 sales.
+
+## Run 7 - hosted SA4, SA8, SA1b, SG4 and exercised rate limits, 2026-12-21 (work-supabase-lab#436)
+
+Arm: one throwaway project in the Team lab org (Micro, ap-southeast-1,
+`ss-sso-*`, Auth `v2.200.0`), created by `lib/hosted.ts up` and deleted by
+`down` in the same sitting (09:03-09:15 UTC). Same IdP (authentik 2026.11.1),
+users, attribute mapping and driver as Run 6. New harness verbs: `variant`
+(SA8), `erin` and `idp <user> email=` (SA4), `signin.ts saml-idp` (SA4
+IdP-initiated), `verify` (SG4), `scoped` (SA1b), `ratelimit`, and `logs`, which
+now reads Auth lines through the shared `logsQuery` helper (`from logs where
+source = 'auth_logs'`; Run 6's `auth_logs` table name is refused on the
+unified endpoint). Baseline before the arms: alice SP-initiated, session,
+`custom_claims.department` sales, REST `dept_docs` `["sales","sales"]`. n=1
+per cell. Prior art: AU04 (lab-signed Responses, no real IdP) already showed
+IdP-initiated accepted, unsigned refused and an out-of-domain email accepted;
+this run repeats those with a real IdP and adds the rest.
+
+### SA4 - IdP-side controls
+
+| control | result |
+|---|---|
+| a. IdP user in no group (`pvlab-sso-erin`; the application's only binding is the `supabase-sso-users` group) | refused by authentik after the password step: "Permission denied" page, no SAML Response, Supabase never contacted. So the group binding is the gate; an application with no binding was not tried |
+| b. email changed at the IdP (`alice@` -> `alice.renamed@`, same domain) | same Supabase user (id unchanged, keyed by the persistent NameID); `auth.identities.identity_data.email` followed the IdP; `auth.users.email` and `GET /auth/v1/user` email stayed `alice@` |
+| b2. email changed to a domain outside the provider's `domains` | signed in as the same user, same split (identity_data updated, `auth.users.email` unchanged); matches AU04 |
+| c. IdP-initiated (`/application/saml/<slug>/sso/binding/init/`, empty RelayState) | accepted: ACS 302 to `site_url` with a session, same user and claims as SP-initiated, REST rows sales |
+
+So a user renamed at the IdP keeps the old email in `auth.users` and in the
+session's `email`; an app that keys on `auth.users.email` or on the JWT `email`
+claim sees the old address, while `identity_data` has the new one. The email
+was restored at the IdP and a final sign-in put identity_data back.
+
+### SA8 - IdP signing variants (bob, provider `pvlab-sso-hosted-saml`)
+
+| sign_response | sign_assertion | signature / digest | result |
+|---|---|---|---|
+| true | false | rsa-sha256 / sha256 | session |
+| true | true | rsa-sha256 / sha256 | session |
+| false | true (blueprint default) | rsa-sha1 / sha1 | session |
+| false | true | rsa-sha384 / sha384 | session |
+| false | true | rsa-sha512 / sha512 | session |
+| false | true | rsa-sha256 / sha1 | session |
+| true | false | rsa-sha1 / sha1 | session |
+| false | false | rsa-sha256 / sha256 | refused: ACS 303, `error=invalid_request`, description "SAML Assertion is not valid" followed by the Response XML |
+
+The Auth log line for the refusal names the cause that the HTTP description
+does not: `400: SAML Assertion is not valid ... signature element not present`
+(AU04 found the HTTP descriptions indistinguishable; the log separates them).
+Hosted Auth accepted SHA-1 signatures and SHA-1 digests from the IdP. ECDSA and
+DSA enums were not tried (the IdP signing key is RSA). Provider restored to
+false/true, rsa-sha256/sha256.
+
+### SG4 on hosted - does authentik check the request signature against the hosted SP key
+
+The hosted SP certificate from `/auth/v1/sso/saml/metadata` (CN "SAML 2.0
+Certificate for <ref>.supabase.co", not-after 2170-01-01; the element carries
+an `xmlns` attribute, which the first regex missed) imported into authentik as
+`pvlab-sso-hosted-sp-cert`; provider and app `pvlab-sso-hosted-verify` with
+`verification_kp` set to it, registered as a second hosted provider (domain
+`pvlab-sso-verify.test`), selected with `provider_id`.
+
+| request | verifying provider |
+|---|---|
+| valid rsa-sha1 signature | accepted; ACS session; `/user` 200 |
+| tampered signature | 302 into the login flow; after the password step the provider endpoint answered 400; authentik event `configuration_error` "Failed to verify signature"; no Response |
+| tampered, on the non-verifying provider (control) | accepted; session |
+
+Same as the fixture (Run 4): the hosted SP signs with rsa-sha1, authentik
+verifies it when given the cert, and ignores it by default.
+
+### SA1b - `dedicated_scope: true`
+
+Registration (`POST .../config/auth/sso/providers` with `dedicated_scope:
+true`, domain `pvlab-sso-scoped.test`) 201, `saml.dedicated_scope` true in the
+response and in `GET .../sso/providers/{id}`.
+
+| read or sign-in | result |
+|---|---|
+| `GET /auth/v1/sso/<scoped-id>/saml/metadata` | 200; entityID and ACS are `/auth/v1/sso/<scoped-id>/saml/metadata` and `.../saml/acs`; same certificate as the shared metadata |
+| `GET /auth/v1/sso/<shared-provider-id>/saml/metadata` | 404 `sso_provider_not_found` "SSO provider does not use a dedicated scope" |
+| IdP provider still set to the shared ACS and audience, SP-initiated | refused by authentik before the password step: `configuration_error` "The ACS URL in the request does not match the ACS URL configured on the provider" (the AuthnRequest carries the scoped ACS) |
+| IdP provider on the scoped ACS and audience, SP-initiated | session, provider `sso:<scoped-id>`, claims as usual |
+| the shared provider at the same time | session (unaffected) |
+| IdP-initiated on the scoped provider | session, ACS log path `/sso/<scoped-id>/saml/acs` |
+| IdP-initiated from the scoped provider's IdP app pointed at the shared ACS and audience | refused: ACS 303 `server_error` "SSO Provider does not have a SAML connection at this ACS URL" |
+
+So a scoped provider is reachable only at its own ACS, and the IdP must be
+configured after the Supabase provider exists (the URLs contain its id). One
+side effect seen in `auth.users`: alice signed in through three providers in
+this run and has three users with the same email, one per `sso:<id>` (no
+linking across SSO providers).
+
+### Rate limits, exercised
+
+`lib/hosted.ts ratelimit` from one client IP, sequential requests. First burst
+at 09:07 (after this sitting's sign-ins, so not a clean window): SSO 26 x 200
+then 429; ACS 19 then 429. Clean burst at 09:14:12 after 6.5 min idle:
+
+| endpoint | allowed before the first 429 | 429 body | 4 s later |
+|---|---|---|---|
+| `POST /auth/v1/sso` (40 sent in 3 s) | 30 | `over_request_rate_limit` "Request rate limit reached" | still 429 |
+| `POST /auth/v1/sso/saml/acs`, junk `SAMLResponse` (25 sent in 1 s; each 303 `invalid_request` until limited) | 20 | same | still 429 |
+
+`GET config/auth` exposes neither limit (Run 6). 30 matches the source default
+for SSO (`v2.196.0 internal/conf`, Run 6 row); the ACS allowed 20, above that
+row's source default of 15, so the hosted value differs from that default or
+the bucket counts differently (not resolved: the refill window and whether the
+key is per IP were not measured). The ACS limit counts failed assertions too.
+
+### Not covered
+
+- ECDSA/DSA signing (RSA key only); encrypted assertions; an application with
+  no binding at the IdP; a shared provider's Response posted to a scoped ACS.
+- Rate-limit refill window and keying (IP vs other); email, OTP and refresh
+  limits not exercised.
+- SB dashboard org SSO (work-supabase-lab#433), homelab stack (#434).
+
+### Teardown
+
+`lib/hosted.ts down` at 09:15: project DELETE 200, `ss-` list empty 20 s
+later; IdP apps and providers `pvlab-sso-hosted-saml`, `-verify`, `-scoped`,
+the hosted SP cert and `pvlab-sso-erin` deleted (204; search counts 0); OIDC
+redirect URIs back to the fixture callback only; alice active, email
+`alice@pvlab-sso.test`, department sales.
