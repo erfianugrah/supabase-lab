@@ -186,3 +186,98 @@ until the user signs in through the IdP again. An RLS policy on
 security-definer variant reads (that variant itself not run). The RLS query
 (SC3 rows through PostgREST) and staleness (SA7) were not run. Hosted (SA5)
 not run; same code is likely, not shown.
+
+## Run 4 - SC3 RLS rows, SA6, SA7, SG4 on the self-hosted fixture, 2026-12-21
+
+Same fixture, IdP and users as Runs 2-3. The fixture was taken down
+(`make down` removes the database) and brought back, so the SSO provider was
+re-registered (new provider id) and the OIDC provider re-created with
+`custom_claims_allowlist: ["department"]` from the start. All reads through
+the gateway with the publishable key and each user's own session
+(`lib/signin.ts ... --rest`, `--forge`, `--hook`, `--provider-id`,
+`--tamper-signature`). n=1 per cell: pass/fail behaviour, not timings.
+
+Schema (psql as `postgres`): `public.dept_docs` and an identical
+`public.dept_docs_idp`, rows sales x2, finance x1, none x1, RLS on, `select`
+granted to `authenticated`.
+
+- policy A on `dept_docs` (PLAN SA3): `(auth.jwt()->'user_metadata'->'custom_claims'->>'department') = department`
+- policy B on `dept_docs_idp` (PLAN SA6): `(select public.sso_department()) = department`, where
+  `public.sso_department()` is `security definer`, `search_path ''`, and returns
+  `identity_data->'custom_claims'->>'department'` from the caller's newest
+  `auth.identities` row with provider `sso:%` or `custom:%`; execute revoked from
+  `public` and `anon`.
+
+### SC3 / SA3: rows per department (departments of the rows returned)
+
+| caller | policy A (JWT claim) | policy B (identity_data) |
+|---|---|---|
+| anon (publishable key, no session) | `[]` | `[]` |
+| SAML alice (sales) | sales, sales | sales, sales |
+| SAML bob (finance) | finance | finance |
+| SAML carol (no attribute, mapping default `none`) | none | none |
+| OIDC alice (allowlist on) | sales, sales | sales, sales |
+| OIDC carol (claim sent as null) | `[]` | `[]` |
+
+OIDC has no per-attribute default like the SAML `attribute_mapping`, so a user
+without the attribute matches no department rows.
+
+### SA5 / SA6: forged claim against both policies
+
+alice, `PUT /auth/v1/user {data: {custom_claims: {department: "finance"}}}`, then
+a refresh-token grant, then REST with the refreshed token:
+
+| protocol | refreshed JWT claim | policy A | policy B |
+|---|---|---|---|
+| SAML | finance | finance (forged rows returned) | sales, sales |
+| OIDC | finance | finance (forged rows returned) | sales, sales |
+
+The JWT-claim policy follows the forged value on both protocols; the
+`identity_data` policy does not. The next IdP sign-in reset the claim (seen
+again here: the SA7 runs below started from sales).
+
+### SA7: staleness after an IdP-side change
+
+alice signed in as sales; between sign-in and refresh, her department was set
+to finance at the IdP (`PATCH /core/users/<pk>/ attributes`, `--hook`); then a
+refresh-token grant; then a fresh IdP sign-in; the attribute was set back to
+sales after each protocol.
+
+| protocol | refreshed JWT claim | A / B after refresh | after a fresh sign-in |
+|---|---|---|---|
+| SAML | sales (stale) | sales / sales | claim finance; A finance, B finance |
+| OIDC | sales (stale) | sales / sales | claim finance; A finance, B finance |
+
+A refresh does not contact the IdP: a department change reaches the JWT and
+`identity_data` only at the user's next IdP sign-in, so on this stack a
+revoked or moved user keeps the old department for as long as refresh tokens
+keep the session alive. Session lifetime settings were not varied.
+
+### SG4 / SC5: does authentik check the rsa-sha1 request signature
+
+Setup: the fixture's SP certificate (from `/auth/v1/sso/saml/metadata`, CN
+"SAML 2.0 Certificate for localhost") imported into authentik without a key
+(`pvlab-sso-sp-cert`); a second SAML provider and application
+(`pvlab-sso-saml-verify`, same ACS and audience) with `verification_kp` set to
+it; registered on the fixture as a second SSO provider (domain
+`pvlab-sso-verify.test`) and selected with `provider_id` in `POST /auth/v1/sso`.
+The blueprint provider (`verification_kp` null) is the control. "Tampered" =
+one character of the `Signature` query parameter changed.
+
+| request | verifying provider | non-verifying provider (control) |
+|---|---|---|
+| valid rsa-sha1 signature | accepted; login; ACS session; `/user` 200 | accepted (Runs 2-4) |
+| tampered signature | not refused at the SSO endpoint (302 to the login flow); after the password step the provider endpoint answered 400 and authentik logged `configuration_error` "Failed to verify signature"; no SAML response | accepted; ACS session; `/user` 200 (alice, then bob through the CLI) |
+
+So authentik 2026.11.1 accepts Supabase's rsa-sha1 HTTP-Redirect signature when
+it verifies; with no verification certificate (authentik's default) it ignores
+request signatures, so the signature that Auth always adds (Run 1) protects
+nothing on that side. With verification on, the check runs after the user has
+authenticated, not before.
+
+### Not covered
+
+- Hosted Auth for every row above (SA arms, work-supabase-lab#429).
+- Claim parity on the homelab stack (work-supabase-lab#434).
+- Session lifetime or time-box settings in SA7; SA4 negative controls and
+  IdP-initiated login; SA8 response/assertion signing variants.

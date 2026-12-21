@@ -6,6 +6,9 @@
  *   bun lib/signin.ts saml <username> <base> [--domain D]
  *   bun lib/signin.ts oidc <username> <base> [--provider custom:ak]
  *   add --forge <department> to have the user PUT its own custom_claims.department (SC3/SA5)
+ *   add --rest <path> (repeatable) to read PostgREST with the session, and again after a refresh
+ *   add --hook '<shell cmd>' to run a command between sign-in and refresh (SA7)
+ *   saml: --provider-id <uuid> instead of --domain; --tamper-signature flips one Signature character (SG4)
  *
  * env: PUB (publishable key of the stack), PWFILE (lines `<username>=<password>`,
  * a local-only file). <base> is the stack's public URL, e.g. http://localhost:8000.
@@ -43,9 +46,19 @@ try {
     const sso = await fetch(`${base}/auth/v1/sso`, {
       method: "POST",
       headers: { apikey: pub, "content-type": "application/json" },
-      body: JSON.stringify({ domain: flag("domain", "pvlab-sso.test"), skip_http_redirect: true }),
+      body: JSON.stringify({
+        ...(rest.includes("--provider-id") ? { provider_id: flag("provider-id", "") } : { domain: flag("domain", "pvlab-sso.test") }),
+        skip_http_redirect: true,
+      }),
     });
-    const url = String(((await sso.json()) as { url?: string }).url ?? "");
+    let url = String(((await sso.json()) as { url?: string }).url ?? "");
+    // SG4: flip one character of the HTTP-Redirect Signature before the IdP sees it.
+    if (url && rest.includes("--tamper-signature")) {
+      const t = new URL(url);
+      const s = t.searchParams.get("Signature") ?? "";
+      t.searchParams.set("Signature", s.slice(0, 10) + (s[10] === "A" ? "B" : "A") + s.slice(11));
+      url = t.toString();
+    }
     console.log("sso", sso.status, url ? new URL(url).pathname : "(no url)");
     const { landing, acs } = await samlSignIn(b, url, creds);
     console.log("landing", landing.kind, landing.kind === "error" ? landing.detail : "");
@@ -84,6 +97,16 @@ try {
       }),
     );
     console.log("amr", JSON.stringify(JSON.parse(Buffer.from(access.split(".")[1], "base64url").toString()).amr));
+    // SC3/SA3: REST reads with this session; prints the departments of the rows returned.
+    const restPaths = rest.flatMap((a, i) => (a === "--rest" ? [rest[i + 1]] : []));
+    const readRest = async (token: string, label: string) => {
+      for (const p of restPaths) {
+        const r = await fetch(`${base}/rest/v1/${p}`, { headers: { apikey: pub, authorization: `Bearer ${token}` } });
+        const rows = (await r.json()) as { department?: string }[] | Record<string, unknown>;
+        console.log(`REST ${label} ${p.split("?")[0]}`, r.status, Array.isArray(rows) ? JSON.stringify(rows.map((x) => x.department)) : JSON.stringify(rows).slice(0, 160));
+      }
+    };
+    await readRest(access, "sign-in");
     // SA5/SC3 forgeability: the signed-in user rewrites its own custom_claims.
     const forge = rest.includes("--forge") ? flag("forge", "") : "";
     if (forge) {
@@ -94,16 +117,23 @@ try {
       });
       const pj = (await put.json()) as Record<string, any>;
       console.log("PUT /auth/v1/user custom_claims", put.status, JSON.stringify(pj.user_metadata?.custom_claims));
-      if (refresh) {
-        const r = await fetch(`${base}/auth/v1/token?grant_type=refresh_token`, {
-          method: "POST",
-          headers: { apikey: pub, "content-type": "application/json" },
-          body: JSON.stringify({ refresh_token: refresh }),
-        });
-        const rj = (await r.json()) as { access_token?: string };
-        const claims = rj.access_token ? JSON.parse(Buffer.from(rj.access_token.split(".")[1], "base64url").toString()) : {};
-        console.log("refreshed JWT user_metadata.custom_claims", r.status, JSON.stringify(claims.user_metadata?.custom_claims));
-      }
+    }
+    // SA7: a command between sign-in and refresh (e.g. change the user's department at the IdP).
+    const hook = rest.includes("--hook") ? flag("hook", "") : "";
+    if (hook) {
+      const h = Bun.spawnSync(["sh", "-c", hook], { stdout: "pipe", stderr: "pipe" });
+      console.log("hook exit", h.exitCode);
+    }
+    if ((forge || hook) && refresh) {
+      const r = await fetch(`${base}/auth/v1/token?grant_type=refresh_token`, {
+        method: "POST",
+        headers: { apikey: pub, "content-type": "application/json" },
+        body: JSON.stringify({ refresh_token: refresh }),
+      });
+      const rj = (await r.json()) as { access_token?: string };
+      const claims = rj.access_token ? JSON.parse(Buffer.from(rj.access_token.split(".")[1], "base64url").toString()) : {};
+      console.log("refreshed JWT user_metadata.custom_claims", r.status, JSON.stringify(claims.user_metadata?.custom_claims));
+      if (rj.access_token) await readRest(rj.access_token, "after-refresh");
     }
   }
 } catch (e) {
