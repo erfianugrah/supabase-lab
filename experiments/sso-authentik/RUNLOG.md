@@ -281,3 +281,29 @@ authenticated, not before.
 - Claim parity on the homelab stack (work-supabase-lab#434).
 - Session lifetime or time-box settings in SA7; SA4 negative controls and
   IdP-initiated login; SA8 response/assertion signing variants.
+
+## Run 5 - SA7b offboarding on the self-hosted fixture, 2026-12-21
+
+Same fixture, IdP and users as Run 4. alice signed in; between sign-in and a
+refresh-token grant, one action ran (`lib/signin.ts ... --hook`); then REST
+with the refreshed token. n=1 per cell. Admin calls used the secret key
+against `/auth/v1/admin/users/{id}`; the first attempt at the admin rows is
+discarded (the id lookup matched two SSO users, one per SAML provider, so no
+admin call was made: curl exit 3, HTTP 000).
+
+| action between sign-in and refresh | refresh | REST after refresh | fresh IdP sign-in afterwards |
+|---|---|---|---|
+| authentik: deactivate the user (SAML) | 200, claims unchanged | 200, sales rows | refused at the IdP password stage |
+| authentik: deactivate the user (OIDC) | 200, claims unchanged | 200, sales rows | refused at the IdP password stage |
+| Supabase admin: `ban_duration: 24h` (SAML user), 200 | 400 | not reached | not run (unbanned after, 200) |
+| Supabase admin: delete the user (SAML user), 200 | 400 | not reached | accepted: a new user is created and gets sales rows |
+
+Deactivating a user at the IdP does not end their Supabase session: refresh
+keeps working because it never contacts the IdP (as SA7). A ban or delete on
+the Supabase side makes the next refresh fail; a delete alone does not stop
+the user, because the next IdP sign-in creates a new user. Offboarding needs
+both sides: block at the IdP, and ban or delete (or sign out) in Supabase.
+
+Not covered: whether the access token issued before the ban or delete keeps
+working at REST until its `exp` (not measured; PostgREST checks the JWT, not
+the session row); `auth.admin.signOut`; session time-box settings; hosted.
