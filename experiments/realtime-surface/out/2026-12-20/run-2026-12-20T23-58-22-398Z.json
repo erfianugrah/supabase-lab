@@ -1,0 +1,45 @@
+{
+  "startedAt": "2026-12-20T23:58:22.398Z",
+  "finishedAt": "2026-12-20T23:58:32.407Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "realtime-surface",
+  "labCommit": "f5f96109",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "RT09-check-1",
+      "title": "RT09-check 1: age 97.18 h",
+      "status": "info",
+      "detail": "replay since the start returns [dbsent] (join CHANNEL_ERROR(MissingPartition: Realtime was unable to find the expected messages partition)>SUBSCRIBED); since four days back []; rows still selectable [ttl5,ttl1,ttl3600,ttl86400,ptrue,dbsent]; rows whose expires_at has passed [ttl5,ttl1,ttl3600,ttl86400,ptrue]; partitions messages_2026_12_15 FOR VALUES FROM ('2026-12-15 00:00:00') TO ('2026-12-16 00:00:00') (0); messages_2026_12_16 FOR VALUES FROM ('2026-12-16 00:00:00') TO ('2026-12-17 00:00:00') (6); messages_2026_12_17 FOR VALUES FROM ('2026-12-17 00:00:00') TO ('2026-12-18 00:00:00') (0); messages_2026_12_18 FOR VALUES FROM ('2026-12-18 00:00:00') TO ('2026-12-19 00:00:00') (0); messages_2026_12_19 FOR VALUES FROM ('2026-12-19 00:00:00') TO ('2026-12-20 00:00:00') (0); messages_2026_12_20 FOR VALUES FROM ('2026-12-20 00:00:00') TO ('2026-12-21 00:00:00') (0); messages_2026_12_21 FOR VALUES FROM ('2026-12-21 00:00:00') TO ('2026-12-22 00:00:00') (0); messages_2026_12_22 FOR VALUES FROM ('2026-12-22 00:00:00') TO ('2026-12-23 00:00:00') (0); messages_2026_12_23 FOR VALUES FROM ('2026-12-23 00:00:00') TO ('2026-12-24 00:00:00') (0); database now 2026-12-20 23:58:30.771624+00",
+      "measurements": {
+        "age_h": 97.18,
+        "replayed": 1,
+        "replayed_4d": 0,
+        "rows_selectable": 6,
+        "rows_past_expires_at": 5,
+        "partitions": 9,
+        "replay_tags": "dbsent"
+      },
+      "evidence": "ttl5 | partition realtime.messages_2026_12_16 | inserted 2026-12-16 22:47:22.178626 | expires 2026-12-16 22:47:27.17845\nttl1 | partition realtime.messages_2026_12_16 | inserted 2026-12-16 22:47:22.191229 | expires 2026-12-16 22:47:23.191164\nttl3600 | partition realtime.messages_2026_12_16 | inserted 2026-12-16 22:47:22.20391 | expires 2026-12-16 23:47:22.203808\nttl86400 | partition realtime.messages_2026_12_16 | inserted 2026-12-16 22:47:22.216734 | expires 2026-12-17 22:47:22.216677\nptrue | partition realtime.messages_2026_12_16 | inserted 2026-12-16 22:47:22.228779 | expires 2026-12-19 22:47:22.228699\ndbsent | partition realtime.messages_2026_12_16 | inserted 2026-12-16 22:47:22.242315 | expires null",
+      "durationMs": 10009
+    },
+    {
+      "id": "RT09-lifecycle",
+      "title": "RT09-lifecycle: kept project deleted after the final check",
+      "status": "pass",
+      "detail": "created 2026-12-16T22:47:22.169Z; deleted 2026-12-20T23:58:32.406Z HTTP 200",
+      "measurements": {
+        "delete_http": 200,
+        "age_h": 97.18
+      },
+      "durationMs": 10009
+    }
+  ]
+}
