@@ -70,9 +70,9 @@ const CRED_ALLOW = new Set<string>(["pat:1234567", "oauth:0a1b2c3d-4e5f-6a7b-8c9
 // uuid-labelled forms (logs-volume LV04i, 2026-11-10), same synthetic uuid as the oauth fixture.
 for (const label of ["scoped_pat", "session", "pat"]) CRED_ALLOW.add(`${label}:0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d`);
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-// Example addresses are fine: example.com, the reserved lab.test / lab.invalid
-// fixture domains, and the disposable-domain LIKE pattern S19 sends.
-const EMAIL_ALLOW = /@example\.(com|org|net)$|@supabase\.com$|@lab\.(test|invalid)$|^%@mailinator\.com$/;
+// Example addresses are fine: example.com, any domain under the reserved
+// .test and .invalid TLDs (RFC 2606), and the disposable-domain LIKE pattern S19 sends.
+const EMAIL_ALLOW = /@example\.(com|org|net)$|@supabase\.com$|@[^@]+\.(test|invalid)$|^%@mailinator\.com$/;
 // Email-shaped strings in public vendor docs under docs/research/raw/2026-12-15-*:
 // DSN placeholders (password@host), a package spec, a SQL alias and a LIKE pattern.
 const VENDOR_EMAIL = new Set<string>([
@@ -101,6 +101,10 @@ function trackedProse(): string[] {
 
 describe("tracked prose, source and config carry no project ref, hostname, email or credential id", () => {
   const files = trackedProse();
+  test("reserved .test addresses pass, a real-looking one does not", () => {
+    expect(EMAIL_ALLOW.test("alice@fixture-sso.test")).toBe(true);
+    expect(EMAIL_ALLOW.test(["alice@fixture-sso.test", "io"].join("."))).toBe(false);
+  });
   test("there is prose to scan", () => {
     expect(files.length).toBeGreaterThan(10);
   });

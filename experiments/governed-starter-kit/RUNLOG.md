@@ -266,6 +266,7 @@ were untracked files when they ran).
   branches per run, clears leftovers and records branch delete statuses.
   The restricted-role runs (Read-only, then Developer) are steps 2 to 5 in
   ACCESS-CONTROL.md.
+  Teardown: on 2026-12-21 `GET /v1/projects` listed no `kit-cm-roles-*` project.
 - **SSO auto-join roles**: from the dashboard source at pinned commits, not
   run against an org with SSO: the "Default role on join" select offers
   Owner, Administrator, Developer, Read-only; the form starts at Developer.
