@@ -240,7 +240,7 @@ export function fireFor(p: EbProject, slug: string, timeoutMs = 30_000): Fire {
     try {
       const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
       const text = await res.text();
-      return { status: res.status, contentType: res.headers.get("content-type") ?? "", text, region: res.headers.get("x-sb-edge-region") ?? "", colo: coloOf(res.headers.get("cf-ray")) };
+      return { status: res.status, contentType: res.headers.get("content-type") ?? "", text, region: res.headers.get("x-sb-edge-region") ?? "", colo: coloOf(res.headers.get("cf-ray")), reqId: res.headers.get("sb-request-id") ?? "" };
     } catch (e) {
       return { status: 0, contentType: "", text: "", region: "", colo: "", err: errText(e) };
     }

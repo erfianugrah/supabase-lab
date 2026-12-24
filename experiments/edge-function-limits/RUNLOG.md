@@ -71,6 +71,16 @@ The edge runtime version was not recorded by these modules.
   2026-09-08. n = 1 run each; whether EF12b now cancels co-tenant lights
   reliably needs repeats before the 2026-09-08 reading below is called
   superseded.
+- EF12 repeated three times the same day (#444), back to back on one fresh
+  Team Micro in ap-southeast-1 (`out/2026-12-24/run-2026-12-24T09-34-51-266Z`,
+  `...T09-35-18-093Z`, `...T09-35-32-780Z`). EF12a 12/12 200 each time.
+  EF12b lights answering 546: 8, 1 and 0 of 12 (the heavy one 546 each
+  time). EF12c 546 rate 80 %, 98 %, 100 %. Across the four runs of the day
+  EF12b took down 9, 8, 1 and 0 lights: co-tenant cancellation happens on
+  some bursts and not others, so neither "a heavy request only kills itself"
+  nor "it takes the lights with it" holds as a rule (n = 4 on one plan and
+  region; what decides it, such as how many isolates are already up, was
+  not measured). The Pro-plan arm on the card was not run.
 
 ## EF09 on Free and paid, EF13, EF14: 2026-10-23 (two fresh projects, ap-southeast-1)
 
@@ -287,10 +297,10 @@ destroyed. Identical result across tiers:
   answered 546 (100%). The queued-casualty / resource-limit cancellation shows
   up under isolate-pool saturation, not under mere co-tenancy.
 
-UPDATE 2026-12-24: the EF12b reading below did not hold on the Team-plan re-run
-(one heavy request: 9 of 12 co-tenant lights answered 546; see the
-2026-12-24 section). Do not quote "kills only itself" until EF12 is repeated
-(work-supabase-lab#444).
+UPDATE 2026-12-24: the EF12b reading below is not a rule. Four Team-plan runs
+on 2026-12-24 took down 9, 8, 1 and 0 of the 12 co-tenant lights with 546
+(see the 2026-12-24 section). Do not quote "kills only itself"; a heavy
+request sometimes takes concurrent light requests down with it.
 
 Read for the email: a single heavy request among light ones kills only itself;
 you get mass 546s when concurrent HEAVY load exceeds the isolates the platform

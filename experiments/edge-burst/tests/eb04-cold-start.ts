@@ -21,6 +21,7 @@
  * At the defaults the module takes about 31 minutes (30 x 60 s of idle plus the
  * invocations). Must run before EB99, which deletes the project.
  */
+import { logsQuery } from "../../../harness/src/platform.js";
 import type { Ctx, TestModule, TestResult } from "../../../harness/src/types.js";
 import { type ColdSample, parseProbe, share, summariseCold } from "../lib/cold.js";
 import { PROBE_SLUG, REGION, ensureProject, errText, fireFor, scrub, sleep, skipWithout } from "../lib/eb.js";
@@ -33,21 +34,28 @@ const COLD_N = num("PVLAB_EB_COLD_N", 30);
 const GAP_S = num("PVLAB_EB_COLD_GAP_S", 60);
 const WARM_N = 20;
 const FRESH_MS = num("PVLAB_EB_FRESH_MS", 1000);
+// #446: after the series, wait for log ingestion and read the Edge logs for the window
+// (0 turns it off). Samples slower than SLOW_MS are matched to their rows by sb-request-id.
+const LOG_WAIT_S = num("PVLAB_EB_LOG_WAIT_S", 150);
+const SLOW_MS = num("PVLAB_EB_SLOW_MS", 5000);
+
+type Sample = ColdSample & { text: string; startedAt: number; reqId: string };
 
 type Fire = ReturnType<typeof fireFor>;
 
-async function one(fire: Fire): Promise<ColdSample & { text: string }> {
+async function one(fire: Fire): Promise<Sample> {
+  const startedAt = Date.now();
   const t0 = performance.now();
   const a = await fire();
   const ms = Math.round(performance.now() - t0);
   const b = parseProbe(a.text);
-  return { status: a.status, ms, wid: b?.wid ?? "", ageMs: b?.ageMs ?? -1, text: a.text };
+  return { status: a.status, ms, wid: b?.wid ?? "", ageMs: b?.ageMs ?? -1, text: a.text, startedAt, reqId: a.reqId ?? "" };
 }
 
-async function writeRaw(tag: string, rows: ColdSample[]): Promise<void> {
+async function writeRaw(tag: string, rows: Sample[]): Promise<void> {
   const dir = process.env.PVLAB_EB_RAW_DIR;
   if (!dir) return;
-  await Bun.write(`${dir}/${tag}.csv`, ["i,status,ms,wid,age_ms", ...rows.map((r, i) => [i, r.status, r.ms, r.wid, r.ageMs].join(","))].join("\n") + "\n");
+  await Bun.write(`${dir}/${tag}.csv`, ["i,status,ms,wid,age_ms,started_at,req_id", ...rows.map((r, i) => [i, r.status, r.ms, r.wid, r.ageMs, new Date(r.startedAt).toISOString(), r.reqId].join(","))].join("\n") + "\n");
 }
 
 const mod: TestModule = {
@@ -72,7 +80,8 @@ const mod: TestModule = {
       }
       if (first.wid) seen.add(first.wid);
 
-      const cold: ColdSample[] = [];
+      const tWindow = Date.now();
+      const cold: Sample[] = [];
       for (let i = 0; i < COLD_N; i++) {
         await sleep(GAP_S * 1000);
         const r = await one(fire);
@@ -84,7 +93,7 @@ const mod: TestModule = {
 
       // Warm control: one untimed call, then back-to-back.
       await one(fire);
-      const warm: ColdSample[] = [];
+      const warm: Sample[] = [];
       for (let i = 0; i < WARM_N; i++) warm.push(await one(fire));
       await writeRaw("EB04-warm", warm);
       const w = summariseCold(warm, seen, FRESH_MS);
@@ -112,7 +121,9 @@ const mod: TestModule = {
           region: REGION,
         },
       });
+      const logRow = LOG_WAIT_S > 0 ? await edgeLogs(ctx, p.ref, tWindow, cold) : null;
       return [
+        ...(logRow ? [logRow] : []),
         { ...row("EB04a", `cold: ${COLD_N} invocations after ${GAP_S} s idle, x-region ${REGION}`, COLD_N, c, GAP_S), evidence: `worker ages (ms) at request start, in order: ${coldAges.join(",")}` },
         row("EB04b", `warm control: ${WARM_N} back-to-back invocations`, WARM_N, w, 0),
         {
@@ -128,4 +139,47 @@ const mod: TestModule = {
     }
   },
 };
+/**
+ * EB04d (#446): function_edge_logs and function_logs rows for the series window,
+ * dumped whole to PVLAB_EB_RAW_DIR (gitignored); the row reports, for each cold
+ * sample slower than SLOW_MS, whether an edge-log row carries its sb-request-id
+ * and the execution_time_ms that row reports, next to the client-side time.
+ */
+async function edgeLogs(ctx: Ctx, ref: string, t0: number, cold: Sample[]): Promise<TestResult> {
+  ctx.log(`EB04d: waiting ${LOG_WAIT_S} s for log ingestion`);
+  await sleep(LOG_WAIT_S * 1000);
+  const since = new Date(t0 - 60_000).toISOString().slice(0, 23).replace("T", " ");
+  const lctx = { ...ctx, ref };
+  const raw: Record<string, unknown>[] = [];
+  const errors: string[] = [];
+  const counts: Record<string, number> = {};
+  for (const src of ["function_edge_logs", "function_logs"]) {
+    const q = `select timestamp, source, event_message, toString(log_attributes) as attrs from logs where source = '${src}' and timestamp >= toDateTime64('${since}', 6) order by timestamp asc limit 2000`;
+    let lg = await logsQuery(lctx, q, 2);
+    for (let i = 0; i < 4 && /Too Many|Throttl|Backend error/i.test(lg.error); i++) {
+      await sleep(20_000);
+      lg = await logsQuery(lctx, q, 2);
+    }
+    if (lg.error) errors.push(`${src}: ${scrub(lg.error)}`);
+    counts[src] = lg.rows.length;
+    raw.push(...(lg.rows as Record<string, unknown>[]));
+  }
+  const dir = process.env.PVLAB_EB_RAW_DIR;
+  if (dir) await Bun.write(`${dir}/EB04-logs.json`, JSON.stringify(raw, null, 1));
+  const slow = cold.map((s, i) => ({ s, i })).filter(({ s }) => s.ms > SLOW_MS);
+  const lines = slow.map(({ s, i }) => {
+    const hit = s.reqId ? raw.find((r) => String(r.attrs ?? "").includes(s.reqId)) : undefined;
+    const exec = hit ? /execution_time_ms[^0-9]{0,6}(\d+)/.exec(String(hit.attrs ?? ""))?.[1] ?? "?" : "-";
+    return `cold #${i + 1}: client ${s.ms} ms, worker age ${s.ageMs} ms, request id ${s.reqId ? "present" : "absent"}, edge-log row ${hit ? "found" : "not found"}, execution_time_ms ${exec}`;
+  });
+  return {
+    id: "EB04d",
+    title: `Edge logs for the cold series (slow = over ${SLOW_MS} ms)`,
+    status: "info",
+    detail: `${counts.function_edge_logs ?? 0} function_edge_logs and ${counts.function_logs ?? 0} function_logs rows; ${slow.length} slow cold sample(s)${errors.length ? `; errors: ${errors.join("; ")}` : ""}`,
+    measurements: { edge_log_rows: counts.function_edge_logs ?? 0, function_log_rows: counts.function_logs ?? 0, slow_samples: slow.length, log_wait_s: LOG_WAIT_S },
+    evidence: lines.join("\n") || "no cold sample over the threshold",
+  };
+}
+
 export default mod;

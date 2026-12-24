@@ -2357,10 +2357,10 @@ RUNLOG has the module table and per-row evidence.
 
 - UPDATE 2026-12-24 (Team-plan org, Micro, n = 1): EF09 cut at ~396 s on
   fresh workers (unchanged); EF13 CPU 1950 ok / 2000 546 and memory 240 ok /
-  248-256 546 (unchanged). EF12b changed: one CPU-exhausting request among
-  12 concurrent lights took 9 of the lights down with 546, where 2026-09-08
-  had all 12 lights 200 on every tier. Treat "a heavy request only kills
-  itself" as unconfirmed until EF12 is repeated (work-supabase-lab#444).
+  248-256 546 (unchanged). EF12b is intermittent: one CPU-exhausting request
+  among 12 concurrent lights took 9, 8, 1 and 0 lights down with 546 in four
+  runs that day (2026-09-08: 0 on every tier). Do not quote "a heavy request
+  only kills itself"; it sometimes takes co-tenant lights with it (#444).
 
 - **Functions per project is an entitlement** (`function.max_count`): free
   100 / pro 1000 / team 2000 on the lab orgs, matching the docs. A cap of
@@ -5471,8 +5471,10 @@ projects (feature battery, two conversion probes), all `small`,
   (40 of 40): OR14's "no xid" holds only without sequences. OR18 - logical
   replication from an OrioleDB publisher to a heap subscriber matched the
   heap control in every step (DML, PK change, 640 kB TOAST value, TRUNCATE).
-  OR19 - a 20,000-row transaction spilled (`spill_txns 2`, `stream_txns 0`)
-  with subscription `streaming = on` as with `off`; cause not isolated.
+  OR19 + #445 - with the `orioledb` library preloaded, no large transaction
+  streams before COMMIT, heap tables included (`stream_txns 0`, spills to
+  disk under `streaming = on`); the same image streams once `orioledb` is
+  not preloaded, and stock `postgres:17` streams (`scripts/stream-ab.sh`).
   OR21 - base backup + archived WAL restored an OrioleDB table to a target
   time exactly (A rows kept, B rows gone). RUNLOG "OR16 to OR21".
 
@@ -7277,7 +7279,9 @@ runs 3-4. Numbers and per-write evidence: RUNLOG.md, artifacts
   vs 113 ms; a new worker answered 186-531 ms (median 381 ms); a worker
   survived three 60 s gaps (oldest 199.6 s). Two calls took ~19 s on an
   existing worker, the delay before the handler ran: not a cold-start cost,
-  layer undetermined (#446).
+  layer undetermined (#446). A rerun the same day (runtime
+  `1.79.1-patch.1`, EB04 with request ids and Edge-log rows) had no sample
+  over 453 ms, so the stall did not recur; a worker lasted about 180 s.
 
 ## experiments/hook-gated-signup - key facts (validated 2026-11-12, two runs, Pro org, one self-provisioned Micro per run, ap-southeast-1 requested)
 

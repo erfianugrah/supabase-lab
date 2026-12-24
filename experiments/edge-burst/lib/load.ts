@@ -33,6 +33,8 @@ export interface Answer {
   colo: string;
   /** Client-side error message when no HTTP answer arrived (status 0). */
   err?: string;
+  /** `sb-request-id` response header when the caller records it (EB04). */
+  reqId?: string;
 }
 
 export type Fire = () => Promise<Answer>;

@@ -1,0 +1,176 @@
+{
+  "startedAt": "2026-12-24T09:35:49.548Z",
+  "finishedAt": "2026-12-24T10:09:11.521Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "edge-burst",
+  "labCommit": "7cd37c28",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "EB01a",
+      "title": "project ready: Micro, created through the Management API",
+      "status": "pass",
+      "detail": "ap-northeast-1, team org, PostgreSQL 17.12, ready in 28 s (create, healthy, SQL function, two deploys read back)",
+      "measurements": {
+        "region": "ap-northeast-1",
+        "org_plan": "team",
+        "pg_version": "PostgreSQL 17.12",
+        "ready_s": 28,
+        "size": "micro"
+      },
+      "durationMs": 38090
+    },
+    {
+      "id": "EB01b",
+      "title": "eb-noop control: 20 sequential invocations, x-region ap-northeast-1",
+      "status": "pass",
+      "detail": "20/20 HTTP 200; p50 107 ms, p95 143 ms; x-sb-edge-region ap-northeast-1, colo SIN",
+      "measurements": {
+        "ok_of_20": 20,
+        "p50_ms": 107,
+        "p95_ms": 143,
+        "status_histogram": "200:20",
+        "edge_region": "ap-northeast-1:20",
+        "x_sb_edge_region": "ap-northeast-1",
+        "cf_colo": "SIN",
+        "server": "cloudflare",
+        "sb_gateway_version": "1"
+      },
+      "evidence": "header names: alt-svc,cf-cache-status,cf-ray,connection,content-encoding,content-length,content-type,date,endpoint-load-metrics,sb-gateway-version,sb-jwt-alg,sb-jwt-iss,sb-project-ref,sb-request-id,server,set-cookie,strict-transport-security,vary,x-content-type-options,x-deno-execution-id,x-sb-edge-region,x-served-by\nbody: {\"ok\":true,\"region\":\"ap-northeast-1\"}\nfirst answer while waiting: 200 {\"ok\":true,\"region\":\"ap-northeast-1\"}",
+      "durationMs": 38090
+    },
+    {
+      "id": "EB01c",
+      "title": "eb-rpc control: 20 sequential invocations, one supabase-js rpc() each",
+      "status": "pass",
+      "detail": "20/20 HTTP 200, rpc 200:20; p50 129 ms, p95 339 ms; x-sb-edge-region ap-northeast-1, colo SIN",
+      "measurements": {
+        "ok_of_20": 20,
+        "p50_ms": 129,
+        "p95_ms": 339,
+        "status_histogram": "200:20",
+        "edge_region": "ap-northeast-1:20",
+        "rpc_histogram": "200:20",
+        "x_sb_edge_region": "ap-northeast-1",
+        "cf_colo": "SIN",
+        "server": "cloudflare",
+        "sb_gateway_version": "1"
+      },
+      "evidence": "header names: alt-svc,cf-cache-status,cf-ray,connection,content-encoding,content-length,content-type,date,endpoint-load-metrics,sb-gateway-version,sb-jwt-alg,sb-jwt-iss,sb-project-ref,sb-request-id,server,set-cookie,strict-transport-security,vary,x-content-type-options,x-deno-execution-id,x-sb-edge-region,x-served-by\nbody: {\"ok\":true,\"rpc\":200,\"rpc_ms\":45,\"region\":\"ap-northeast-1\"}\nfirst answer while waiting: 200 {\"ok\":true,\"rpc\":200,\"rpc_ms\":580,\"region\":\"ap-northeast-1\"}",
+      "durationMs": 38090
+    },
+    {
+      "id": "EB01d",
+      "title": "eb-probe: response header names and values, hosted edge runtime version",
+      "status": "info",
+      "detail": "HTTP 200; runtime supabase-edge-runtime-1.79.1-patch.1 (compatible with Deno v2.1.4); x-served-by supabase-edge-runtime; x-deno-execution-id present; x-sb-edge-region ap-northeast-1; sb-gateway-version 1; server cloudflare",
+      "measurements": {
+        "header_names": "alt-svc,cf-cache-status,cf-ray,connection,content-encoding,content-length,content-type,date,endpoint-load-metrics,sb-gateway-version,sb-jwt-alg,sb-jwt-iss,sb-project-ref,sb-request-id,server,set-cookie,strict-transport-security,vary,x-content-type-options,x-deno-execution-id,x-sb-edge-region,x-served-by",
+        "header_count": 22,
+        "non_standard_values": "cf-cache-status=DYNAMIC; endpoint-load-metrics=application_utilization:2,named_metrics.queue_depth:2; sb-gateway-version=1; sb-jwt-alg=HS256; sb-jwt-iss=supabase; sb-project-ref=<ref>; server=cloudflare; x-content-type-options=nosniff; x-sb-edge-region=ap-northeast-1; x-served-by=supabase-edge-runtime",
+        "presence_only_headers": "cf-ray,sb-request-id,set-cookie,x-deno-execution-id",
+        "x_served_by": "supabase-edge-runtime",
+        "x_deno_execution_id_present": 1,
+        "x_sb_edge_region": "ap-northeast-1",
+        "sb_gateway_version": "1",
+        "server": "cloudflare",
+        "runtime_version": "supabase-edge-runtime-1.79.1-patch.1 (compatible with Deno v2.1.4)",
+        "typescript_version": "5.1.6",
+        "env_var_names": "DENO_DEPLOYMENT_ID,DENO_REGION,SB_EXECUTION_ID,SB_REGION,SUPABASE_ANON_KEY,SUPABASE_DB_URL,SUPABASE_FUNCTION_SLUG,SUPABASE_JWKS,SUPABASE_PUBLISHABLE_KEYS,SUPABASE_SECRET_KEYS,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_URL"
+      },
+      "evidence": "body: {\"ok\":true,\"wid\":\"7774ca80\",\"age_ms\":106,\"runtime\":{\"deno\":\"supabase-edge-runtime-1.79.1-patch.1 (compatible with Deno v2.1.4)\",\"v8\":\"11.6.189.12\",\"typescript\":\"5.1.6\"},\"env_names\":[\"DENO_DEPLOYMENT_ID\",\"DENO_REGION\",\"SB_EXECUTION_ID\",\"SB_REGION\",\"SUPABASE_ANON_KEY\",\"SUPABASE_DB_URL\",\"SUPABASE_FUNCTION_SLUG\",\"SUPABASE_JWKS\",\"SUPABASE_PUBLISHABLE_KEYS\",\"SUPABASE_SECRET_KEYS\",\"SUPABASE_SERVICE_ROLE_",
+      "durationMs": 38090
+    },
+    {
+      "id": "EB04d",
+      "title": "Edge logs for the cold series (slow = over 5000 ms)",
+      "status": "info",
+      "detail": "98 function_edge_logs and 22 function_logs rows; 0 slow cold sample(s)",
+      "measurements": {
+        "edge_log_rows": 98,
+        "function_log_rows": 22,
+        "slow_samples": 0,
+        "log_wait_s": 150
+      },
+      "evidence": "no cold sample over the threshold",
+      "durationMs": 1962407
+    },
+    {
+      "id": "EB04a",
+      "title": "cold: 30 invocations after 60 s idle, x-region ap-northeast-1",
+      "status": "info",
+      "detail": "30/30 HTTP 200; p50/p95/p99/max 311/387/453/453 ms; new worker 8/30 (26.7 %), worker younger than 1000 ms 8/30 (26.7 %), idle gap 60 s",
+      "measurements": {
+        "n": 30,
+        "ok": 30,
+        "p50_ms": 311,
+        "p95_ms": 387,
+        "p99_ms": 453,
+        "max_ms": 453,
+        "new_worker": 8,
+        "new_worker_pct": "26.7",
+        "fresh_isolate": 8,
+        "fresh_isolate_pct": "26.7",
+        "fresh_ms_threshold": 1000,
+        "idle_gap_s": 60,
+        "region": "ap-northeast-1"
+      },
+      "evidence": "worker ages (ms) at request start, in order: 60563,120721,181052,4,60324,120471,180799,4,60325,120474,180794,4,60330,120502,180847,4,60320,5,180814,5,60323,120464,180788,5,60342,120498,180952,7,60348,120508",
+      "durationMs": 1962407
+    },
+    {
+      "id": "EB04b",
+      "title": "warm control: 20 back-to-back invocations",
+      "status": "info",
+      "detail": "20/20 HTTP 200; p50/p95/p99/max 106/347/347/347 ms; new worker 0/20 (0.0 %), worker younger than 1000 ms 0/20 (0.0 %)",
+      "measurements": {
+        "n": 20,
+        "ok": 20,
+        "p50_ms": 106,
+        "p95_ms": 347,
+        "p99_ms": 347,
+        "max_ms": 347,
+        "new_worker": 0,
+        "new_worker_pct": "0.0",
+        "fresh_isolate": 0,
+        "fresh_isolate_pct": "0.0",
+        "fresh_ms_threshold": 1000,
+        "idle_gap_s": 0,
+        "region": "ap-northeast-1"
+      },
+      "durationMs": 1962407
+    },
+    {
+      "id": "EB04c",
+      "title": "cold over warm (client-side total time)",
+      "status": "info",
+      "detail": "p50 311 vs 106 ms (+205), p95 387 vs 347 ms, p99 453 vs 347 ms; fresh isolate on 26.7 % of cold and 0.0 % of warm answers",
+      "measurements": {
+        "p50_delta_ms": 205,
+        "p95_delta_ms": 40,
+        "p99_delta_ms": 106,
+        "cold_fresh_pct": "26.7",
+        "warm_fresh_pct": "0.0"
+      },
+      "durationMs": 1962407
+    },
+    {
+      "id": "EB99",
+      "title": "teardown: project deleted and gone from the listing",
+      "status": "pass",
+      "detail": "DELETE 200; absent from GET /projects after 0 s",
+      "measurements": {
+        "delete_status": 200,
+        "gone_from_listing_s": 0
+      },
+      "durationMs": 1472
+    }
+  ]
+}
