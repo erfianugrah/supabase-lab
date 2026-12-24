@@ -139,18 +139,20 @@ export const basic = (rig: Rig): Record<string, string> => ({
 });
 
 /** The compose layers this experiment stacks; every call names the same set it started with. */
-export type Layer = "logs" | "saml" | "kong" | "amd64";
+export type Layer = "logs" | "saml" | "kong" | "amd64" | "auth-image";
 const LAYER_FILE: Record<Layer, string> = {
   logs: "docker-compose.logs.yml",
   saml: "", // resolved against this experiment's compose/ dir
+  "auth-image": "", // likewise; needs AUTH_IMAGE_TAG (SD17 writes it into .env)
   kong: "docker-compose.kong.yml",
   amd64: "docker-compose.amd64.yml", // generated into the stack dir by lib/amd64-layer.ts
 };
+const OWN_LAYERS: Layer[] = ["saml", "auth-image"];
 
 export function files(rig: Rig, layers: Layer[]): string[] {
   const f = ["-f", "docker-compose.yml"];
   for (const l of layers) {
-    f.push("-f", l === "saml" ? join(import.meta.dir, "..", "compose", "docker-compose.saml.yml") : LAYER_FILE[l]);
+    f.push("-f", OWN_LAYERS.includes(l) ? join(import.meta.dir, "..", "compose", `docker-compose.${l}.yml`) : LAYER_FILE[l]);
   }
   return f;
 }
@@ -261,6 +263,7 @@ export async function activeLayers(): Promise<Layer[]> {
   if (names.includes(cname("supabase-analytics"))) layers.push("logs");
   const auth = await inspect("supabase-auth");
   if (envOf(auth).GOTRUE_SAML_ENABLED === "true") layers.push("saml");
+  if (auth?.Config?.Labels?.["sd.auth-image"] === "1") layers.push("auth-image");
   if (names.includes("supabase-kong")) layers.push("kong");
   // SD12: a stack started with the generated amd64 layer keeps it on recreate.
   const fnImage = String((await inspect("supabase-edge-functions"))?.Image ?? "");

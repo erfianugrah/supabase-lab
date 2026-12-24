@@ -14,6 +14,7 @@
  */
 import { mgmt, mgmtBase, type MgmtResponse } from "../../../harness/src/mgmt.js";
 import type { Ctx, TestResult } from "../../../harness/src/types.js";
+import { headerFacts, type HeaderFacts } from "./cold.js";
 import { coloOf, type Answer, type Fire } from "./load.js";
 
 export const REGION = process.env.PVLAB_EB_REGION || "ap-northeast-1";
@@ -23,6 +24,7 @@ export const errText = (e: unknown) => (e instanceof Error ? e.message : String(
 
 export const NOOP_SLUG = "eb-noop";
 export const RPC_SLUG = "eb-rpc";
+export const PROBE_SLUG = "eb-probe";
 
 export interface EbProject {
   ref: string;
@@ -137,6 +139,7 @@ async function create(ctx: Ctx): Promise<EbProject> {
   for (const [slug, src] of [
     [NOOP_SLUG, NOOP_SRC],
     [RPC_SLUG, RPC_SRC],
+    [PROBE_SLUG, PROBE_SRC],
   ] as const) {
     const d = await deploy(ctx, ref, slug, src);
     if (d.status >= 300) throw new Error(`deploy ${slug}: HTTP ${d.status} ${scrub(d.text).slice(0, 200)}`);
@@ -192,6 +195,21 @@ Deno.serve(async () => {
 });
 `;
 
+/**
+ * Arm 3 and the runtime probe: no I/O. The isolate stamps a random id and its
+ * age at request start (the method edge-function-limits EF09 uses), and the
+ * body reports Deno.version (edge-private-flow F1 read the hosted runtime
+ * version the same way: `deno` is "supabase-edge-runtime-<v> (compatible with
+ * Deno v<w>)") and the NAMES, never the values, of the SB_/DENO_/SUPABASE_
+ * environment variables.
+ */
+export const PROBE_SRC = `const WID = crypto.randomUUID().slice(0, 8);
+const BOOT = Date.now();
+let names: string[] = [];
+try { names = Object.keys(Deno.env.toObject()).filter((k) => /^(SB_|DENO_|SUPABASE_)/.test(k)).sort(); } catch { names = ["(env not readable)"]; }
+Deno.serve(() => Response.json({ ok: true, wid: WID, age_ms: Date.now() - BOOT, runtime: Deno.version, env_names: names, region: Deno.env.get("SB_REGION") ?? null }));
+`;
+
 /** POST /functions/deploy (server-side bundling), verify_jwt false. */
 export async function deploy(ctx: Ctx, ref: string, slug: string, src: string): Promise<{ status: number; text: string }> {
   for (let i = 0; i < 4; i++) {
@@ -231,19 +249,33 @@ export function fireFor(p: EbProject, slug: string, timeoutMs = 30_000): Fire {
 
 /** Header names and the routing values of one invocation, for the setup row. */
 export async function headerProbe(p: EbProject, slug: string): Promise<Record<string, string>> {
+  return (await headerProbeFull(p, slug)).flat;
+}
+
+export interface FullProbe {
+  flat: Record<string, string>;
+  facts: HeaderFacts;
+  text: string;
+}
+
+export async function headerProbeFull(p: EbProject, slug: string): Promise<FullProbe> {
   const res = await fetch(`https://${p.host}/functions/v1/${slug}`, {
     headers: { apikey: p.anon, Authorization: `Bearer ${p.anon}`, "x-region": REGION },
     signal: AbortSignal.timeout(30_000),
   });
   const body = await res.text();
-  const names = [...res.headers.keys()].sort().join(",");
+  const facts = headerFacts(res.headers);
   return {
-    status: String(res.status),
-    x_sb_edge_region: res.headers.get("x-sb-edge-region") ?? "",
-    cf_colo: coloOf(res.headers.get("cf-ray")),
-    server: res.headers.get("server") ?? "",
-    sb_gateway_version: res.headers.get("sb-gateway-version") ?? "",
-    header_names: names,
-    body: scrub(body).slice(0, 200),
+    facts,
+    text: body,
+    flat: {
+      status: String(res.status),
+      x_sb_edge_region: res.headers.get("x-sb-edge-region") ?? "",
+      cf_colo: coloOf(res.headers.get("cf-ray")),
+      server: res.headers.get("server") ?? "",
+      sb_gateway_version: res.headers.get("sb-gateway-version") ?? "",
+      header_names: facts.names,
+      body: scrub(body).slice(0, 200),
+    },
   };
 }

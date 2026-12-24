@@ -9,6 +9,11 @@
  *   EB01b  eb-noop: header probe (x-sb-edge-region, cf-ray colo, header
  *          names) and 20 sequential invocations: status, p50/p95
  *   EB01c  eb-rpc: the same, plus the rpc status the function reports
+ *   EB01d  eb-probe: every response header NAME on a 200, the values of the
+ *          routing headers (x-served-by, x-sb-edge-region, sb-gateway-version,
+ *          server, other non-standard ones; ids only as presence), and the
+ *          hosted edge runtime version (Deno.version in the body, the method
+ *          edge-private-flow F1 used)
  *
  * Not settled by this module: anything about load; the vantage RTT alone
  * (p50 here includes the function's own work).
@@ -17,7 +22,8 @@
  * PVLAB_ORG_PRO.
  */
 import type { Ctx, TestModule, TestResult } from "../../../harness/src/types.js";
-import { NOOP_SLUG, REGION, RPC_SLUG, ensureProject, errText, fireFor, headerProbe, skipWithout, sleep, scrub } from "../lib/eb.js";
+import { parseProbe } from "../lib/cold.js";
+import { NOOP_SLUG, PROBE_SLUG, REGION, RPC_SLUG, ensureProject, errText, fireFor, headerProbe, headerProbeFull, skipWithout, sleep, scrub } from "../lib/eb.js";
 import { histogram, pct } from "../lib/load.js";
 
 async function control(id: string, title: string, p: Awaited<ReturnType<typeof ensureProject>>, slug: string): Promise<TestResult> {
@@ -59,6 +65,43 @@ async function control(id: string, title: string, p: Awaited<ReturnType<typeof e
   };
 }
 
+async function headersAndRuntime(p: Awaited<ReturnType<typeof ensureProject>>): Promise<TestResult> {
+  const fire = fireFor(p, PROBE_SLUG);
+  // Same propagation wait as the controls: the third deploy may not answer yet.
+  let a = await fire();
+  for (let i = 0; i < 24 && a.status !== 200; i++) {
+    await sleep(5_000);
+    a = await fire();
+  }
+  const pr = await headerProbeFull(p, PROBE_SLUG);
+  const body = parseProbe(pr.text);
+  const f = pr.facts;
+  const has = (n: string) => (f.presenceOnly.includes(n) || n in f.values || f.names.split(",").includes(n) ? 1 : 0);
+  const val = (n: string) => f.values[n] ?? (has(n) ? "(present, value not stored)" : "absent");
+  const values = Object.entries(f.values).map(([k, v]) => `${k}=${v}`).join("; ");
+  return {
+    id: "EB01d",
+    title: "eb-probe: response header names and values, hosted edge runtime version",
+    status: pr.flat.status === "200" && body ? "info" : "fail",
+    detail: `HTTP ${pr.flat.status}; runtime ${body?.denoVersion ?? "(no probe body)"}; x-served-by ${val("x-served-by")}; x-deno-execution-id ${has("x-deno-execution-id") ? "present" : "absent"}; x-sb-edge-region ${val("x-sb-edge-region")}; sb-gateway-version ${val("sb-gateway-version")}; server ${val("server")}`,
+    measurements: {
+      header_names: f.names,
+      header_count: f.names.split(",").length,
+      non_standard_values: values,
+      presence_only_headers: f.presenceOnly.join(","),
+      x_served_by: val("x-served-by"),
+      x_deno_execution_id_present: has("x-deno-execution-id"),
+      x_sb_edge_region: val("x-sb-edge-region"),
+      sb_gateway_version: val("sb-gateway-version"),
+      server: val("server"),
+      runtime_version: body?.denoVersion ?? "unknown",
+      typescript_version: body?.tsVersion ?? "unknown",
+      env_var_names: body?.envNames ?? "",
+    },
+    evidence: `body: ${scrub(pr.text).slice(0, 400)}`,
+  };
+}
+
 const mod: TestModule = {
   id: "EB01",
   title: "setup and control: Micro in ap-northeast-1, two functions, 20 sequential invocations each",
@@ -80,6 +123,7 @@ const mod: TestModule = {
         },
         await control("EB01b", "eb-noop control: 20 sequential invocations, x-region ap-northeast-1", p, NOOP_SLUG),
         await control("EB01c", "eb-rpc control: 20 sequential invocations, one supabase-js rpc() each", p, RPC_SLUG),
+        await headersAndRuntime(p),
       ];
     } catch (e) {
       return [{ id: "EB01", title: this.title, status: "fail", detail: `threw: ${scrub(errText(e))}` }];

@@ -45,6 +45,33 @@ classifier's tests include the strings the platform actually returned below.
 3. Whether anyone checked the functions landed rather than trusting the exit
    code. Exit 0 or 2xx with the function absent afterwards is `silent-loss`.
 
+## EF09, EF12, EF13 re-run: 2026-12-24 (one Micro, Team-plan org, ap-southeast-1)
+
+One project from `make apply` in the Team-plan org, then
+`make -e probe-destructive ONLY=EF09,EF12,EF13`, then destroyed (the API
+answered 404 for the ref afterwards). Purpose: a dated baseline of the
+runtime ceilings to compare later runs against. Evidence:
+`out/2026-12-24/run-2026-12-24T08-00-27-929Z.json` (8 pass, 0 fail, 0 skip).
+The edge runtime version was not recorded by these modules.
+
+- EF09 (Team, n = 3): 450 s streams were cut at 360 s, 396 s and 396 s. The
+  360 s stream started on a worker that was already 35.7 s old (it had served
+  EF09a); the two 396 s streams started on fresh workers (6 ms, 4 ms). Same
+  ~396 s cut as the Pro project on 2026-10-23. The cut reached the Bun
+  client as a `ZlibError` on the body, not as an HTTP status.
+- EF13 (n = 3 per rung): CPU busy loop all ok to 1950 ms, all 546 from
+  2000 ms (unchanged). ArrayBuffer ladder ok to 240 MiB, mixed at 248, all
+  546 from 256; JS-heap ladder ok to 240, all 546 from 248. First refusal
+  each time 546 `{"code":"WORKER_RESOURCE_LIMIT", ...}`.
+- EF12 differs from 2026-09-08. EF12a control: 12 light requests alone, 12/12
+  200 (same). EF12b, 12 lights in the same burst as one CPU-exhausting
+  request: the heavy one 546 and lights 3 x 200, 9 x 546; on 2026-09-08 all
+  12 lights answered 200 on Free, Pro and Team. EF12c, 40 CPU-exhausting
+  requests at once: 34 x 546, 6 other (85 %), against 40/40 546 on
+  2026-09-08. n = 1 run each; whether EF12b now cancels co-tenant lights
+  reliably needs repeats before the 2026-09-08 reading below is called
+  superseded.
+
 ## EF09 on Free and paid, EF13, EF14: 2026-10-23 (two fresh projects, ap-southeast-1)
 
 Two throwaway projects created through the Management API the same morning
@@ -259,6 +286,11 @@ destroyed. Identical result across tiers:
 - **EF12c** - a saturating burst of 40 CPU-exhausting requests at once: 40/40
   answered 546 (100%). The queued-casualty / resource-limit cancellation shows
   up under isolate-pool saturation, not under mere co-tenancy.
+
+UPDATE 2026-12-24: the EF12b reading below did not hold on the Team-plan re-run
+(one heavy request: 9 of 12 co-tenant lights answered 546; see the
+2026-12-24 section). Do not quote "kills only itself" until EF12 is repeated
+(work-supabase-lab#444).
 
 Read for the email: a single heavy request among light ones kills only itself;
 you get mass 546s when concurrent HEAVY load exceeds the isolates the platform

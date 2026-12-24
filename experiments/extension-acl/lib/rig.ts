@@ -26,8 +26,9 @@ import { randomBytes } from "node:crypto";
 import { Client } from "pg";
 import { gqlOutcome, shapeCell, shapeOf, signJwt, type HttpShape } from "./acl";
 
-export const DB_TAG = "17.11.0.018";
-export const DB_REF = `public.ecr.aws/supabase/postgres:${DB_TAG}@sha256:7c31363a3f7434ff14945f1b8a4880e6eca8b362e197e88b87c476c77aa3cf8c`;
+// 17.11.0.018@sha256:7c31363a3f7434ff14945f1b8a4880e6eca8b362e197e88b87c476c77aa3cf8c until 2026-12-24 (out/2026-12-03)
+export const DB_TAG = "17.12.0.013";
+export const DB_REF = `public.ecr.aws/supabase/postgres:${DB_TAG}@sha256:1609fec2bcbc10119c7d67684ac7f8e673c32eab4abdf04e3603bb6cfe844138`;
 export const REST_TAG = "v14.18";
 export const REST_REF = `postgrest/postgrest:${REST_TAG}@sha256:c7cd7e265a85b05248abf53f4473fcec7e327c282d0bd0cf60f1551996d09fcf`;
 

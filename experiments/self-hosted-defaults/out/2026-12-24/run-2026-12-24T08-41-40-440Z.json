@@ -1,0 +1,88 @@
+{
+  "startedAt": "2026-12-24T08:41:40.440Z",
+  "finishedAt": "2026-12-24T08:42:32.830Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "self-hosted-defaults",
+  "labCommit": "5a8e1abe",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "SD17a",
+      "title": "Auth v2.196.0 with an ES384 signing key: token alg or failure recorded",
+      "status": "info",
+      "detail": "image supabase/gotrue:v2.196.0; up exit 0, auth healthy; admin create 200; password grant 500 unexpected_failure; token header alg none; log: {\"auth_event\":{\"action\":\"login\",\"actor_id\":\"b029fc79-fc67-4369-9623-cf375324cc3b\",\"actor_username\":\"<email>\",\"actor_via_sso\":false,\"log_type\":\"account\",\"traits\":{\"provider\":\"email\"}},\"component\":\"api\",\"",
+      "measurements": {
+        "auth_image": "supabase/gotrue:v2.196.0",
+        "auth_health": "healthy",
+        "admin_create_status": 200,
+        "password_grant_status": 500,
+        "password_grant_error_code": "unexpected_failure",
+        "token_alg": "none",
+        "token_kid_is_new_key": "n/a",
+        "log_line": "{\"auth_event\":{\"action\":\"login\",\"actor_id\":\"b029fc79-fc67-4369-9623-cf375324cc3b\",\"actor_username\":\"<email>\",\"actor_via_sso\":false,\"log_type\":\"account\",\"traits\":{\"provider\":\"email\"}},\"component\":\"api\",\""
+      },
+      "durationMs": 52389
+    },
+    {
+      "id": "SD17b",
+      "title": "Auth v2.200.0: token alg ES384, JWKS shows crv P-384, /auth/v1/user 200",
+      "status": "pass",
+      "detail": "image supabase/gotrue:v2.200.0; up exit 0; password grant 200; header alg ES384, kid is the new key; JWKS entry crv P-384 alg ES384; signature verified against the JWKS entry; GET /auth/v1/user 200",
+      "measurements": {
+        "auth_image": "supabase/gotrue:v2.200.0",
+        "password_grant_status": "200",
+        "token_alg": "ES384",
+        "jwks_entry_crv": "P-384",
+        "jwks_key_count": 2,
+        "es384_signature_verified": "yes",
+        "auth_user_status": 200
+      },
+      "durationMs": 52390
+    },
+    {
+      "id": "SD17c",
+      "title": "the ES384 user token is accepted by PostgREST, Storage and a Realtime join",
+      "status": "pass",
+      "detail": "PostgREST (authenticated-only table) with token 200 (1 rows), publishable key alone 200 (0 rows); Storage GET /storage/v1/bucket with token 200, with a malformed token 400; Realtime join with the token as access_token: ok",
+      "measurements": {
+        "rest_with_token": "200 (1 rows)",
+        "rest_anon_control": "200 (0 rows)",
+        "storage_bucket_list_with_token": "200",
+        "storage_malformed_token_control": "400",
+        "realtime_join": "ok"
+      },
+      "durationMs": 52390
+    },
+    {
+      "id": "SD17d",
+      "title": "tokens signed by another P-384 key (same kid, unknown kid) are refused by PostgREST and Auth",
+      "status": "pass",
+      "detail": "same kid, other key: PostgREST 401 PGRST301, Auth /user 403; unknown kid, other key: PostgREST 401 PGRST301, Auth /user 403",
+      "measurements": {
+        "same_kid_rest": "401 PGRST301",
+        "same_kid_auth_user": 403,
+        "unknown_kid_rest": "401 PGRST301",
+        "unknown_kid_auth_user": 403
+      },
+      "durationMs": 52390
+    },
+    {
+      "id": "SD17-restore",
+      "title": ".env restored; auth, rest, realtime and storage recreated at the pinned image",
+      "status": "info",
+      "detail": "up exit 0; auth image supabase/gotrue:v2.196.0; users created 2",
+      "measurements": {
+        "restore_up_exit": 0,
+        "auth_image_after": "supabase/gotrue:v2.196.0"
+      },
+      "durationMs": 52390
+    }
+  ]
+}

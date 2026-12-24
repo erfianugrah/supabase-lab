@@ -3,16 +3,19 @@ include $(ROOT)/harness/pvlab.mk
 TS := $(shell date +%Y%m%d-%H%M%S)
 
 # Self-provisioning, no OpenTofu state. One process = one fresh paid-org Micro
-# in ap-northeast-1 (PVLAB_EB_REGION): EB01 creates it and deploys two
-# functions, EB02/EB03 load one function each, EB99 deletes the project.
-# About 30 minutes with the default steps (run 1).
+# in ap-northeast-1 (PVLAB_EB_REGION): EB01 creates it and deploys
+# three functions (eb-noop, eb-rpc, eb-probe), EB02/EB03 load one function each, EB04
+# measures cold start (30 invocations after 60 s idle, 20 warm), EB99 deletes
+# the project. Runtime at the defaults: about 30 minutes for EB01..EB03 (run 1)
+# plus about 31 minutes for EB04, so about 60 minutes for the full default run.
+# Only the cold-start arm: make run IDS=EB01,EB04,EB99 (about 35 minutes).
 #   make run          foreground
 #   make run-bg       detached, log in evidence/run-<ts>.log
 # Environment (never argv):
 #   SUPABASE_ACCESS_TOKEN     Management API token
 #   PVLAB_ORG_PRO             slug of a paid-plan organization (Team on 2026-11-04)
 # Leftovers by name prefix: `make sweep` lists, `make sweep DELETE=1` deletes.
-IDS ?= EB01,EB02,EB03,EB99
+IDS ?= EB01,EB02,EB03,EB04,EB99
 PREFIX ?= ef-burst-
 export PVLAB_EB_PREFIX := $(PREFIX)
 # Bun's fetch queues requests above 256 in flight (bun docs, "Simultaneous
