@@ -684,9 +684,28 @@ subscription `streaming = off` and `on`: in both, the subscriber had 0 rows
 before COMMIT and all 20,000 per table within 0.6 s after; the slot reported
 `spill_txns 2`, `spill_bytes 13,120,000` and `stream_txns 0` in both arms.
 So `streaming = on` did not stream this transaction; it spilled to disk as
-with `off` (from the slot counters). Why it did not stream is not isolated:
-the mixed OrioleDB/heap publication and OrioleDB decoding without streaming
-support are both open.
+with `off` (from the slot counters).
+
+Follow-up the same day (#445): with `OR19_SET=heap` and `OR19_SET=oriole`
+(one table in the publication and the transaction;
+`run-2026-12-24T09-15-58-070Z`, `run-2026-12-24T09-16-17-567Z`) every arm
+again spilled (`spill_txns 1`, `spill_bytes 6,560,000`, `stream_txns 0`),
+heap-only included. `scripts/stream-ab.sh` then decoded the same heap-only
+20,000-row transaction through a pgoutput slot read with `proto_version 4,
+streaming on` (one container, `logical_decoding_work_mem = 64kB`):
+
+| publisher | `shared_preload_libraries` | spill_txns | stream_txns | stream_count | stream_bytes |
+|---|---|---|---|---|---|
+| `postgres:17` (17.11, Debian build) | (none) | 0 | 1 | 100 | 6,560,000 |
+| OrioleDB image, as shipped | `orioledb,pg_stat_statements,...` | 1 | 0 | 0 | 0 |
+| OrioleDB image, `orioledb` not preloaded | `pg_stat_statements` | 0 | 1 | 100 | 6,560,000 |
+
+With the `orioledb` library loaded, no transaction is streamed before
+COMMIT, heap or OrioleDB: a large transaction spills to the publisher's
+disk and the subscriber receives it only at COMMIT, whatever the
+subscription's `streaming` setting. The same binary streams once the library
+is not preloaded, so the cause is in the extension, not in the patched
+server build (which code path disables it was not read).
 
 OR21, base backup + WAL archive + restore to a target time: `pg_basebackup`
 40 MB, markers 1A..5A before the target time and B rows after; the restored

@@ -87,6 +87,18 @@ Evidence: `out/2026-12-24/run-2026-12-24T08-36-01-664Z.json` (4 pass, 0 fail).
   (derived). Which layer held the request (gateway, supervisor, a suspended
   worker resuming) was not determined. Both still returned 200. Do not quote
   this tail as a cold-start cost.
+- Rerun the same day (#446), a new Micro, EB04 now recording each sample's
+  `sb-request-id` and start time and EB04d reading `function_edge_logs` and
+  `function_logs` for the window (`out/2026-12-24/run-2026-12-24T09-35-49-548Z.json`,
+  4 pass): runtime now `supabase-edge-runtime-1.79.1-patch.1`. Cold 30/30
+  200, p50/p95/max 311/387/453 ms, new worker 8 of 30; warm p50 106 ms. No
+  sample over the 5,000 ms slow threshold (`PVLAB_EB_SLOW_MS`), so the ~19 s
+  stall did not recur and its layer is still unplaced. Worker ages ran 60 s,
+  120 s, 180 s then a new worker in a regular cycle (no worker seen past
+  181 s). The log read returned 98 `function_edge_logs` and 22
+  `function_logs` rows; each edge row carries `request_id`, `execution_id`,
+  `execution_time_ms` and `x_envoy_upstream_service_time`, which is what
+  places a future stall.
 
 ## 2026-12-24 - EB01, EB02 re-run (dated baseline)
 

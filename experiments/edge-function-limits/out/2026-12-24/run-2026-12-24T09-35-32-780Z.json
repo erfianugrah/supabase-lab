@@ -1,0 +1,70 @@
+{
+  "startedAt": "2026-12-24T09:35:32.780Z",
+  "finishedAt": "2026-12-24T09:35:46.083Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "projectRegion": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "edge-function-limits",
+  "labCommit": "7cd37c28",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "EF12a",
+      "title": "control: 12 light requests fired concurrently, alone",
+      "status": "pass",
+      "detail": "200:12 546:0 other:0 - light requests alone should all succeed",
+      "measurements": {
+        "fired": 12,
+        "ok": 12,
+        "r546": 0,
+        "other": 0
+      },
+      "durationMs": 13303
+    },
+    {
+      "id": "EF12b",
+      "title": "light requests sharing an isolate with one CPU-exhausting request (co-tenancy alone)",
+      "status": "info",
+      "detail": "heavy -> 546; lights 200:12 546:0 other:0 - co-tenancy cancels lights only if there were no spare isolates",
+      "measurements": {
+        "lights_fired": 12,
+        "heavy_status": 546,
+        "lights_ok": 12,
+        "lights_546": 0,
+        "lights_other": 0
+      },
+      "durationMs": 13303
+    },
+    {
+      "id": "EF12c",
+      "title": "saturating burst: 40 CPU-exhausting requests at once",
+      "status": "info",
+      "detail": "200:0 546:40 other:0 - 546 rate 100% (resource-limit cancellation under isolate-pool saturation)",
+      "measurements": {
+        "fired": 40,
+        "ok": 0,
+        "r546": 40,
+        "other": 0,
+        "rate_546_pct": 100
+      },
+      "durationMs": 13303
+    },
+    {
+      "id": "EF12z",
+      "title": "cleanup: delete pvlab-ef12-* functions",
+      "status": "pass",
+      "detail": "deleted 1",
+      "measurements": {
+        "deleted": 1,
+        "left": 0
+      },
+      "durationMs": 13303
+    }
+  ]
+}
