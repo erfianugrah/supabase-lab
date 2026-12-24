@@ -15,10 +15,11 @@
 # length of the run, plus the PITR add-on on two of them for a few minutes
 # (OR09).
 ROOT := $(abspath ../..)
+include $(ROOT)/harness/pvlab.mk
 TS := $(shell date +%Y%m%d-%H%M%S)
 ONLY ?= OR01,OR02,OR03,OR04,OR05,OR06,OR07,OR08,OR09,OR10,OR99
 
-.PHONY: all probe facts publish-evidence
+.PHONY: all probe probe-local facts publish-evidence
 
 all: probe
 
@@ -38,3 +39,18 @@ facts:
 publish-evidence:
 	@test -n "$(RUN)" || (echo "RUN=evidence/<ts>/run-<stamp>.json required"; exit 1)
 	@cd $(ROOT)/harness && bun scripts/publish-evidence.ts $(abspath $(RUN)) $(abspath .)
+
+# OR16-OR19 and OR21: local Docker only (the public supabase/postgres OrioleDB
+# image pinned in lib/local-rig.ts; no token, no org, no managed project).
+# Names: lab155-or16-db, lab155-or17-db, lab155-or18-{pub,sub}, lab155-or19-{pub,sub},
+# lab155-or21-{pri,restore}, plus networks lab155-or18-net / lab155-or19-net and
+# volume lab155-or21-arch; each module removes its own. One module: make probe-local ONLY=OR18
+# A killed run is cleaned by hand:
+#   docker rm -f -v $(docker ps -aq --filter name=lab155-); docker volume rm -f lab155-or21-arch
+LOCAL_ONLY ?= OR16,OR17,OR18,OR19,OR21
+probe-local:
+	@mkdir -p evidence/$(TS)
+	@$(HARNESS_BUILD)
+	@$(HARNESS_RUN) --where local --experiment orioledb \
+		--only $(if $(filter command line,$(origin ONLY)),$(ONLY),$(LOCAL_ONLY)) --destructive --out evidence/$(TS) | tee evidence/$(TS)/console.log
+	@echo "== evidence/$(TS)/ =="

@@ -6,7 +6,8 @@ change, and what moving PostGIS out of `public` does to them. The worked case
 is PostGIS's `spatial_ref_sys`; EA05 repeats the catalog reading for the other
 extensions the image ships and does not pre-install.
 
-Measured on the public `public.ecr.aws/supabase/postgres:17.11.0.018` image and
+Measured on the public `public.ecr.aws/supabase/postgres:17.11.0.018` image
+(2026-12-03) and again on `17.12.0.013` (2026-12-24, same results), with
 `postgrest/postgrest:v14.18` in local Docker (both pinned by digest in
 `lib/rig.ts`). No managed project, no PAT, no OpenTofu state. A hosted project
 may differ in version, settings and platform roles; EA06 is the module for that

@@ -1,0 +1,280 @@
+{
+  "startedAt": "2026-12-24T08:00:27.929Z",
+  "finishedAt": "2026-12-24T08:24:18.740Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "projectRegion": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "edge-function-limits",
+  "labCommit": "5a8e1abe",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "EF09a",
+      "title": "30 s stream completes",
+      "status": "pass",
+      "detail": "6 ticks, last at 30 s, ended clean; plan team",
+      "measurements": {
+        "plan": "team",
+        "ticks": 6,
+        "last_tick_s": 30,
+        "elapsed_s": 30,
+        "ended": "clean",
+        "worker_id": "6920fe09",
+        "worker_age_at_start_ms": 5264
+      },
+      "durationMs": 1208642
+    },
+    {
+      "id": "EF09b1",
+      "title": "450 s stream #1: where the request is cut (team)",
+      "status": "pass",
+      "detail": "cut after 360 s (72 ticks), body ended by error \"ZlibError fetching \"https://<ref>.supabase.co/functions/v1/pvlab-ef09-stream?s=450\". For more information, pass `verbose: true` in the second argument to fetch()\"; worker 6920fe09 was 35749 ms old at the request",
+      "measurements": {
+        "plan": "team",
+        "docs_wall_clock_s": 400,
+        "docs_wall_clock_paid_s": 400,
+        "docs_wall_clock_free_s": 150,
+        "ticks": 72,
+        "last_tick_s": 360,
+        "elapsed_s": 365,
+        "ended": "error",
+        "error": "ZlibError fetching \"https://<ref>.supabase.co/functions/v1/pvlab-ef09-stream?s=450\". For more information, pass `verbose: true` in the second argument to fetch()",
+        "worker_id": "6920fe09",
+        "worker_age_at_start_ms": 35749,
+        "worker_life_at_last_tick_s": 396,
+        "near_paid_figure": 0,
+        "near_free_figure": 0
+      },
+      "durationMs": 1208642
+    },
+    {
+      "id": "EF09b2",
+      "title": "450 s stream #2: where the request is cut (team)",
+      "status": "pass",
+      "detail": "cut after 396 s (79 ticks), body ended by error \"ZlibError fetching \"https://<ref>.supabase.co/functions/v1/pvlab-ef09-stream?s=450\". For more information, pass `verbose: true` in the second argument to fetch()\"; worker 3614bec3 was 6 ms old at the request - within 15 s of the documented paid figure",
+      "measurements": {
+        "plan": "team",
+        "docs_wall_clock_s": 400,
+        "docs_wall_clock_paid_s": 400,
+        "docs_wall_clock_free_s": 150,
+        "ticks": 79,
+        "last_tick_s": 396,
+        "elapsed_s": 401,
+        "ended": "error",
+        "error": "ZlibError fetching \"https://<ref>.supabase.co/functions/v1/pvlab-ef09-stream?s=450\". For more information, pass `verbose: true` in the second argument to fetch()",
+        "worker_id": "3614bec3",
+        "worker_age_at_start_ms": 6,
+        "worker_life_at_last_tick_s": 396,
+        "near_paid_figure": 1,
+        "near_free_figure": 0
+      },
+      "durationMs": 1208642
+    },
+    {
+      "id": "EF09b3",
+      "title": "450 s stream #3: where the request is cut (team)",
+      "status": "pass",
+      "detail": "cut after 396 s (79 ticks), body ended by error \"ZlibError fetching \"https://<ref>.supabase.co/functions/v1/pvlab-ef09-stream?s=450\". For more information, pass `verbose: true` in the second argument to fetch()\"; worker 66f74e50 was 4 ms old at the request - within 15 s of the documented paid figure",
+      "measurements": {
+        "plan": "team",
+        "docs_wall_clock_s": 400,
+        "docs_wall_clock_paid_s": 400,
+        "docs_wall_clock_free_s": 150,
+        "ticks": 79,
+        "last_tick_s": 396,
+        "elapsed_s": 401,
+        "ended": "error",
+        "error": "ZlibError fetching \"https://<ref>.supabase.co/functions/v1/pvlab-ef09-stream?s=450\". For more information, pass `verbose: true` in the second argument to fetch()",
+        "worker_id": "66f74e50",
+        "worker_age_at_start_ms": 4,
+        "worker_life_at_last_tick_s": 396,
+        "near_paid_figure": 1,
+        "near_free_figure": 0
+      },
+      "durationMs": 1208642
+    },
+    {
+      "id": "EF09z",
+      "title": "cleanup: delete pvlab-ef09-* functions",
+      "status": "pass",
+      "detail": "deleted 1",
+      "measurements": {
+        "deleted": 1,
+        "left": 0
+      },
+      "durationMs": 1208642
+    },
+    {
+      "id": "EF12a",
+      "title": "control: 12 light requests fired concurrently, alone",
+      "status": "pass",
+      "detail": "200:12 546:0 other:0 - light requests alone should all succeed",
+      "measurements": {
+        "fired": 12,
+        "ok": 12,
+        "r546": 0,
+        "other": 0
+      },
+      "durationMs": 18366
+    },
+    {
+      "id": "EF12b",
+      "title": "light requests sharing an isolate with one CPU-exhausting request (co-tenancy alone)",
+      "status": "info",
+      "detail": "heavy -> 546; lights 200:3 546:9 other:0 - co-tenancy cancels lights only if there were no spare isolates",
+      "measurements": {
+        "lights_fired": 12,
+        "heavy_status": 546,
+        "lights_ok": 3,
+        "lights_546": 9,
+        "lights_other": 0
+      },
+      "durationMs": 18366
+    },
+    {
+      "id": "EF12c",
+      "title": "saturating burst: 40 CPU-exhausting requests at once",
+      "status": "info",
+      "detail": "200:0 546:34 other:6 - 546 rate 85% (resource-limit cancellation under isolate-pool saturation)",
+      "measurements": {
+        "fired": 40,
+        "ok": 0,
+        "r546": 34,
+        "other": 6,
+        "rate_546_pct": 85
+      },
+      "durationMs": 18366
+    },
+    {
+      "id": "EF12z",
+      "title": "cleanup: delete pvlab-ef12-* functions",
+      "status": "pass",
+      "detail": "deleted 1",
+      "measurements": {
+        "deleted": 1,
+        "left": 0
+      },
+      "durationMs": 18366
+    },
+    {
+      "id": "EF13a",
+      "title": "CPU busy loop, ms: ladder 1000-3000, 3 per rung (docs 2000)",
+      "status": "info",
+      "detail": "all ok up to 1950, all failed from 2000, mixed none; first refusal 546 {\"code\":\"WORKER_RESOURCE_LIMIT\",\"message\":\"Function failed due to not having enough compute resources (please check logs)\"}",
+      "measurements": {
+        "plan": "team",
+        "docs_figure": 2000,
+        "rung_1000": "3/3 ok; 200,200,200",
+        "rung_1500": "3/3 ok; 200,200,200",
+        "rung_1750": "3/3 ok; 200,200,200",
+        "rung_1900": "3/3 ok; 200,200,200",
+        "rung_1950": "3/3 ok; 200,200,200",
+        "rung_2000": "0/3 ok; 546,546,546",
+        "rung_2050": "0/3 ok; 546,546,546",
+        "rung_2100": "0/3 ok; 546,546,546",
+        "rung_2250": "0/3 ok; 546,546,546",
+        "rung_2500": "0/3 ok; 546,503,546",
+        "rung_3000": "0/3 ok; 546,503,546",
+        "reps_per_rung": 3,
+        "highest_rung_all_ok_contiguous": 1950,
+        "lowest_rung_all_failed_contiguous": 2000,
+        "highest_rung_all_ok_any": 1950,
+        "lowest_rung_all_failed_any": 2000,
+        "mixed_rungs": "none",
+        "over_status": 546,
+        "over_body": "{\"code\":\"WORKER_RESOURCE_LIMIT\",\"message\":\"Function failed due to not having enough compute resources (please check logs)\"}",
+        "over_bodies_distinct": 2,
+        "over_bodies": "546 {\"code\":\"WORKER_RESOURCE_LIMIT\",\"message\":\"Function failed due to not having enough compute resources (please check logs)\"} || 503 ",
+        "shots": "1000#1:200 fe69361e/2/busy1010 1099ms; 1500#1:200 e355debc/1/busy1500 1570ms; 1750#1:200 2992c1a9/1/busy1750 1961ms; 1900#1:200 057d296b/1/busy1900 2010ms; 1950#1:200 a2f5d538/1/busy1950 2013ms; 2000#1:546x /0 2071ms; 2050#1:546x /0 2111ms; 2100#1:546x /0 2166ms; 2250#1:546x /0 2344ms; 2500#1:546x /0 2588ms; 3000#1:546x /0 3067ms; 1000#2:200 4ace8009/1/busy1000 1112ms; 1500#2:200 3982ac68/1/busy1500 1628ms; 1750#2:200 5f48fb2e/1/busy1750 1893ms; 1900#2:200 2a0d95e1/1/busy1900 2015ms; 1950#2:200 8b72c1a2/1/busy1950 2054ms; 2000#2:546x /0 2129ms; 2050#2:546x /0 2166ms; 2100#2:546x /0 2293ms; 2250#2:546x /0 2369ms; 2500#2:503x /0 2713ms; 3000#2:503x /0 3116ms; 1000#3:200 b9ce4bac/1/busy1000 1091ms; 1500#3:200 890a3657/1/busy1500 1615ms; 1750#3:200 76dbb3e7/1/busy1750 1866ms; 1900#3:200 7fba8ea1/1/busy1900 2077ms; 1950#3:200 5221aef3/1/busy1950 2126ms; 2000#3:546x /0 2129ms; 2050#3:546x /0 2148ms; 2100#3:546x /0 2211ms; 2250#3:546x /0 2514ms; 2500#3:546x /0 2607ms; 3000#3:546x /0 3110ms"
+      },
+      "durationMs": 203801
+    },
+    {
+      "id": "EF13b",
+      "title": "memory, ArrayBuffer MiB: ladder 128-400, 3 per rung (docs 256)",
+      "status": "info",
+      "detail": "all ok up to 240, all failed from 256, mixed 248; first refusal 546 {\"code\":\"WORKER_RESOURCE_LIMIT\",\"message\":\"Function failed due to not having enough compute resources (please check logs)\"}",
+      "measurements": {
+        "plan": "team",
+        "docs_figure": 256,
+        "rung_128": "3/3 ok; 200,200,200",
+        "rung_160": "3/3 ok; 200,200,200",
+        "rung_192": "3/3 ok; 200,200,200",
+        "rung_208": "3/3 ok; 200,200,200",
+        "rung_224": "3/3 ok; 200,200,200",
+        "rung_240": "3/3 ok; 200,200,200",
+        "rung_248": "1/3 ok; 200,503,546",
+        "rung_256": "0/3 ok; 546,546,546",
+        "rung_264": "0/3 ok; 546,546,546",
+        "rung_272": "0/3 ok; 546,546,546",
+        "rung_288": "0/3 ok; 546,546,546",
+        "rung_320": "0/3 ok; 546,546,546",
+        "rung_400": "0/3 ok; 546,546,546",
+        "reps_per_rung": 3,
+        "highest_rung_all_ok_contiguous": 240,
+        "lowest_rung_all_failed_contiguous": 256,
+        "highest_rung_all_ok_any": 240,
+        "lowest_rung_all_failed_any": 256,
+        "mixed_rungs": "248",
+        "over_status": 546,
+        "over_body": "{\"code\":\"WORKER_RESOURCE_LIMIT\",\"message\":\"Function failed due to not having enough compute resources (please check logs)\"}",
+        "over_bodies_distinct": 2,
+        "over_bodies": "546 {\"code\":\"WORKER_RESOURCE_LIMIT\",\"message\":\"Function failed due to not having enough compute resources (please check logs)\"} || 503 ",
+        "shots": "128#1:200 9182a245/1 (rss 0 heap 7 ext 131 MiB) 147ms; 160#1:200 568db062/1 (rss 0 heap 7 ext 163 MiB) 131ms; 192#1:200 c7a1878a/1 (rss 0 heap 7 ext 195 MiB) 149ms; 208#1:200 48a0cf6a/1 (rss 0 heap 7 ext 211 MiB) 168ms; 224#1:200 5abf443a/1 (rss 0 heap 7 ext 227 MiB) 107ms; 240#1:200 7d03535b/1 (rss 0 heap 7 ext 243 MiB) 80ms; 248#1:200 25bb8ce7/1 (rss 0 heap 7 ext 251 MiB) 127ms; 256#1:546x /0 180ms; 264#1:546x /0 128ms; 272#1:546x /0 148ms; 288#1:546x /0 143ms; 320#1:546x /0 113ms; 400#1:546x /0 153ms; 128#2:200 6eb40ec3/1 (rss 0 heap 7 ext 131 MiB) 81ms; 160#2:200 94a5ffb1/1 (rss 0 heap 7 ext 163 MiB) 128ms; 192#2:200 b4b18fd5/1 (rss 0 heap 7 ext 195 MiB) 128ms; 208#2:200 6709fbf4/1 (rss 0 heap 7 ext 211 MiB) 84ms; 224#2:200 f45a5994/1 (rss 0 heap 7 ext 227 MiB) 144ms; 240#2:200 fa40f189/1 (rss 0 heap 7 ext 243 MiB) 119ms; 248#2:503x /0 152ms; 256#2:546x /0 145ms; 264#2:546x /0 120ms; 272#2:546x /0 89ms; 288#2:546x /0 182ms; 320#2:546x /0 130ms; 400#2:546x /0 86ms; 128#3:200 63539aab/1 (rss 0 heap 7 ext 131 MiB) 116ms; 160#3:200 7bc3d88c/1 (rss 0 heap 7 ext 163 MiB) 247ms; 192#3:200 f789ee80/1 (rss 0 heap 7 ext 195 MiB) 145ms; 208#3:200 a7bf61b9/1 (rss 0 heap 7 ext 211 MiB) 106ms; 224#3:200 ba14f9b0/1 (rss 0 heap 7 ext 227 MiB) 114ms; 240#3:200 3df82c04/1 (rss 0 heap 7 ext 243 MiB) 227ms; 248#3:546x /0 166ms; 256#3:546x /0 157ms; 264#3:546x /0 151ms; 272#3:546x /0 154ms; 288#3:546x /0 107ms; 320#3:546x /0 149ms; 400#3:546x /0 179ms"
+      },
+      "durationMs": 203801
+    },
+    {
+      "id": "EF13c",
+      "title": "memory, JS heap MiB: ladder 128-400, 3 per rung (docs 256)",
+      "status": "info",
+      "detail": "all ok up to 240, all failed from 248, mixed none; first refusal 546 {\"code\":\"WORKER_RESOURCE_LIMIT\",\"message\":\"Function failed due to not having enough compute resources (please check logs)\"}",
+      "measurements": {
+        "plan": "team",
+        "docs_figure": 256,
+        "rung_128": "3/3 ok; 200,200,200",
+        "rung_160": "3/3 ok; 200,200,200",
+        "rung_192": "3/3 ok; 200,200,200",
+        "rung_208": "3/3 ok; 200,200,200",
+        "rung_224": "3/3 ok; 200,200,200",
+        "rung_240": "3/3 ok; 200,200,200",
+        "rung_248": "0/3 ok; 546,546,546",
+        "rung_256": "0/3 ok; 546,546,546",
+        "rung_264": "0/3 ok; 546,546,546",
+        "rung_272": "0/3 ok; 546,546,546",
+        "rung_288": "0/3 ok; 546,546,546",
+        "rung_320": "0/3 ok; 546,546,546",
+        "rung_400": "0/3 ok; 546,546,546",
+        "reps_per_rung": 3,
+        "highest_rung_all_ok_contiguous": 240,
+        "lowest_rung_all_failed_contiguous": 248,
+        "highest_rung_all_ok_any": 240,
+        "lowest_rung_all_failed_any": 248,
+        "mixed_rungs": "none",
+        "over_status": 546,
+        "over_body": "{\"code\":\"WORKER_RESOURCE_LIMIT\",\"message\":\"Function failed due to not having enough compute resources (please check logs)\"}",
+        "over_bodies_distinct": 1,
+        "over_bodies": "546 {\"code\":\"WORKER_RESOURCE_LIMIT\",\"message\":\"Function failed due to not having enough compute resources (please check logs)\"}",
+        "shots": "128#1:200 c6c22a82/1 (rss 0 heap 138 ext 3 MiB) 190ms; 160#1:200 d3a3a6fc/1 (rss 0 heap 167 ext 3 MiB) 223ms; 192#1:200 203867c0/1 (rss 0 heap 199 ext 3 MiB) 204ms; 208#1:200 aa6f3c55/1 (rss 0 heap 227 ext 3 MiB) 343ms; 224#1:200 a19d8e6a/1 (rss 0 heap 231 ext 3 MiB) 229ms; 240#1:200 34267212/1 (rss 0 heap 247 ext 3 MiB) 329ms; 248#1:546x /0 250ms; 256#1:546x /0 585ms; 264#1:546x /0 459ms; 272#1:546x /0 270ms; 288#1:546x /0 493ms; 320#1:546x /0 241ms; 400#1:546x /0 416ms; 128#2:200 157959d6/1 (rss 0 heap 137 ext 3 MiB) 333ms; 160#2:200 d11717c3/1 (rss 0 heap 175 ext 3 MiB) 329ms; 192#2:200 12d983e8/1 (rss 0 heap 221 ext 3 MiB) 281ms; 208#2:200 13135820/1 (rss 0 heap 231 ext 3 MiB) 298ms; 224#2:200 a53bdf81/1 (rss 0 heap 231 ext 3 MiB) 244ms; 240#2:200 f4a8373d/1 (rss 0 heap 247 ext 3 MiB) 290ms; 248#2:546x /0 279ms; 256#2:546x /0 423ms; 264#2:546x /0 242ms; 272#2:546x /0 356ms; 288#2:546x /0 211ms; 320#2:546x /0 464ms; 400#2:546x /0 361ms; 128#3:200 4e0010ac/1 (rss 0 heap 159 ext 3 MiB) 298ms; 160#3:200 2b6f2e2b/1 (rss 0 heap 167 ext 3 MiB) 942ms; 192#3:200 1a366c2f/1 (rss 0 heap 206 ext 3 MiB) 290ms; 208#3:200 145e5378/1 (rss 0 heap 220 ext 3 MiB) 341ms; 224#3:200 121c1541/1 (rss 0 heap 240 ext 3 MiB) 318ms; 240#3:200 80d67fca/1 (rss 0 heap 247 ext 3 MiB) 364ms; 248#3:546x /0 391ms; 256#3:546x /0 426ms; 264#3:546x /0 664ms; 272#3:546x /0 305ms; 288#3:546x /0 275ms; 320#3:546x /0 245ms; 400#3:546x /0 286ms"
+      },
+      "durationMs": 203801
+    },
+    {
+      "id": "EF13z",
+      "title": "cleanup: delete pvlab-ef13-* functions",
+      "status": "pass",
+      "detail": "deleted 1",
+      "measurements": {
+        "deleted": 1,
+        "left": 0
+      },
+      "durationMs": 203801
+    }
+  ]
+}

@@ -616,6 +616,86 @@ the three rows). The oxid also advanced in the heap-only transaction. The
 counter's width is its SQL type, not a measurement past 2^32; no wraparound
 was driven.
 
+## OR16 to OR21 - local Docker follow-ups (2026-12-24)
+
+Artifacts `out/2026-12-24/run-2026-12-24T08-54-38-641Z` (OR16, OR17, OR18,
+OR19, OR21: 11 pass, 0 fail, 24 info) and `run-2026-12-24T09-00-55-418Z`
+(OR18 again after a probe fix: 6 pass). Rig: `lib/local-rig.ts`, the public
+image `supabase/postgres:17.11.0.032-orioledb` pinned by digest (server
+17.11, `OrioleDB 1.10.3`), one or two containers on this Mac's Docker, no
+managed project. Every number below is from this image on this rig; nothing
+here was measured on a hosted project.
+
+OR16, anti-wraparound autovacuum. `autovacuum_freeze_max_age = 100000`,
+naptime 5 s, one OrioleDB table and one heap table of 10,000 rows each, then
+200,000 heap-only transactions (next xid advanced 200,001):
+
+| read | OrioleDB table | heap table |
+|---|---|---|
+| `relfrozenxid` before -> after | 0 -> 0 | 989 -> 201054 |
+| `age(relfrozenxid)` before | 2147483647 | 51 |
+| `autovacuum_count` after | 0 | 1 |
+| explicit `VACUUM (FREEZE)` | ok, vacuums only its TOAST relation | ok, `relfrozenxid` -> 201055 |
+
+The heap table's wraparound autovacuum ran within 9 s of the burn;
+`age(datfrozenxid)` fell from 309 to 2. The OrioleDB table carries
+`relfrozenxid = 0` (InvalidTransactionId), autovacuum never picked it, and it
+did not hold `datfrozenxid` back. A monitoring query of the form
+`max(age(relfrozenxid))` over `pg_class` reports 2147483647 for every
+OrioleDB table, the value a wraparound alert reads as "at the limit" (from
+the OR16b row; no alerting tool was run against it).
+
+OR17, does a sequence give an OrioleDB-only write a Postgres xid. 200
+transactions per variant on one connection (fresh1/fresh100: 40, a new
+connection each), counted with `pg_current_xact_id_if_assigned()` before
+COMMIT:
+
+| variant | transactions holding a Postgres xid |
+|---|---|
+| OrioleDB, key from the client (control) | 0 of 200 |
+| OrioleDB, `serial` | 7 of 200 (txn 1, 34, 67, ...) |
+| OrioleDB, `identity` | 7 of 200 (same positions) |
+| OrioleDB, client key + explicit `nextval()` | 7 of 200 (same positions) |
+| OrioleDB, `serial` with `CACHE 100` | 2 of 200 (txn 1, 101) |
+| OrioleDB, `serial`, new connection per txn | 2 of 40 |
+| OrioleDB, `serial CACHE 100`, new connection per txn | 40 of 40 |
+| heap, `serial` | 200 of 200 |
+
+Every 33rd `nextval()` (and every cache refill) took a Postgres xid inside an
+otherwise OrioleDB-only transaction. The spacing matches Postgres WAL-logging
+a sequence once per 32 pre-logged values: `#define SEQ_LOG_VALS 32`, and
+`nextval_internal()` calls `GetTopTransactionId()` whenever it WAL-logs
+(`src/backend/commands/sequence.c` on REL_17_STABLE, read 2026-12-24). A sequence therefore keeps a small
+xid consumption on OrioleDB tables, and `CACHE n` with short-lived
+connections makes it one per transaction. This refines OR14 (2026-10-26),
+which used client-supplied keys only.
+
+OR18, logical replication from an OrioleDB publisher to a heap subscriber
+(both containers on the same image): initial copy ready in 0.5 s
+(`or18_h=r,or18_o=r` on the re-run); INSERT/UPDATE/DELETE, a primary-key
+change (5 -> 5005) and a 640,000-byte TOAST-size value all arrived with equal
+md5 on both tables within 0.5 s; TRUNCATE on the publisher emptied both
+subscriber tables. No difference between the OrioleDB table and the heap
+control in any step. The first run's `rel_states` read failed on the probe's
+own SQL (`text || "char"`), fixed with `srsubstate::text`.
+
+OR19, a 20,000-row transaction with `logical_decoding_work_mem = 64kB`,
+subscription `streaming = off` and `on`: in both, the subscriber had 0 rows
+before COMMIT and all 20,000 per table within 0.6 s after; the slot reported
+`spill_txns 2`, `spill_bytes 13,120,000` and `stream_txns 0` in both arms.
+So `streaming = on` did not stream this transaction; it spilled to disk as
+with `off` (from the slot counters). Why it did not stream is not isolated:
+the mixed OrioleDB/heap publication and OrioleDB decoding without streaming
+support are both open.
+
+OR21, base backup + WAL archive + restore to a target time: `pg_basebackup`
+40 MB, markers 1A..5A before the target time and B rows after; the restored
+server (3.2 s to finish recovery, `orioledb recovery finished` in its log)
+held `0seed,1A..5A` and no B row in both the OrioleDB table and the heap
+control. Point-in-time recovery of an OrioleDB table works on this image
+with plain Postgres archiving; the hosted PITR add-on (OR09) is a separate
+question and was not re-run.
+
 ## What this experiment did not do
 
 - Compute sizes other than `small`; regions other than `ap-southeast-1`; one

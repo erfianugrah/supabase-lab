@@ -1,0 +1,166 @@
+{
+  "startedAt": "2026-12-24T09:00:55.418Z",
+  "finishedAt": "2026-12-24T09:01:07.171Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "orioledb",
+  "labCommit": "5a8e1abe",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "OR18a",
+      "title": "Logical replication, OrioleDB publisher to heap subscriber: build",
+      "status": "info",
+      "measurements": {
+        "image_tag": "17.11.0.032-orioledb",
+        "image_ref": "public.ecr.aws/supabase/postgres:17.11.0.032-orioledb@sha256:0af6bec2fb5e73763b336e1401b96b93d725fdde53819940571b6e012967c345",
+        "server_version": "17.11",
+        "orioledb_version": "OrioleDB 1.10.3",
+        "default_table_access_method": "orioledb",
+        "subscriber_server_version": "17.11",
+        "publisher_ext": "ok",
+        "subscriber_ext": "ok",
+        "wal_level": "logical"
+      },
+      "durationMs": 11753
+    },
+    {
+      "id": "OR18b",
+      "title": "Logical replication, OrioleDB publisher to heap subscriber: CREATE SUBSCRIPTION and initial copy",
+      "status": "info",
+      "detail": "subscription ok; tables ready true in 0.5 s",
+      "measurements": {
+        "create_subscription": "ok",
+        "tables_ready": "true",
+        "ready_seconds": 0.5,
+        "or18_o_pub_rows": 100,
+        "or18_o_sub_rows": 100,
+        "or18_o_md5_equal": "true",
+        "or18_h_pub_rows": 100,
+        "or18_h_sub_rows": 100,
+        "or18_h_md5_equal": "true",
+        "rel_states": "or18_h=r,or18_o=r"
+      },
+      "durationMs": 11753
+    },
+    {
+      "id": "OR18c-or18_o",
+      "title": "Logical replication, OrioleDB publisher to heap subscriber: INSERT x3, UPDATE x2, DELETE x1 (or18_o)",
+      "status": "pass",
+      "detail": "md5 equal after 0 s (102 rows)",
+      "measurements": {
+        "table": "or18_o",
+        "converged": "true",
+        "seconds": 0,
+        "pub_rows": 102,
+        "sub_rows": 102
+      },
+      "durationMs": 11753
+    },
+    {
+      "id": "OR18c-or18_h",
+      "title": "Logical replication, OrioleDB publisher to heap subscriber: INSERT x3, UPDATE x2, DELETE x1 (or18_h)",
+      "status": "pass",
+      "detail": "md5 equal after 0 s (102 rows)",
+      "measurements": {
+        "table": "or18_h",
+        "converged": "true",
+        "seconds": 0,
+        "pub_rows": 102,
+        "sub_rows": 102
+      },
+      "durationMs": 11753
+    },
+    {
+      "id": "OR18d-or18_o",
+      "title": "Logical replication, OrioleDB publisher to heap subscriber: primary-key change 5 -> 5005 (or18_o)",
+      "status": "pass",
+      "detail": "md5 equal after 0 s (102 rows)",
+      "measurements": {
+        "table": "or18_o",
+        "converged": "true",
+        "seconds": 0,
+        "pub_rows": 102,
+        "sub_rows": 102
+      },
+      "durationMs": 11753
+    },
+    {
+      "id": "OR18d-or18_h",
+      "title": "Logical replication, OrioleDB publisher to heap subscriber: primary-key change 5 -> 5005 (or18_h)",
+      "status": "pass",
+      "detail": "md5 equal after 0 s (102 rows)",
+      "measurements": {
+        "table": "or18_h",
+        "converged": "true",
+        "seconds": 0,
+        "pub_rows": 102,
+        "sub_rows": 102
+      },
+      "durationMs": 11753
+    },
+    {
+      "id": "OR18e-or18_o",
+      "title": "Logical replication, OrioleDB publisher to heap subscriber: TOAST-size row (or18_o)",
+      "status": "pass",
+      "detail": "md5 equal after 0 s (103 rows)",
+      "measurements": {
+        "table": "or18_o",
+        "converged": "true",
+        "seconds": 0,
+        "pub_rows": 103,
+        "sub_rows": 103
+      },
+      "durationMs": 11753
+    },
+    {
+      "id": "OR18e-or18_h",
+      "title": "Logical replication, OrioleDB publisher to heap subscriber: TOAST-size row (or18_h)",
+      "status": "pass",
+      "detail": "md5 equal after 0.5 s (103 rows)",
+      "measurements": {
+        "table": "or18_h",
+        "converged": "true",
+        "seconds": 0.5,
+        "pub_rows": 103,
+        "sub_rows": 103
+      },
+      "durationMs": 11753
+    },
+    {
+      "id": "OR18e-len",
+      "title": "Logical replication, OrioleDB publisher to heap subscriber: TOAST row length on the subscriber",
+      "status": "info",
+      "measurements": {
+        "pub_o": "640000",
+        "sub_o": "640000",
+        "sub_h": "640000"
+      },
+      "durationMs": 11753
+    },
+    {
+      "id": "OR18f",
+      "title": "Logical replication, OrioleDB publisher to heap subscriber: TRUNCATE on the publisher",
+      "status": "info",
+      "detail": "heap control replicated; OrioleDB table replicated (subscriber rows 0 of 0 on the publisher)",
+      "measurements": {
+        "heap_truncate_seen": "true",
+        "heap_truncate_seconds": 0,
+        "or18_o_pub_rows": 0,
+        "or18_o_sub_rows": 0,
+        "or18_h_pub_rows": 0,
+        "or18_h_sub_rows": 0,
+        "apply_error_count": "0",
+        "sync_error_count": "0",
+        "sub_logs": "\t                        'errors', jsonb_build_array( | \t                        'errors', jsonb_build_array( | \t                'errors', jsonb_build_array( | \t                'errors', jsonb_build_array("
+      },
+      "durationMs": 11753
+    }
+  ]
+}

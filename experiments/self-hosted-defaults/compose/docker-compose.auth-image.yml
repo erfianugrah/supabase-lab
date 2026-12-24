@@ -1,0 +1,11 @@
+# Run Auth at another published tag than the pinned compose file's
+# (supabase/gotrue on Docker Hub), so a version effect can be told from a
+# config effect. Only applied when AUTH_IMAGE_TAG is set (`make up
+# LAYERS=auth-image AUTH_IMAGE_TAG=vX.Y.Z`; SD17 writes it into .env for its
+# own run and restores the file). The label lets lib/rig.ts activeLayers() see
+# that the layer is on, so a module that recreates services keeps it.
+services:
+  auth:
+    image: supabase/gotrue:${AUTH_IMAGE_TAG:?set AUTH_IMAGE_TAG}
+    labels:
+      sd.auth-image: "1"

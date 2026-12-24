@@ -23,6 +23,31 @@ EA03a re-run, as modules, a set of statements that were first run by hand on
 the same image tag earlier on 2026-12-03; the artifact below is the lab's record
 of them.
 
+## 2026-12-24 - EA01 to EA05 on supabase/postgres 17.12.0.013 (n = 1); EA06, EA07 not run
+
+Image pin moved in `lib/rig.ts` from 17.11.0.018 to
+`public.ecr.aws/supabase/postgres:17.12.0.013@sha256:1609fec2...` (newest
+17.x on Docker Hub on 2026-12-24, PostgreSQL 17.12); PostgREST stays v14.18.
+Purpose: a dated reading on the newest image, to compare a later image
+against. Evidence: `out/2026-12-24/run-2026-12-24T08-32-18-514Z.json` (EA01
+to EA04, EA07 skipped) and `run-2026-12-24T08-38-56-782Z.json` (EA05 alone:
+in the first run its container died in initdb with "No space left on device"
+in the Docker VM; 12.2 GB of anonymous volumes were pruned and EA05 re-run).
+
+- Every assertion that passed on 17.11.0.018 passed again. EA01: PostGIS
+  in `public` gives `spatial_ref_sys` owner `supabase_admin`, anon
+  `arwdDxtm`, RLS off. EA02: 11 of 11 anon writes took effect through
+  PostgREST and pg_graphql. EA03: `REVOKE` as `postgres` still a no-op
+  ("no privileges could be revoked"); RLS on or the extension moved stops the
+  writes. EA04: PostGIS 3.3.7 again, `ALTER EXTENSION postgis UPDATE` has no
+  path from 3.3.7.
+- EA05: 64 of 72 extensions created, 9 anon-writable tables (7 in `public`)
+  from 5 extensions, the same counts as 2026-12-03.
+- So nothing in the 17.11.0.018 -> 17.12.0.013 image changed the ACL of
+  extension-owned tables. The pg_net grantor change in that range
+  (supabase/postgres PR 2628) is not covered by these modules.
+- EA07 skipped: `EXTENSION_ACL_SPLINTER_SQL` unset. EA06 (hosted) not run.
+
 ## 2026-12-03 - EA01 to EA05 and EA07, one full run (n = 1); EA06 not run
 
 Vantage: Docker Desktop on an Apple-silicon Mac (`docker info`: server 29.10.1,

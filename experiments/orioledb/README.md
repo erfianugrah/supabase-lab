@@ -134,3 +134,23 @@ run: five `small` projects for about 40 minutes.
   not.
 
 Results: `RUNLOG.md`.
+
+## Local probes (OR16 to OR19, OR21)
+
+Docker only, no token, org or managed project: `make probe-local` (or
+`make probe-local ONLY=OR18`). The rig (`lib/local-rig.ts`) runs the public
+`supabase/postgres` OrioleDB image pinned by digest, one or two throwaway
+containers named `lab155-*`, and removes them, their network and volume when a
+module ends.
+
+| Module | Question |
+|---|---|
+| OR16 | does an anti-wraparound autovacuum freeze or vacuum an OrioleDB table, next to a heap control (`autovacuum_freeze_max_age` 100000, 200,000 burned xids) |
+| OR17 | does `nextval()` on a serial, identity or `CACHE 100` key give an OrioleDB-only transaction a Postgres xid |
+| OR18 | native logical replication from an OrioleDB publisher to a heap subscriber: DML, a key change, a TOAST row, TRUNCATE |
+| OR19 | a 20,000-row transaction past `logical_decoding_work_mem`, subscription `streaming` off and on |
+| OR21 | `pg_basebackup` plus `archive_command` to a volume, restored to a target time in a second container (a plain-Postgres analogue; not the hosted PITR add-on or WAL-G) |
+
+The supabase/etl source (OR20) is not covered. These runs read their image tag,
+digest, `server_version` and `orioledb_version()` into each module's first
+result.

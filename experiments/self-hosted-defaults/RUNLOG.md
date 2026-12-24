@@ -412,3 +412,60 @@ extension already exists with jobs, jobs that reach the database itself by
 host, `cron.use_background_workers` on.
 
 Teardown: `make down` for the three slots, receiver stopped.
+
+## 2026-12-24 - SD16 (password-hash import) and SD17 (ES384 signing), n = 1
+
+Stack: the pinned rig (supabase/supabase 8617532, Auth `supabase/gotrue:v2.196.0`),
+plus the new `auth-image` layer (`AUTH_IMAGE_TAG=v2.200.0`) for the second
+SD16 run and SD17's v2.200.0 arms. Evidence in `out/2026-12-24/`:
+`run-2026-12-24T08-41-37-908Z.json` (SD16 on v2.196.0),
+`run-2026-12-24T08-41-40-440Z.json` (SD17),
+`run-2026-12-24T08-42-49-570Z.json` (SD16 on v2.200.0). Upstream code read
+the same day: supabase/auth `internal/crypto/password.go` at v2.200.0 (commit
+2732acc), ES384 added by supabase/auth PR 2989 (merged 2026-12-04).
+
+Rig fault found first and fixed: after `supabase-auth` was recreated (an image
+switch), half the requests through the gateway answered 503 with a 98-byte
+body, health included (6 of 12), until `api-gw` was restarted (20 of 20 200
+after). Envoy kept the old container's address. The first SD16/SD17 run
+(evidence/20261224-163946, -163947, -164020, not published) is void for that
+reason. SD17's recreate step and the run recipe now restart `api-gw` after
+every Auth recreate.
+
+SD16, the same on v2.196.0 and v2.200.0 (POST /admin/users with
+`password_hash`, then the password grant):
+
+| case | admin create | sign-in |
+| --- | --- | --- |
+| a bcrypt | 200 | right 200, wrong 400 `invalid_credentials` |
+| b argon2id (m=19456, t=2, p=1) | 200 | right 200, wrong 400 |
+| c argon2i (same params) | 200 | right 200, wrong 400 |
+| d argon2d | 500 `unexpected_failure` "Error creating user" | written by SQL instead: 400 |
+| e `$fbscrypt` (Firebase scrypt, standard base64) | 200 | right 200, wrong 400 |
+| f `$fbscrypt`, same fields in URL-safe base64 | 500 | written by SQL: 400 |
+| g pbkdf2-sha256 / plain scrypt strings | 500 | written by SQL: 500 `unexpected_failure` |
+| h argon2 caps | m=1048576 200; m=1048577, t=21, p=17 each 500 | not attempted |
+| i `password` and `password_hash` together | 400 `validation_failed` | - |
+
+So the formats Auth imports and signs in with are bcrypt, argon2i, argon2id
+and Firebase scrypt in standard base64, unchanged between the two versions.
+An unsupported hash is refused at create with a generic 500, not a 4xx naming
+the format; one written straight into `auth.users` gives 400 (argon2d, URL-safe
+fbscrypt) or 500 (pbkdf2, scrypt) at sign-in.
+
+SD17, an ES384 (P-384) key as the only signing key in `JWT_KEYS`:
+
+- a, Auth v2.196.0: the stack came up healthy and admin create answered 200,
+  but the password grant answered 500 `unexpected_failure` and no token was
+  issued. v2.196.0 cannot sign with an ES384 key.
+- b, Auth v2.200.0: password grant 200, token header `alg` ES384 with the new
+  key's `kid`, the JWKS lists the key with `crv` P-384 and `alg` ES384, the
+  signature verifies against that JWKS entry, `GET /auth/v1/user` 200.
+- c, the same token on the pinned rig's other services: PostgREST 200 with
+  the authenticated-only row (publishable key alone: 0 rows), Storage
+  `GET /storage/v1/bucket` 200 (a malformed token 400), Realtime join with the
+  token as `access_token` ok.
+- d, tokens signed by another P-384 key, with the same `kid` and with an
+  unknown `kid`: PostgREST 401 `PGRST301`, Auth `/user` 403, both cases.
+- The module restored `.env` and recreated auth, rest, realtime and storage at
+  the pinned image afterwards (2 test users created, removed).

@@ -2355,6 +2355,13 @@ One project, no AWS. Separates the ceilings that get reported as one "Edge
 Functions limit". Docs figures pinned in `lib/docs.ts` with the read date; the
 RUNLOG has the module table and per-row evidence.
 
+- UPDATE 2026-12-24 (Team-plan org, Micro, n = 1): EF09 cut at ~396 s on
+  fresh workers (unchanged); EF13 CPU 1950 ok / 2000 546 and memory 240 ok /
+  248-256 546 (unchanged). EF12b changed: one CPU-exhausting request among
+  12 concurrent lights took 9 of the lights down with 546, where 2026-09-08
+  had all 12 lights 200 on every tier. Treat "a heavy request only kills
+  itself" as unconfirmed until EF12 is repeated (work-supabase-lab#444).
+
 - **Functions per project is an entitlement** (`function.max_count`): free
   100 / pro 1000 / team 2000 on the lab orgs, matching the docs. A cap of
   exactly 1000 identifies Pro. `function.size_limit_mb` is 20 on EVERY plan -
@@ -5454,6 +5461,20 @@ projects (feature battery, two conversion probes), all `small`,
   unchanged); a heap write, alone or with an OrioleDB write, took one.
   `orioledb_get_current_oxid()` is `bigint`. Not run: OR13 (subscriber),
   OR09 on the `preview` image, any PITR restore of an OrioleDB table.
+- 2026-12-24, local Docker only (`make probe-local`, image
+  `17.11.0.032-orioledb`, OrioleDB 1.10.3; not a hosted project): OR16 - an
+  OrioleDB table has `relfrozenxid = 0`, so `age(relfrozenxid)` reads
+  2147483647 (a wraparound monitor flags it), autovacuum never picks it and
+  it does not hold `datfrozenxid` back. OR17 - `serial`/`identity`/`nextval()`
+  give an OrioleDB-only transaction a Postgres xid on every 33rd value
+  (7 of 200), `CACHE 100` with a new connection per transaction on every one
+  (40 of 40): OR14's "no xid" holds only without sequences. OR18 - logical
+  replication from an OrioleDB publisher to a heap subscriber matched the
+  heap control in every step (DML, PK change, 640 kB TOAST value, TRUNCATE).
+  OR19 - a 20,000-row transaction spilled (`spill_txns 2`, `stream_txns 0`)
+  with subscription `streaming = on` as with `off`; cause not isolated.
+  OR21 - base backup + archived WAL restored an OrioleDB table to a target
+  time exactly (A rows kept, B rows gone). RUNLOG "OR16 to OR21".
 
 ## experiments/branching-nogit - key facts (validated 2026-10-10, Pro org, ap-southeast-1)
 
@@ -6224,6 +6245,16 @@ unit` passes a path.
   it; decrypts with it copied in). `pg_dump --exclude-table-data=cron.job`
   left the target with 0 jobs. pg_cron is not created by default on
   self-hosted.
+
+- SD16/SD17 (2026-12-24, n = 1, Auth v2.196.0 and v2.200.0 via the
+  `auth-image` layer): admin create with `password_hash` imports and signs in
+  bcrypt, argon2i, argon2id and Firebase scrypt (`$fbscrypt`, standard
+  base64) on both versions; argon2d, URL-safe fbscrypt, pbkdf2 and plain
+  scrypt are refused at create with a generic 500. An ES384 signing key works
+  from v2.200.0 (token `alg` ES384, JWKS `crv` P-384; PostgREST, Storage and
+  Realtime on the pinned rig accept it); v2.196.0 fails the password grant
+  with 500. Rig gotcha: after recreating `supabase-auth`, restart `api-gw`, or
+  Envoy sends part of the traffic to the old container (503, 98-byte body).
 
 ## experiments/replica-cluster-tpa - key facts (validated 2026-12-01, local rig, PostgREST 11.2.0, 12.2.3, 16.6, pg-router under wrangler dev; RC05 not run)
 
@@ -7239,6 +7270,14 @@ runs 3-4. Numbers and per-write evidence: RUNLOG.md, artifacts
   Bun's fetch queues above 256 in flight by default (bun docs), so the
   Makefile sets `BUN_CONFIG_MAX_HTTP_REQUESTS=512`; `PVLAB_EB_BURST_LANES`
   sets the burst's lanes apart from the step cap.
+- 2026-12-24 re-run (same org, region, Micro): EB02 unchanged in shape
+  (p50 115-126 ms at 25-800 req/s, 0 x 429, 8 empty 503 of 48,000 at
+  400/s). EB01d: runtime `supabase-edge-runtime-1.79.1 (compatible with Deno
+  v2.1.4)`. EB04 cold start (30 calls after 60 s idle vs 20 warm): p50 326
+  vs 113 ms; a new worker answered 186-531 ms (median 381 ms); a worker
+  survived three 60 s gaps (oldest 199.6 s). Two calls took ~19 s on an
+  existing worker, the delay before the handler ran: not a cold-start cost,
+  layer undetermined (#446).
 
 ## experiments/hook-gated-signup - key facts (validated 2026-11-12, two runs, Pro org, one self-provisioned Micro per run, ap-southeast-1 requested)
 

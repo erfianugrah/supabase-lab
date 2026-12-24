@@ -51,6 +51,67 @@ and pooler-checkout.
   still runs. No open-loop step of either run reached it; the rule does not
   apply to the bursts (run 1: 48.3 % and 51.4 % non-200).
 
+## 2026-12-24 - EB01d runtime read and EB04 cold start
+
+Same org and region as the run below, a new Micro (ready 27 s), deleted by
+EB99 (DELETE 200, absent from `GET /projects` at once; 0 `ef-burst-`
+projects afterwards). `make run IDS=EB01,EB04,EB99`, defaults (30 cold
+invocations each after 60 s of no traffic, then 20 warm back-to-back).
+Evidence: `out/2026-12-24/run-2026-12-24T08-36-01-664Z.json` (4 pass, 0 fail).
+
+- EB01d: `eb-probe` reported `supabase-edge-runtime-1.79.1 (compatible with
+  Deno v2.1.4)`. 22 response headers, among them `x-served-by:
+  supabase-edge-runtime`, `x-deno-execution-id`, `x-sb-edge-region`,
+  `sb-gateway-version: 1`, `sb-jwt-alg: HS256`, `endpoint-load-metrics:
+  application_utilization:5,named_metrics.queue_depth:5`, `server:
+  cloudflare`.
+- Controls: `eb-noop` 20/20 200, p50 136 ms, p95 180 ms; `eb-rpc` p50 145
+  ms, p95 183 ms.
+- EB04, client-side total time from this Mac:
+
+| arm | n | p50 | p95 | p99 / max | new worker | worker < 1 s old |
+|---|---|---|---|---|---|---|
+| cold (60 s idle before each) | 30 | 326 ms | 18,516 ms | 19,005 ms | 11 (36.7 %) | 11 |
+| warm (back-to-back) | 20 | 113 ms | 174 ms | 174 ms | 1 (5.0 %) | 3 |
+
+- A 60 s idle gap did not retire the worker: the reported ages ran 5 ms,
+  60 s, 120 s, 180 s on one worker and then a new one started; the oldest
+  worker seen was 199.6 s. Split by the worker's age at request start
+  (derived from the 30 per-sample lines): new-worker answers 186 to 531 ms
+  (median 381 ms, n 11); answers from an existing worker median 258 ms
+  (n 19), 151 to 535 ms apart from the two below.
+- Two answers took 19,005 ms and 18,516 ms (samples 23 and 29), both from an
+  existing worker. Its age at request start was about 18.5 s more than the
+  60 s gap predicts (199.6 s after 120.8 s; 78.5 s after a 4 ms-old worker),
+  so the time passed before the handler ran, not in it or in a cold boot
+  (derived). Which layer held the request (gateway, supervisor, a suspended
+  worker resuming) was not determined. Both still returned 200. Do not quote
+  this tail as a cold-start cost.
+
+## 2026-12-24 - EB01, EB02 re-run (dated baseline)
+
+Org: the lab's Team-plan org through `PVLAB_ORG_PRO`. One Micro in
+ap-northeast-1, PostgreSQL 17.12, ready 22 s after the create call (EB01a),
+deleted by EB99 (DELETE 200); `make sweep` listed 0 `ef-burst-` projects
+afterwards. `make run IDS=EB01,EB02,EB99` with default knobs (25-800 req/s
+for 120 s each, one burst of 1,000 through 450 lanes). Evidence:
+`out/2026-12-24/run-2026-12-24T07-43-20-254Z.json` (4 pass, 0 fail). The
+runtime version and the full header set were not recorded by this run (EB01d
+was added after it).
+
+- Controls (EB01b/c, 20 sequential each): `eb-noop` 20/20 200, p50 126 ms,
+  p95 162 ms; `eb-rpc` 20/20 200 (rpc 200 x 20), p50 135 ms, p95 2,104 ms.
+  All answered from x-sb-edge-region ap-northeast-1, colo SIN.
+- EB02 `eb-noop` steps, p50/p95/p99 ms: 25/s 119/330/817; 50/s 115/156/355;
+  100/s 117/276/588; 200/s 116/168/325; 400/s 119/194/610; 800/s
+  122/167/346. 0 x 429 `RATE_LIMIT_EXCEEDED` at every rate; the only
+  non-200s were 8 empty-body 503s of 48,000 at 400/s (0.02 %). Same shape as
+  run 1 on 2026-11-04 (p50 ~110-130 ms, a few empty 503s, no 429).
+- The 1,000-request burst through 450 lanes was client-limited again: 554
+  answered 200, 446 got no HTTP answer (384 client_other, 56 socket, 6
+  timeout). It measures this Mac's sockets, not the platform; use 150 lanes
+  as run 2 did.
+
 ## 2026-11-04 - EB01-EB03 (run 1) and EB01, EB02 at higher rates (run 2)
 
 Harness: lab commit 9c57eea plus the uncommitted experiment. Org: the lab's
