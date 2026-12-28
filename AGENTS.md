@@ -4010,6 +4010,16 @@ Numbers: `RUNLOG.md`, artifacts `out/2026-10-08/`.
   `validation_failed` whose description is the full Response XML (2-4 kB,
   indistinguishable by tail). An email outside the provider's `domains` and an
   IdP-initiated Response (no `InResponseTo`) both signed in.
+- SAML, two providers on one project (AU06, 2026-12-28, Team org): provider A
+  signs in an email at provider B's domain. A Before User Created Postgres hook
+  that looks the email domain up in `auth.sso_domains` for the provider id in
+  `app_metadata.provider` (`sso:<uuid>`) refuses it (303 with the hook's
+  message) and lets in-domain users through; it does not run for a user that
+  already exists. An AFTER INSERT trigger on `auth.users` sees 0
+  `auth.identities` rows but already has `raw_app_meta_data.provider`; a
+  deferred constraint trigger sees the identity. Stock `supabase start` (CLI
+  3.7.0): `saml_enabled` false, metadata 404 `saml_provider_disabled`, no SAML
+  key in the config.
 - Not covered: Pro limit above 3, real IdPs (Okta/Entra), metadata URL refresh,
   encrypted assertions, real authenticators and Safari/Firefox, SAML on Free,
   and any server-side Auth outage (no lever; AU03c/e are client-side or

@@ -198,6 +198,65 @@ and did not read the stored value. A separate ad-hoc check on 2026-11-12 at
 about 03:24 UTC, outside the harness and with no artifact, on another
 throwaway Pro project (deleted with 200), showed the same order as W.
 
+## AU06 - several SAML providers in one project: domain gate in a Before User Created hook, trigger visibility (run 2026-12-28 01:50 UTC, artifact `out/2026-12-28/run-2026-12-28T01-50-37-889Z.json`)
+
+Team org, Micro, ap-southeast-1, n=1 per cell. Two SAML providers on one
+project (A domain `a-corp.pvlab.test`, B domain `b-corp.pvlab.test`, separate
+IdP keys), lab-signed Responses as in AU04. Question: with one SAML
+provider per tenant, can a hook keep each provider to its own domains, and can
+a trigger on `auth.users` read the identity row?
+
+Prior art cited, not re-run: AU04 (out-of-domain email signs in, one
+provider); sso-authentik Run 7, 2026-12-21 (email change at the IdP updates
+`identity_data` but not `auth.users.email`; one email through N providers
+gives N users); hook rejection of email signups and hook only on the
+create-account decision (data-surface-lockdown 2026-09-03, auth-end-to-end).
+
+| cell | result |
+|---|---|
+| AU06a setup | both providers 201; log table, an AFTER INSERT trigger and a `deferrable initially deferred` constraint trigger on `auth.users`, and the hook function all created by the Management API SQL endpoint (201): `postgres` can create both trigger kinds on `auth.users` |
+| AU06b+c AFTER INSERT trigger | saw 0 `auth.identities` rows for the new user; `raw_app_meta_data->>'provider'` already the provider the user came through, `email_confirmed_at` null, `is_sso_user` true (4 of 4 new users: 2 in AU06b, 2 in AU06c; 3 through A, 1 through B; counted from the log rows, corrected 2026-12-28 from "hook off ... provider A") |
+| AU06b+c deferred constraint trigger | saw 1 identity row, with the provider the user came through (the same 4 users) |
+| AU06b hook off, out-of-domain email through A | `mallory@b-corp...` signed in through provider A; session email as asserted |
+| AU06c hook on, out-of-domain new user through A | refused: 303 redirect carrying the hook's own message (the hook returns 403); `auth.users` held 1 row for that email after the later B sign-in, so the A attempt left none |
+| AU06c hook on, in-domain new user through A | signed in |
+| AU06c hook on, existing out-of-domain user through A | `mallory@b-corp...` (created in AU06b) signed in again; the hook logged no call: the hook does not run for an existing user |
+| AU06c hook on, same email through its own provider B | signed in, one user for that email |
+| AU06c hook input | `user` keys `id, aud, role, email, phone, created_at, identities, updated_at, app_metadata, is_anonymous, user_metadata`; `app_metadata` `{provider: "sso:<uuid>", providers: ["sso:<uuid>"]}` |
+| AU06z | project delete 200, scratch removed; `au-` sweep empty |
+
+What it means:
+
+- A Before User Created hook can hold each SAML provider to its own domains:
+  read `app_metadata.provider`, strip `sso:`, look the email domain up in
+  `auth.sso_domains` for that provider id. It guards only account creation; a
+  user created before the hook was enabled keeps signing in.
+- An AFTER INSERT trigger on `auth.users` cannot see the identity row
+  (inserted later in the same transaction) but can read the provider from
+  `raw_app_meta_data`. A deferred constraint trigger runs at commit and sees it.
+- Matches the code read of supabase/auth `59ac1a40` (2026-12-26):
+  `internal/api/samlacs.go` never compares the email to the provider's
+  domains; `internal/api/external.go` inserts the user, then the identity, in
+  the ACS transaction; `internal/api/hooks.go` runs the hook only on
+  `CreateAccount`.
+
+Local CLI stack (same day, CLI 3.7.0, `supabase start` with only Postgres,
+Auth, Kong and PostgREST; probe script local only):
+`/auth/v1/settings` `saml_enabled` false; `GET /auth/v1/sso/saml/metadata`
+404 `saml_provider_disabled`; the generated `config.jsonc` has a
+`hook.before_user_created` block and no SAML key, and the CLI source
+(`apps/cli/src/commands/start/services/gotrue.service.ts`, supabase/cli
+`b42c8917`) sets hook env vars and no `GOTRUE_SAML_*`. `POST
+/auth/v1/admin/sso/providers` with a metadata URL went on to fetch it (400
+`saml_metadata_fetch_failed`) rather than refusing for SAML being off;
+registering from metadata XML locally was not tried. The hook and triggers can
+be tested locally; SAML sign-in cannot on the stock stack. The self-hosted
+Docker stack with `GOTRUE_SAML_ENABLED` behaved like hosted (sso-authentik
+Runs 1-6).
+
+Not covered: Enterprise plan (Team mirrored), a real IdP (lab-signed), an
+HTTP hook, a later sign-in that changes the email (cited from Run 7).
+
 ## Cost and teardown
 
 By my count of runs, 16 `au-*` projects were created over the day (13

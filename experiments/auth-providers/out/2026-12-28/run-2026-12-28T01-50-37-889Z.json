@@ -1,0 +1,72 @@
+{
+  "startedAt": "2026-12-28T01:50:37.889Z",
+  "finishedAt": "2026-12-28T01:51:29.200Z",
+  "where": "local",
+  "region": "ap-southeast-1",
+  "ref": "<ref>",
+  "experiment": "auth-providers",
+  "labCommit": "e830d262",
+  "toolVersions": {
+    "bun": "1.3.14",
+    "psql": "psql (PostgreSQL) 19.0",
+    "pgbench": "pgbench (PostgreSQL) 19.0",
+    "openssl": "LibreSSL 3.3.6"
+  },
+  "results": [
+    {
+      "id": "AU06a",
+      "title": "AU06a: two SAML providers, log table, triggers on auth.users, hook function",
+      "status": "pass",
+      "detail": "saml_enabled 200 settled=true; providers A 201, B 201; setup SQL 201",
+      "measurements": {
+        "provider_a": "a547bbe1-a8d0-4fb5-ab93-052975dca6b1",
+        "provider_b": "edbfc495-5eea-4722-a4b7-ba3ebdb1de89",
+        "setup_sql_status": 201
+      },
+      "durationMs": 51311
+    },
+    {
+      "id": "AU06b",
+      "title": "AU06b: hook off - first sign-ins through provider A; what the triggers saw",
+      "status": "info",
+      "detail": "in-domain <email>: session (sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1, <email>) | out-of-domain <email> via A: session (sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1, <email>) | log <email>: after_insert:prov=sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1,ident=0,{\"confirmed\":false,\"is_sso_user\":true} ; deferred:prov=sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1,ident=1,[\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\"] | log <email>: after_insert:prov=sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1,ident=0,{\"confirmed\":false,\"is_sso_user\":true} ; deferred:prov=sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1,ident=1,[\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\"]",
+      "measurements": {
+        "in_domain_signed_in": "true",
+        "out_of_domain_signed_in": "true",
+        "out_of_domain_session_email": "<email>",
+        "after_insert_identities_visible": 0,
+        "after_insert_provider": "sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1",
+        "after_insert_detail": "{\"confirmed\":false,\"is_sso_user\":true}",
+        "deferred_identities_visible": 1,
+        "deferred_detail": "[\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\"]"
+      },
+      "durationMs": 51311
+    },
+    {
+      "id": "AU06c",
+      "title": "AU06c: hook on - out-of-domain refused? in-domain allowed? existing user? hook input",
+      "status": "info",
+      "detail": "hook PATCH 200 | <email> via A: 303  AU06: email domain is not registered for this SSO provider | <email> via A: session (sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1, <email>) | existing <email> via A: session (sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1, <email>) | <email> via B: session (sso:edbfc495-5eea-4722-a4b7-ba3ebdb1de89, <email>) | log <email>: hook:prov=sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1,ident=-,{\"user_keys\":[\"id\",\"aud\",\"role\",\"email\",\"phone\",\"created_at\",\"identities\",\"updated_at\",\"app_metadata\",\"is_anonymous\",\"user_metadata\"],\"app_metadata\":{\"provider\":\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\",\"providers\":[\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\"]}} ; hook:prov=sso:edbfc495-5eea-4722-a4b7-ba3ebdb1de89,ident=-,{\"user_keys\":[\"id\",\"aud\",\"role\",\"email\",\"phone\",\"created_at\",\"identities\",\"updated_at\",\"app_metadata\",\"is_anonymous\",\"user_metadata\"],\"app_metadata\":{\"provider\":\"sso:edbfc495-5eea-4722-a4b7-ba3ebdb1de89\",\"providers\":[\"sso:edbfc495-5eea-4722-a4b7-ba3ebdb1de89\"]}} ; after_insert:prov=sso:edbfc495-5eea-4722-a4b7-ba3ebdb1de89,ident=0,{\"confirmed\":false,\"is_sso_user\":true} ; deferred:prov=sso:edbfc495-5eea-4722-a4b7-ba3ebdb1de89,ident=1,[\"sso:edbfc495-5eea-4722-a4b7-ba3ebdb1de89\"] | log <email>: hook:prov=sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1,ident=-,{\"user_keys\":[\"id\",\"aud\",\"role\",\"email\",\"phone\",\"created_at\",\"identities\",\"updated_at\",\"app_metadata\",\"is_anonymous\",\"user_metadata\"],\"app_metadata\":{\"provider\":\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\",\"providers\":[\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\"]}} ; after_insert:prov=sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1,ident=0,{\"confirmed\":false,\"is_sso_user\":true} ; deferred:prov=sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1,ident=1,[\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\"] | log <email> (all): after_insert:prov=sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1,ident=0,{\"confirmed\":false,\"is_sso_user\":true} ; deferred:prov=sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1,ident=1,[\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\"]",
+      "measurements": {
+        "hook_patch_status": 200,
+        "out_of_domain_new_user_signed_in": "false",
+        "out_of_domain_new_user_outcome": "303  AU06: email domain is not registered for this SSO provider",
+        "in_domain_new_user_signed_in": "true",
+        "existing_out_of_domain_user_signed_in": "true",
+        "existing_user_hook_rows": 0,
+        "same_email_own_provider_signed_in": "true",
+        "eve_users_after": 1,
+        "hook_input_provider": "sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1",
+        "hook_input_detail": "{\"user_keys\":[\"id\",\"aud\",\"role\",\"email\",\"phone\",\"created_at\",\"identities\",\"updated_at\",\"app_metadata\",\"is_anonymous\",\"user_metadata\"],\"app_metadata\":{\"provider\":\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\",\"providers\":[\"sso:a547bbe1-a8d0-4fb5-ab93-052975dca6b1\"]}}"
+      },
+      "durationMs": 51311
+    },
+    {
+      "id": "AU06z",
+      "title": "AU06z: cleanup",
+      "status": "info",
+      "detail": "project delete HTTP 200; scratch dir removed",
+      "durationMs": 51311
+    }
+  ]
+}
