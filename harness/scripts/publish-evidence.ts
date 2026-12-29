@@ -26,6 +26,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { renderFacts } from "../src/facts";
+import { redactIpShapes } from "../src/ip-shape";
 import { learn, leftovers, redactNames, throwawayPrefixes } from "../src/redact-names";
 import type { RunArtifact } from "../src/types";
 
@@ -85,6 +86,10 @@ export function redact(
   };
   for (const a of vantage.filter(Boolean)) sub(a, "<vantage-ip>");
   for (const a of other.filter(Boolean)) sub(a, "<addr>");
+  // Addresses nobody listed (#454): a raw error carries the database's own
+  // IPv6 (`connect ECONNREFUSED [<v6>]:5432`) that no literal above anticipates.
+  // By shape, with the same allowlist the build-time scan uses (src/ip-shape.ts).
+  out = redactIpShapes(out, { v4: true });
   return out
     .replace(/\bdb\.[a-z]{20}\.supabase\.co\b/g, "db.<ref>.supabase.co")
     .replace(/\b[a-z]{20}\.supabase\.co\b/g, "<ref>.supabase.co")
