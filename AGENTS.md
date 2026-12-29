@@ -403,6 +403,16 @@ Measured (micro, ap-southeast-1; evidence/20260731-175026/REPORT.md):
   Lambda on 6543 (failure mode: `timeout expired`, not a refusal).
 - Direct endpoint is IPv6-only; from an IPv4-only VPC there is no
   public-direct path (IPv4 add-on exists but is moot under PrivateLink).
+- A second VPC reaches the one endpoint with no second endpoint, over a
+  transit gateway (T27, 2026-08-07, n=1: 5432 and 6543 both connected,
+  queries 36 ms / 21 ms) and over peering (T24). What carried it: a gateway
+  attachment per VPC, routes both ways, the PHZ associated with the second
+  VPC and an SG rule for its CIDR. Certificate verification was off in that
+  probe, so verify-full from the second VPC is unmeasured. Cross-region
+  (inter-region gateway peering into the endpoint VPC) is untested; AWS's
+  resource-endpoint docs only describe on-premises access over VPN or Direct
+  Connect into that VPC (read 2026-12-29). Added 2026-12-29 after a prep
+  sheet called the gateway path untested because this block lacked it.
 
 ## experiments/http-tier-lockdown - key facts (validated 2026-08-02, toggle run 2026-08-07)
 
