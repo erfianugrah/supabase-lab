@@ -7706,3 +7706,26 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   `SUPABASE_ACCESS_TOKEN`, `PVLAB_ORG_TEAM`, `AUTHENTIK_URL`,
   `AUTHENTIK_TOKEN`, the fixture OIDC client env, `HOSTED_STATE` outside the
   repo); `lib/signin.ts` drives one sign-in plus REST, forge, hook and refresh.
+
+## experiments/pooler-login-burst - key facts (2026-12-29, Team org, 4XL, ap-southeast-1, image 17.12.0.012, PgBouncer 1.26.2; macOS load generator in Singapore; run cut off at S28)
+
+- **New TLS logins stall held dedicated-pooler connections; logins without TLS
+  did not** (full run 1): about 180 new TLS logins/s raised `SELECT 1` on held
+  6543 connections from about 9 ms to 51-57 ms p50 and 144-162 ms p99 (S04,
+  S23), direct 5432 from the same host flat, Postgres CPU under 7 %. Plaintext
+  at 189-243 logins/s (SCRAM + `auth_query` on every login) flat; TLS
+  handshake with no auth (S17) about 30 ms p50, 121 ms p99. n=2 for tls 200,
+  n=1 for the plaintext and tlsonly arms.
+- **"Client waiting" can be logins waiting for the password lookup**: at 400
+  and 800 attempted logins/s the `auth_query` pool (user `pgbouncer`,
+  database `postgres`, pool size 32) reached 999 waiting vs 121 in the
+  application pool; the `user` label separates them.
+- **Metrics API `pgbouncer_*` and per-core CPU values refresh every 60-63.5 s**
+  (3 s scrapes, 41 changes); no finer resolution from that endpoint.
+- The dedicated pooler image ships one PgBouncer process (`;so_reuseport = 0`
+  commented in `pgbouncer.ini.j2`, one `pgbouncer.service`); the version
+  comes from `nix/pgbouncer.nix`, not `ansible/vars.yml`, on 17.12 images.
+- Vantage limit: this Mac fails connects locally above about 180 (TLS) to 240
+  (plaintext) per second (`Unknown system error -65534`, `ENETUNREACH`); higher
+  steps are not pooler limits. Rates near 400/s need an in-region Linux load
+  generator.
