@@ -330,10 +330,23 @@ from the API: transaction mode, `reserve_pool_size` 1, `server_idle_timeout`
 H3 supported. In all three cold bursts the server-connection count rose in a
 straight line, about 10 per 100 ms poll (2-4 at +20-33 ms, 13-14 at +122-135
 ms, 23-24 at +223-235 ms, 32 at +323-335 ms), so about 10 ms per new server
-connection, one after another. The Small smoke run showed the same step
-(about 11 ms per connection from the completion ranks), so the step did not
-shrink with 8x the compute. The pool stopped at 32 on 4XL, the same
-`pool_size` 32 the Metrics API reported in full run 1.
+connection, one after another. On the same measure (growth over time to
+peak) the Small smoke run gave 66.4 connections/s, about 15 ms per connection
+(one try, 14 steps at 100 ms polls; its completion ranks suggest about 11 ms),
+so 4XL opened connections about 1.5x faster but still one at a time.
+(Corrected 2026-12-29 after an independent check: this read first compared
+Small's completion-rank figure with 4XL's poll figure and said the step "did
+not shrink".) The pool stopped at 32 on 4XL, the same `pool_size` 32 the
+Metrics API reported in full run 1.
+
+Probe errors (7 lines, none inside a burst window): Postgres restarted at
+10:45:49, 5 s after the project reported healthy and 21 s before the first
+burst (5 lines: "the database system is shutting down", including PgBouncer's
+cached `server_login_retry` error); one connect timeout at 10:46:04 while it
+recovered; one "terminating connection due to administrator command" on a
+dedicated probe at 10:46:43, the pair 3 cold reset hitting the probe's server
+connection. Why Postgres restarted right after provisioning is not
+established.
 
 How much of the wait that explains: the cold penalty is the growth time, about
 0.3 s for 31 connections, felt mostly by the first wave (first 26 arrivals
@@ -344,8 +357,10 @@ need about 8 rounds, about 1.6 s, which is the max in both cold and warm runs.
 A pool pre-grown with `min_pool_size` would remove only the first part, and
 only when the pool had shrunk (idle server connections close after
 `server_idle_timeout` 600 s and are recycled after `server_lifetime` 3600 s).
-The 6543 probes waited behind the burst (p99 1.56-1.67 s) while direct probes
-stayed at p99 35-56 ms, so the queueing is in the pooler, not Postgres.
+The slowest 6543 probes waited behind the burst for 1.56-1.67 s (about 37
+probe samples per burst window, so this is the slowest one or two, not a
+stable p99; p50 stayed 8.7-10.2 ms) while direct probes stayed at p99 35-56
+ms, so the queueing is in the pooler, not Postgres.
 
 ### Full run, arm B - 2026-12-29 10:47-10:58 UTC (4XL, image 17.12.0.012)
 
