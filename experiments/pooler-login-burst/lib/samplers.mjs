@@ -54,7 +54,7 @@ export function startActivitySampler({ target, file, intervalMs = 2000 }) {
       const t = Date.now();
       try {
         if (!c) {
-          c = new pg.Client({ host: target.host, port: target.port, user: target.user, password: process.env.PGPASSWORD, database: "postgres", ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 15000, query_timeout: 15000 });
+          c = new pg.Client({ application_name: "plb-direct-activity", host: target.host, port: target.port, user: target.user, password: process.env.PGPASSWORD, database: "postgres", ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 15000, query_timeout: 15000 });
           c.on("error", () => {});
           await c.connect();
         }

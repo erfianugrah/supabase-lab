@@ -218,3 +218,166 @@ timer) is not established. (Audit after the control run: this paragraph
 first called the tail new and left out S06, S18, S19 and S25.)
 
 Cleanup: DELETE 200, verified absent at 06:11 UTC (about 18 minutes).
+
+## Round 2 arms - method (results below, 2026-12-29)
+
+Two arms added to the same harness (`./run.sh --arm pool-growth`,
+`./run.sh --arm supavisor`; `--dry-run` prints the plan with no network,
+`--smoke` shrinks both). Each
+creates and deletes its own throwaway project exactly like the original run,
+including the SIGINT/SIGTERM/SIGHUP cleanup. Results go to
+`out/pga-<stamp>/` and `out/svp-<stamp>/`; raw per-client records and the
+server-connection poll go to the gitignored `evidence/`.
+
+### Arm A - pool growth under a query burst (dedicated pooler, transaction mode)
+
+Hypothesis (H3): when N clients that already hold pooler connections start a
+transaction at the same instant and the server pool holds fewer than N server
+connections, the clients wait while PgBouncer opens server connections one at
+a time per pool (PgBouncer 1.26.2, `src/objects.c` around line 1885, the gate
+on `new_server_list`; the `min_pool_size` top-up in `src/janitor.c` around line
+479 goes through the same gate). Line numbers are from a source read recorded
+in the card, not re-read here.
+
+Prediction: cold pool - per-query wait grows with arrival order and the
+server-connection count rises roughly linearly; pre-grown pool - wait near 0.
+
+Method: open N login-only clients through 6543 (`PGA_N`, default 260, lowered
+to `default_pool_size` when the Management API reports a smaller pool, and the
+summary says so); they hold no server connection. Four probes keep running
+(2 on 6543, 2 on direct 5432). COLD: from a direct session,
+`pg_terminate_backend` on every idle `postgres` backend that is not one of the
+harness's own direct sessions (every direct session sets `application_name` to
+`plb-direct-*`, every pooler session to `plb-ded-*`), wait 2 s. All clients
+then run `SELECT pg_sleep(0.2)` released from one barrier. WARM: 0.5 s later
+the same burst on the pool the cold burst grew. Three COLD/WARM pairs
+(`PGA_PAIRS`), 10 s apart. A direct connection polls the matching
+`pg_stat_activity` rows every 100 ms (total, active, and how many carry a
+`plb-ded-*` name). Per run the summary has wait (latency minus 200 ms) p50,
+p95, max, wait by arrival rank and by completion rank, the pool timeline, time
+to reach N server connections, implied open rate (growth divided by time to
+the peak count), and the probes' p50/p99 inside the burst window. The pooler
+settings from `GET /config/database/pgbouncer` are recorded at the start.
+
+Assumption, unverified offline: PgBouncer server connections appear in
+`pg_stat_activity` as `usename = 'postgres'` and are told apart from our own
+direct sessions only by `application_name`. The summary therefore includes a
+`pg_stat_activity` grouping (user, application name, state, address class) after
+login and after the first burst, so the filter can be checked against what it
+selects. `PGA_SRV_ADDR=local` adds a loopback-or-socket address condition.
+
+### Arm B - shared pooler under the same TLS login bursts
+
+Hypothesis (H4): the shared pooler (Supavisor) shows a different login-burst
+profile from the dedicated PgBouncer at the same offered rate. No prediction on
+direction; the arm measures it. Steps (new connection per attempt, TLS, SCRAM,
+`SELECT 1`, close), 60 s each (`SVP_DUR_S`), 30 s apart, at 100, 150 and 180
+attempts per second (`SVP_RATES`), interleaved: dedicated 100, shared 100,
+dedicated 150, shared 150, dedicated 180, shared 180. The shared pooler is
+used in transaction mode with user `postgres.<ref>`, host and port from
+`GET /config/database/pooler` (`SVP_SHARED_PORT` overrides the port, default
+6543). Two extra probe connections run `SELECT 1` every 100 ms on the shared
+pooler beside the dedicated and direct probes, so each step reports shared,
+dedicated and direct p50/p99/max, plus achieved rate, connect errors and the
+login latency distribution as in the original steps.
+
+### Vantage limits
+
+- The Mac driving the load cannot hold much above 180 TLS logins per second
+  (the original run's achieved rates plateau near 185-250 per second whatever
+  the offered rate), so arm B stops at 180.
+- The Metrics API refreshes about every 60 s (see above), so any pooler gauge
+  is one snapshot per step; arm A relies on `pg_stat_activity` at 100 ms for the
+  pool timeline, not on the Metrics API.
+- Arm A needs the direct 5432 path to read `pg_stat_activity`; if it is
+  unreachable from the vantage the arm stops with that message.
+- Output passes through a shape redactor (addresses, supabase hostnames,
+  ref-shaped tokens, known secrets) on top of the original scrub; the
+  `pg_stat_activity` grouping carries an address class, never an address.
+
+## Round 2 runs
+
+### Smoke runs - 2026-12-29 10:40-10:43 UTC (Small, image 17.12.0.012, PgBouncer 1.26.2)
+
+`out/smoke-pga-20261229-104030/`, `out/smoke-svp-20261229-104211/`; both
+projects deleted and verified absent. The filter assumption above holds:
+PgBouncer server connections show up as `usename = 'postgres'` over loopback
+carrying the client's `application_name` (`plb-ded-*`), and the `auth_query`
+connections as `usename = 'pgbouncer'`, which the filter leaves out. The
+Management API does not return `default_pool_size` for this project, so N is
+not lowered; the pool plateau shows the size instead (15 on Small). The cold
+reset leaves 1 server connection, not 0: the dedicated probe takes one back
+within the 2 s pause. `pg_terminate_backend` on idle server connections caused
+0 probe errors (497 samples). The first launch failed before creating anything
+(`node_modules` missing in a fresh worktree, carded as dotfiles#1730).
+
+### Full run, arm A - 2026-12-29 10:44-10:47 UTC (4XL, image 17.12.0.012, PgBouncer 1.26.2)
+
+`out/pga-20261229-104411/`; N 260 (260 opened, 0 failed), 3 cold/warm pairs,
+`SELECT pg_sleep(0.2)`, project deleted and verified absent. Pooler settings
+from the API: transaction mode, `reserve_pool_size` 1, `server_idle_timeout`
+600, `server_lifetime` 3600, `query_wait_timeout` 80.
+
+| pair | kind | wait p50 / p95 / max (ms) | pool before -> peak | time to peak (ms) | first 26 arrivals wait p50 (ms) |
+|---|---|---|---|---|---|
+| 1 | cold | 876.7 / 1626.8 / 1692.8 | 1 -> 32 | 323 | 131.6 |
+| 1 | warm | 814.1 / 1420.2 / 1618.8 | 32 -> 32 | - | 17.4 |
+| 2 | cold | 877.3 / 1626.6 / 1692.4 | 1 -> 32 | 324 | 159.7 |
+| 2 | warm | 819.6 / 1422.3 / 1620.6 | 32 -> 32 | - | 19.1 |
+| 3 | cold | 876.0 / 1624.0 / 1689.8 | 1 -> 32 | 335 | 218.4 |
+| 3 | warm | 814.1 / 1424.8 / 1622.0 | 32 -> 32 | - | 12.5 |
+
+H3 supported. In all three cold bursts the server-connection count rose in a
+straight line, about 10 per 100 ms poll (2-4 at +20-33 ms, 13-14 at +122-135
+ms, 23-24 at +223-235 ms, 32 at +323-335 ms), so about 10 ms per new server
+connection, one after another. The Small smoke run showed the same step
+(about 11 ms per connection from the completion ranks), so the step did not
+shrink with 8x the compute. The pool stopped at 32 on 4XL, the same
+`pool_size` 32 the Metrics API reported in full run 1.
+
+How much of the wait that explains: the cold penalty is the growth time, about
+0.3 s for 31 connections, felt mostly by the first wave (first 26 arrivals
+waited 132-218 ms cold against 13-19 ms warm) and adding about 60 ms at p50 and
+200 ms at p95 across the burst. The rest of the wait is the pool cap: 260
+clients each holding a server connection for 200 ms through 32 connections
+need about 8 rounds, about 1.6 s, which is the max in both cold and warm runs.
+A pool pre-grown with `min_pool_size` would remove only the first part, and
+only when the pool had shrunk (idle server connections close after
+`server_idle_timeout` 600 s and are recycled after `server_lifetime` 3600 s).
+The 6543 probes waited behind the burst (p99 1.56-1.67 s) while direct probes
+stayed at p99 35-56 ms, so the queueing is in the pooler, not Postgres.
+
+### Full run, arm B - 2026-12-29 10:47-10:58 UTC (4XL, image 17.12.0.012)
+
+`out/svp-20261229-104700/`; shared pooler in transaction mode on 6543, project
+deleted and verified absent. Connect = TLS + SCRAM login + `SELECT 1`, worst
+load process; probes are `SELECT 1` on held connections.
+
+| step | target | offered/s | ok/s | errors | connect p50 / p95 / p99 (ms) | shared probe p50 | dedicated probe p50 / p99 | direct probe p50 |
+|---|---|---|---|---|---|---|---|---|
+| V01 | dedicated | 100 | 100 | 0 | 117.1 / 180.8 / 252.2 | 7.34 | 12.77 / 35.72 | 10.54 |
+| V02 | shared | 100 | 100 | 0 | 40.1 / 46.2 / 48.6 | 7.45 | 9.4 / 17.42 | 9.11 |
+| V03 | dedicated | 150 | 150 | 0 | 139.5 / 207 / 274.7 | 7.49 | 17.23 / 54.06 | 10.51 |
+| V04 | shared | 150 | 150 | 0 | 49.2 / 55.6 / 59.1 | 7.44 | 9.65 / 19.13 | 9.54 |
+| V05 | dedicated | 180 | 176.4 | 210 | 195.2 / 276 / 326 | 7.52 | 29.82 / 79.34 | 10.6 |
+| V06 | shared | 180 | 180 | 0 | 42.5 / 559.2 / 3062 | 7.54 | 9.46 / 17.73 | 9.18 |
+
+At 100 and 150 logins per second, which the vantage holds cleanly, the shared
+pooler logged clients in at 40-49 ms p50 (p99 under 60 ms) against 117-140 ms
+p50 (p99 250-275 ms) on the dedicated pooler. Held-connection round trips were
+within 2-3 ms of each other at idle (shared probe 7.3-7.5 ms, dedicated 9.4-9.7
+ms in the shared steps), so the gap is login work, not network distance. The
+dedicated probe's p50 rose with the login rate (12.8, 17.2, 29.8 ms) while the
+shared and direct probes stayed flat: logins slow down queries on held
+connections in the single PgBouncer process. Why the shared pooler logs in
+faster is not measured here; Supavisor caching auth secrets (no `auth_query`
+round trip per login) and running on many cores would fit, untested.
+
+180/s is the vantage edge (see "Vantage limits"): the 210 dedicated errors are
+`connect Unknown system error -65534` raised on this Mac, the same local error
+full run 1 hit from about 180/s, and the shared step's tail (p99 3.06 s, 310
+logins in flight at the worst moment, 0 errors) is not attributed to either
+side. Login rates of several hundred per second and above need an in-region
+Linux load generator.
+Load generator CPU stayed at 9-12% of one core and event-loop lag p99 under
+7 ms in every step.

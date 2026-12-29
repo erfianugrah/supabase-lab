@@ -30,7 +30,7 @@ let skipped = 0;
 let inflight = 0;
 let inflightMax = 0;
 
-const pgOpts = (ssl) => ({ host, port, user, password: process.env.PGPASSWORD, database: "postgres", ssl: ssl ? { rejectUnauthorized: false } : false, connectionTimeoutMillis: 10000, query_timeout: 15000 });
+const pgOpts = (ssl) => ({ application_name: process.env.PLB_APP || undefined, host, port, user, password: process.env.PGPASSWORD, database: "postgres", ssl: ssl ? { rejectUnauthorized: false } : false, connectionTimeoutMillis: 10000, query_timeout: 15000 });
 
 async function oneLogin(ssl) {
   attempts++;

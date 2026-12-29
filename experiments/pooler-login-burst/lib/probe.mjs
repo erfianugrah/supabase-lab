@@ -7,6 +7,7 @@
 // password only through PGPASSWORD. Stops on SIGTERM after flushing.
 import { createWriteStream } from "node:fs";
 import pg from "pg";
+import { appNameFor } from "./arms.mjs";
 
 const targets = JSON.parse(process.env.PLB_TARGETS ?? "[]");
 const perPath = Number(process.env.PLB_CONNS_PER_PATH ?? 2);
@@ -20,7 +21,7 @@ async function runOne(pi, ci, phaseMs) {
   const t = targets[pi];
   let client = null;
   const connect = async () => {
-    client = new pg.Client({ host: t.host, port: t.port, user: t.user, password: process.env.PGPASSWORD, database: "postgres", ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 15000, query_timeout: 30000 });
+    client = new pg.Client({ application_name: appNameFor(t.label, "probe"), host: t.host, port: t.port, user: t.user, password: process.env.PGPASSWORD, database: "postgres", ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 15000, query_timeout: 30000 });
     client.on("error", () => {});
     await client.connect();
   };

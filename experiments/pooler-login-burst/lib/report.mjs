@@ -38,7 +38,7 @@ export function stepRow(step, probe, metrics, activity, restMs) {
   return {
     id: step.id, variant: step.variant, target_rate: step.rate, rep: step.rep, t_start: step.t_start, t_end: step.t_end,
     load: step.load,
-    probe: { pooler_6543: latSummary(byPath(w, 0)), comparison: latSummary(byPath(w, 1)), probe_errors: perr, pooler_6543_rest_after: latSummary(byPath(rest, 0)), comparison_rest_after: latSummary(byPath(rest, 1)) },
+    probe: { pooler_6543: latSummary(byPath(w, 0)), comparison: latSummary(byPath(w, 1)), probe_errors: perr, pooler_6543_rest_after: latSummary(byPath(rest, 0)), comparison_rest_after: latSummary(byPath(rest, 1)), ...(probe.samples.some((x) => x[1] === 2) ? { shared: latSummary(byPath(w, 2)), shared_rest_after: latSummary(byPath(rest, 2)) } : {}) },
     metrics: metricsWindow(metrics, step.t_start, step.t_end),
     activity: activityWindow(activity, step.t_start, step.t_end),
   };

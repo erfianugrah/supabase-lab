@@ -7734,3 +7734,16 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   (plaintext) per second (`Unknown system error -65534`, `ENETUNREACH`); higher
   steps are not pooler limits. Rates near 400/s need an in-region Linux load
   generator.
+- **Round 2 (2026-12-29 10:44-10:58, work-supabase-lab#455)**: a cold
+  dedicated pool grows in a straight line, about 10 ms per new server
+  connection (1 to 32 in 323-335 ms, three bursts; about 11 ms on Small), and
+  stops at `pool_size` 32 on 4XL. With 260 clients each holding a connection
+  for 200 ms, cold cost about 60 ms at p50 and 200 ms at p95 over warm (first
+  26 arrivals 132-218 ms vs 13-19 ms); the rest of the 1.6 s max is the pool
+  cap, so a pre-grown pool (`min_pool_size`) removes only the growth part. The
+  API does not return `default_pool_size`. Shared pooler (transaction, 6543)
+  logins at 100-150/s: 40-49 ms p50, p99 under 60 ms, vs 117-140 ms p50 and
+  250-275 ms p99 on the dedicated pooler, held-connection round trips within
+  2-3 ms of each other; the dedicated probe p50 rose with login rate (12.8,
+  17.2, 29.8 ms) while shared stayed flat. Why the shared pooler logs in faster
+  is not measured.

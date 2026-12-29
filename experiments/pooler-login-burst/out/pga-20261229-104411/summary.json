@@ -1,0 +1,2419 @@
+{
+ "facts": {
+  "mode": "pool-growth",
+  "stamp": "20261229-104411",
+  "plan": "team (lab org)",
+  "region": "ap-southeast-1",
+  "size": "4xlarge",
+  "vantage": "darwin arm64, 10 cores, node v26.15.1; comparison via direct_5432",
+  "config": {
+   "durS": 60,
+   "restS": 30,
+   "warmS": 20,
+   "reps": 2,
+   "rates": [
+    50,
+    100,
+    200,
+    400,
+    800
+   ],
+   "tlsonlyRates": [
+    200,
+    400,
+    800
+   ]
+  },
+  "healthy_s": 167,
+  "image": {
+   "app_version": "supabase-postgres-<ip>",
+   "eligibility_http": 200,
+   "db_version": "<ip>",
+   "postgres_engine": "17",
+   "release_channel": "ga"
+  },
+  "pgbouncer": {
+   "resolved": true,
+   "tag": "<ip>",
+   "commit_sha": "29a3c686fa87d94292a93b904f14b79e301bcf51",
+   "pgbouncer_release": "1.26.2",
+   "version_path": "nix/pgbouncer.nix (tag)",
+   "ini_path": "ansible/files/pgbouncer_config/pgbouncer.ini.j2",
+   "ini_auth_type": "scram-sha-256",
+   "ini_auth_query": "SELECT * FROM pgbouncer.get_auth($1)",
+   "ini_so_reuseport_enabled": false,
+   "ini_default_pool_size": "15",
+   "note": "bundled version per source at the image tag; the running process was not asked for its version"
+  },
+  "pooler_config": {
+   "ignore_startup_parameters": "options,extra_float_digits",
+   "pool_mode": "transaction",
+   "server_idle_timeout": 600,
+   "server_lifetime": 3600,
+   "query_wait_timeout": 80,
+   "reserve_pool_size": 1
+  },
+  "comparison_path": "direct_5432",
+  "comparison_reason": "direct host resolves AAAA 1, A 0; direct 5432 reachable from this vantage",
+  "plaintext": {
+   "accepted": true,
+   "detail": ""
+  },
+  "pgbouncer_families": [
+   "pgbouncer_cached_dns_names",
+   "pgbouncer_cached_dns_zones",
+   "pgbouncer_config_max_client_connections",
+   "pgbouncer_config_max_user_connections",
+   "pgbouncer_databases",
+   "pgbouncer_databases_current_connections",
+   "pgbouncer_databases_disabled",
+   "pgbouncer_databases_max_connections",
+   "pgbouncer_databases_paused",
+   "pgbouncer_databases_pool_size",
+   "pgbouncer_free_clients",
+   "pgbouncer_free_servers",
+   "pgbouncer_in_flight_dns_queries",
+   "pgbouncer_login_clients",
+   "pgbouncer_pools",
+   "pgbouncer_pools_client_active_cancel_connections",
+   "pgbouncer_pools_client_active_connections",
+   "pgbouncer_pools_client_maxwait_seconds",
+   "pgbouncer_pools_client_waiting_cancel_connections",
+   "pgbouncer_pools_client_waiting_connections",
+   "pgbouncer_pools_server_active_cancel_connections",
+   "pgbouncer_pools_server_active_connections",
+   "pgbouncer_pools_server_being_canceled_connections",
+   "pgbouncer_pools_server_idle_connections",
+   "pgbouncer_pools_server_login_connections",
+   "pgbouncer_pools_server_testing_connections",
+   "pgbouncer_pools_server_used_connections",
+   "pgbouncer_stats_client_wait_seconds_total",
+   "pgbouncer_stats_queries_duration_seconds_total",
+   "pgbouncer_stats_queries_pooled_total",
+   "pgbouncer_stats_received_bytes_total",
+   "pgbouncer_stats_sent_bytes_total",
+   "pgbouncer_stats_server_in_transaction_seconds_total",
+   "pgbouncer_stats_sql_transactions_pooled_total",
+   "pgbouncer_up",
+   "pgbouncer_used_clients",
+   "pgbouncer_used_servers",
+   "pgbouncer_users",
+   "pgbouncer_version_info",
+   "process_cpu_seconds_total"
+  ],
+  "probe_error_lines": 7,
+  "probe_samples": 2494,
+  "activity_samples": 36,
+  "metrics_scrapes": 24,
+  "host_drift_ms": 1,
+  "cleanup": {
+   "deleted": true,
+   "delete_http": 200,
+   "verified_absent": true
+  },
+  "arm": "pool-growth",
+  "n": 260,
+  "n_requested": 260,
+  "n_note": "pool size not reported by the API; N left as requested, check the server-conn timeline for a plateau below N",
+  "pairs": 3,
+  "sql": "SELECT pg_sleep(0.2)",
+  "filter_sql": "backend_type = 'client backend'\n  and pid <> pg_backend_pid()\n  and usename = 'postgres'\n  and coalesce(application_name, '') NOT LIKE 'plb-direct-%'",
+  "clients_opened": 260,
+  "clients_failed": 0,
+  "max_client_conn_ok": "unknown",
+  "pool_before": [
+   {
+    "kind": "cold",
+    "pair": 1,
+    "total": 1,
+    "active": 0,
+    "named": 1
+   },
+   {
+    "kind": "warm",
+    "pair": 1,
+    "total": 32,
+    "active": 0,
+    "named": 32
+   },
+   {
+    "kind": "cold",
+    "pair": 2,
+    "total": 1,
+    "active": 0,
+    "named": 1
+   },
+   {
+    "kind": "warm",
+    "pair": 2,
+    "total": 32,
+    "active": 0,
+    "named": 32
+   },
+   {
+    "kind": "cold",
+    "pair": 3,
+    "total": 1,
+    "active": 0,
+    "named": 1
+   },
+   {
+    "kind": "warm",
+    "pair": 3,
+    "total": 32,
+    "active": 0,
+    "named": 32
+   }
+  ],
+  "discovery_pg_stat_activity": {
+   "after_login": [
+    {
+     "usename": "pgbouncer",
+     "application_name": "",
+     "state": "idle",
+     "addr_kind": "loopback",
+     "backend_type": "client backend",
+     "n": 3
+    },
+    {
+     "usename": "postgres",
+     "application_name": "plb-ded-probe",
+     "state": "idle",
+     "addr_kind": "loopback",
+     "backend_type": "client backend",
+     "n": 2
+    },
+    {
+     "usename": "postgres",
+     "application_name": "plb-direct-probe",
+     "state": "idle",
+     "addr_kind": "other",
+     "backend_type": "client backend",
+     "n": 2
+    },
+    {
+     "usename": "authenticator",
+     "application_name": "PostgREST 17.2",
+     "state": "idle",
+     "addr_kind": "loopback",
+     "backend_type": "client backend",
+     "n": 1
+    },
+    {
+     "usename": "postgres",
+     "application_name": "pg_net 0.20.4",
+     "state": "idle",
+     "addr_kind": "socket",
+     "backend_type": "pg_net 0.20.4 worker",
+     "n": 1
+    },
+    {
+     "usename": "postgres",
+     "application_name": "plb-direct-activity",
+     "state": "idle",
+     "addr_kind": "other",
+     "backend_type": "client backend",
+     "n": 1
+    },
+    {
+     "usename": "postgres",
+     "application_name": "plb-direct-poll",
+     "state": "idle",
+     "addr_kind": "other",
+     "backend_type": "client backend",
+     "n": 1
+    },
+    {
+     "usename": "supabase_admin",
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "logical replication launcher",
+     "n": 1
+    },
+    {
+     "usename": "supabase_admin",
+     "application_name": "pg_cron scheduler",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "pg_cron launcher",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "autovacuum launcher",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "checkpointer",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "archiver",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "walwriter",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "background writer",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "walsummarizer",
+     "n": 1
+    }
+   ],
+   "after_first_burst": [
+    {
+     "usename": "postgres",
+     "application_name": "plb-ded-probe",
+     "state": "idle",
+     "addr_kind": "loopback",
+     "backend_type": "client backend",
+     "n": 25
+    },
+    {
+     "usename": "postgres",
+     "application_name": "plb-ded-client",
+     "state": "idle",
+     "addr_kind": "loopback",
+     "backend_type": "client backend",
+     "n": 7
+    },
+    {
+     "usename": "pgbouncer",
+     "application_name": "",
+     "state": "idle",
+     "addr_kind": "loopback",
+     "backend_type": "client backend",
+     "n": 3
+    },
+    {
+     "usename": "postgres",
+     "application_name": "plb-direct-probe",
+     "state": "idle",
+     "addr_kind": "other",
+     "backend_type": "client backend",
+     "n": 2
+    },
+    {
+     "usename": "authenticator",
+     "application_name": "PostgREST 17.2",
+     "state": "idle",
+     "addr_kind": "loopback",
+     "backend_type": "client backend",
+     "n": 1
+    },
+    {
+     "usename": "postgres",
+     "application_name": "pg_net 0.20.4",
+     "state": "idle",
+     "addr_kind": "socket",
+     "backend_type": "pg_net 0.20.4 worker",
+     "n": 1
+    },
+    {
+     "usename": "postgres",
+     "application_name": "plb-direct-activity",
+     "state": "idle",
+     "addr_kind": "other",
+     "backend_type": "client backend",
+     "n": 1
+    },
+    {
+     "usename": "postgres",
+     "application_name": "plb-direct-poll",
+     "state": "idle",
+     "addr_kind": "other",
+     "backend_type": "client backend",
+     "n": 1
+    },
+    {
+     "usename": "supabase_admin",
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "logical replication launcher",
+     "n": 1
+    },
+    {
+     "usename": "supabase_admin",
+     "application_name": "pg_cron scheduler",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "pg_cron launcher",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "autovacuum launcher",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "checkpointer",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "archiver",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "walwriter",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "background writer",
+     "n": 1
+    },
+    {
+     "usename": null,
+     "application_name": "",
+     "state": null,
+     "addr_kind": "socket",
+     "backend_type": "walsummarizer",
+     "n": 1
+    }
+   ]
+  }
+ },
+ "runs": [
+  {
+   "kind": "cold",
+   "pair": 1,
+   "n": 260,
+   "sleep_ms": 200,
+   "window_ms": 1895,
+   "wait": {
+    "n": 260,
+    "errors": 0,
+    "p50": 876.69,
+    "p95": 1626.79,
+    "max": 1692.75,
+    "mean": 881.05
+   },
+   "wait_by_arrival_rank": [
+    {
+     "rank_from": 1,
+     "rank_to": 26,
+     "p50": 131.61,
+     "max": 518.89
+    },
+    {
+     "rank_from": 27,
+     "rank_to": 52,
+     "p50": 297.6,
+     "max": 516.45
+    },
+    {
+     "rank_from": 53,
+     "rank_to": 78,
+     "p50": 446.44,
+     "max": 613.6
+    },
+    {
+     "rank_from": 79,
+     "rank_to": 104,
+     "p50": 641.34,
+     "max": 1025.37
+    },
+    {
+     "rank_from": 105,
+     "rank_to": 130,
+     "p50": 824.9,
+     "max": 1028.35
+    },
+    {
+     "rank_from": 131,
+     "rank_to": 156,
+     "p50": 885.66,
+     "max": 1215.72
+    },
+    {
+     "rank_from": 157,
+     "rank_to": 182,
+     "p50": 1102.63,
+     "max": 1259.29
+    },
+    {
+     "rank_from": 183,
+     "rank_to": 208,
+     "p50": 1308.34,
+     "max": 1459.86
+    },
+    {
+     "rank_from": 209,
+     "rank_to": 234,
+     "p50": 1440.66,
+     "max": 1528.83
+    },
+    {
+     "rank_from": 235,
+     "rank_to": 260,
+     "p50": 1626.79,
+     "max": 1692.75
+    }
+   ],
+   "wait_by_completion_rank": [
+    {
+     "done_rank_from": 1,
+     "done_rank_to": 26,
+     "done_offset_ms_max": 434,
+     "wait_p50": 131.61
+    },
+    {
+     "done_rank_from": 27,
+     "done_rank_to": 52,
+     "done_offset_ms_max": 602,
+     "wait_p50": 297.6
+    },
+    {
+     "done_rank_from": 53,
+     "done_rank_to": 78,
+     "done_offset_ms_max": 745,
+     "wait_p50": 470.19
+    },
+    {
+     "done_rank_from": 79,
+     "done_rank_to": 104,
+     "done_offset_ms_max": 907,
+     "wait_p50": 641.34
+    },
+    {
+     "done_rank_from": 105,
+     "done_rank_to": 130,
+     "done_offset_ms_max": 1079,
+     "wait_p50": 814.35
+    },
+    {
+     "done_rank_from": 131,
+     "done_rank_to": 156,
+     "done_offset_ms_max": 1252,
+     "wait_p50": 959.78
+    },
+    {
+     "done_rank_from": 157,
+     "done_rank_to": 182,
+     "done_offset_ms_max": 1419,
+     "wait_p50": 1111.05
+    },
+    {
+     "done_rank_from": 183,
+     "done_rank_to": 208,
+     "done_offset_ms_max": 1570,
+     "wait_p50": 1283.82
+    },
+    {
+     "done_rank_from": 209,
+     "done_rank_to": 234,
+     "done_offset_ms_max": 1721,
+     "wait_p50": 1459.86
+    },
+    {
+     "done_rank_from": 235,
+     "done_rank_to": 260,
+     "done_offset_ms_max": 1895,
+     "wait_p50": 1626.79
+    }
+   ],
+   "server_conns": {
+    "time_to_reach_n_ms": null,
+    "start": 1,
+    "peak": 32,
+    "peak_at_ms": 323,
+    "conns_per_s": 96,
+    "timeline_ms_total_active": [
+     [
+      -484,
+      1,
+      0
+     ],
+     [
+      -382,
+      1,
+      0
+     ],
+     [
+      -282,
+      1,
+      0
+     ],
+     [
+      -180,
+      1,
+      0
+     ],
+     [
+      -78,
+      1,
+      0
+     ],
+     [
+      22,
+      3,
+      3
+     ],
+     [
+      124,
+      13,
+      13
+     ],
+     [
+      223,
+      23,
+      23
+     ],
+     [
+      323,
+      32,
+      32
+     ],
+     [
+      423,
+      32,
+      32
+     ],
+     [
+      524,
+      32,
+      32
+     ],
+     [
+      625,
+      32,
+      32
+     ],
+     [
+      725,
+      32,
+      32
+     ],
+     [
+      825,
+      32,
+      32
+     ],
+     [
+      925,
+      32,
+      32
+     ],
+     [
+      1026,
+      32,
+      32
+     ],
+     [
+      1127,
+      32,
+      32
+     ],
+     [
+      1227,
+      32,
+      32
+     ],
+     [
+      1328,
+      32,
+      32
+     ],
+     [
+      1428,
+      32,
+      32
+     ],
+     [
+      1529,
+      32,
+      32
+     ],
+     [
+      1629,
+      32,
+      32
+     ],
+     [
+      1729,
+      32,
+      24
+     ],
+     [
+      1829,
+      32,
+      12
+     ],
+     [
+      1931,
+      32,
+      0
+     ],
+     [
+      2033,
+      32,
+      0
+     ],
+     [
+      2135,
+      32,
+      0
+     ],
+     [
+      2236,
+      32,
+      0
+     ],
+     [
+      2338,
+      32,
+      0
+     ],
+     [
+      2440,
+      32,
+      32
+     ],
+     [
+      2542,
+      32,
+      32
+     ],
+     [
+      2644,
+      32,
+      32
+     ],
+     [
+      2746,
+      32,
+      32
+     ],
+     [
+      2848,
+      32,
+      32
+     ]
+    ]
+   },
+   "completion_rate_per_s": 137.2,
+   "probes": {
+    "dedicated": {
+     "n": 38,
+     "p50": 8.74,
+     "p95": 1635,
+     "p99": 1669.77,
+     "max": 1669.77,
+     "over20": 2,
+     "over50": 2
+    },
+    "direct": {
+     "n": 38,
+     "p50": 8.55,
+     "p95": 14.98,
+     "p99": 34.57,
+     "max": 34.57,
+     "over20": 1,
+     "over50": 0
+    }
+   }
+  },
+  {
+   "kind": "warm",
+   "pair": 1,
+   "n": 260,
+   "sleep_ms": 200,
+   "window_ms": 1821,
+   "wait": {
+    "n": 260,
+    "errors": 0,
+    "p50": 814.05,
+    "p95": 1420.15,
+    "max": 1618.75,
+    "mean": 730.39
+   },
+   "wait_by_arrival_rank": [
+    {
+     "rank_from": 1,
+     "rank_to": 26,
+     "p50": 17.36,
+     "max": 212.05
+    },
+    {
+     "rank_from": 27,
+     "rank_to": 52,
+     "p50": 212.64,
+     "max": 413.05
+    },
+    {
+     "rank_from": 53,
+     "rank_to": 78,
+     "p50": 213.49,
+     "max": 615.38
+    },
+    {
+     "rank_from": 79,
+     "rank_to": 104,
+     "p50": 612.88,
+     "max": 822.17
+    },
+    {
+     "rank_from": 105,
+     "rank_to": 130,
+     "p50": 615.05,
+     "max": 822.15
+    },
+    {
+     "rank_from": 131,
+     "rank_to": 156,
+     "p50": 813.93,
+     "max": 1418.94
+    },
+    {
+     "rank_from": 157,
+     "rank_to": 182,
+     "p50": 1017.67,
+     "max": 1421.17
+    },
+    {
+     "rank_from": 183,
+     "rank_to": 208,
+     "p50": 1217.42,
+     "max": 1420.48
+    },
+    {
+     "rank_from": 209,
+     "rank_to": 234,
+     "p50": 1216.77,
+     "max": 1618.75
+    },
+    {
+     "rank_from": 235,
+     "rank_to": 260,
+     "p50": 1417.57,
+     "max": 1618.68
+    }
+   ],
+   "wait_by_completion_rank": [
+    {
+     "done_rank_from": 1,
+     "done_rank_to": 26,
+     "done_offset_ms_max": 217,
+     "wait_p50": 17.28
+    },
+    {
+     "done_rank_from": 27,
+     "done_rank_to": 52,
+     "done_offset_ms_max": 413,
+     "wait_p50": 211.71
+    },
+    {
+     "done_rank_from": 53,
+     "done_rank_to": 78,
+     "done_offset_ms_max": 613,
+     "wait_p50": 411.26
+    },
+    {
+     "done_rank_from": 79,
+     "done_rank_to": 104,
+     "done_offset_ms_max": 815,
+     "wait_p50": 413.89
+    },
+    {
+     "done_rank_from": 105,
+     "done_rank_to": 130,
+     "done_offset_ms_max": 1015,
+     "wait_p50": 614.68
+    },
+    {
+     "done_rank_from": 131,
+     "done_rank_to": 156,
+     "done_offset_ms_max": 1023,
+     "wait_p50": 821.55
+    },
+    {
+     "done_rank_from": 157,
+     "done_rank_to": 182,
+     "done_offset_ms_max": 1219,
+     "wait_p50": 1016.31
+    },
+    {
+     "done_rank_from": 183,
+     "done_rank_to": 208,
+     "done_offset_ms_max": 1421,
+     "wait_p50": 1216.7
+    },
+    {
+     "done_rank_from": 209,
+     "done_rank_to": 234,
+     "done_offset_ms_max": 1620,
+     "wait_p50": 1219.48
+    },
+    {
+     "done_rank_from": 235,
+     "done_rank_to": 260,
+     "done_offset_ms_max": 1821,
+     "wait_p50": 1420.15
+    }
+   ],
+   "server_conns": {
+    "time_to_reach_n_ms": null,
+    "start": 32,
+    "peak": 32,
+    "peak_at_ms": null,
+    "conns_per_s": null,
+    "timeline_ms_total_active": [
+     [
+      -488,
+      32,
+      0
+     ],
+     [
+      -386,
+      32,
+      0
+     ],
+     [
+      -284,
+      32,
+      0
+     ],
+     [
+      -183,
+      32,
+      0
+     ],
+     [
+      -81,
+      32,
+      0
+     ],
+     [
+      21,
+      32,
+      32
+     ],
+     [
+      123,
+      32,
+      32
+     ],
+     [
+      225,
+      32,
+      32
+     ],
+     [
+      327,
+      32,
+      32
+     ],
+     [
+      429,
+      32,
+      32
+     ],
+     [
+      531,
+      32,
+      32
+     ],
+     [
+      633,
+      32,
+      32
+     ],
+     [
+      735,
+      32,
+      32
+     ],
+     [
+      837,
+      32,
+      32
+     ],
+     [
+      939,
+      32,
+      32
+     ],
+     [
+      1041,
+      32,
+      32
+     ],
+     [
+      1143,
+      32,
+      32
+     ],
+     [
+      1246,
+      32,
+      32
+     ],
+     [
+      1347,
+      32,
+      32
+     ],
+     [
+      1450,
+      32,
+      32
+     ],
+     [
+      1552,
+      32,
+      32
+     ],
+     [
+      1654,
+      32,
+      4
+     ],
+     [
+      1754,
+      32,
+      4
+     ],
+     [
+      1856,
+      32,
+      0
+     ],
+     [
+      1958,
+      32,
+      0
+     ],
+     [
+      2060,
+      32,
+      0
+     ],
+     [
+      2162,
+      32,
+      0
+     ],
+     [
+      2264,
+      32,
+      0
+     ],
+     [
+      2367,
+      32,
+      0
+     ],
+     [
+      2469,
+      32,
+      0
+     ],
+     [
+      2571,
+      32,
+      0
+     ],
+     [
+      2673,
+      32,
+      0
+     ],
+     [
+      2775,
+      32,
+      0
+     ]
+    ]
+   },
+   "completion_rate_per_s": 142.8,
+   "probes": {
+    "dedicated": {
+     "n": 37,
+     "p50": 9.92,
+     "p95": 1576.51,
+     "p99": 1607.89,
+     "max": 1607.89,
+     "over20": 2,
+     "over50": 2
+    },
+    "direct": {
+     "n": 37,
+     "p50": 8.93,
+     "p95": 16.98,
+     "p99": 42.8,
+     "max": 42.8,
+     "over20": 1,
+     "over50": 0
+    }
+   }
+  },
+  {
+   "kind": "cold",
+   "pair": 2,
+   "n": 260,
+   "sleep_ms": 200,
+   "window_ms": 1895,
+   "wait": {
+    "n": 260,
+    "errors": 0,
+    "p50": 877.3,
+    "p95": 1626.59,
+    "max": 1692.36,
+    "mean": 880.13
+   },
+   "wait_by_arrival_rank": [
+    {
+     "rank_from": 1,
+     "rank_to": 26,
+     "p50": 159.74,
+     "max": 370.65
+    },
+    {
+     "rank_from": 27,
+     "rank_to": 52,
+     "p50": 286.1,
+     "max": 410.79
+    },
+    {
+     "rank_from": 53,
+     "rank_to": 78,
+     "p50": 475.01,
+     "max": 666.76
+    },
+    {
+     "rank_from": 79,
+     "rank_to": 104,
+     "p50": 629.18,
+     "max": 918.9
+    },
+    {
+     "rank_from": 105,
+     "rank_to": 130,
+     "p50": 888.6,
+     "max": 1440.97
+    },
+    {
+     "rank_from": 131,
+     "rank_to": 156,
+     "p50": 1021.76,
+     "max": 1374.9
+    },
+    {
+     "rank_from": 157,
+     "rank_to": 182,
+     "p50": 1012.04,
+     "max": 1495.7
+    },
+    {
+     "rank_from": 183,
+     "rank_to": 208,
+     "p50": 1291,
+     "max": 1626.59
+    },
+    {
+     "rank_from": 209,
+     "rank_to": 234,
+     "p50": 1384.92,
+     "max": 1658.78
+    },
+    {
+     "rank_from": 235,
+     "rank_to": 260,
+     "p50": 1566.29,
+     "max": 1692.36
+    }
+   ],
+   "wait_by_completion_rank": [
+    {
+     "done_rank_from": 1,
+     "done_rank_to": 26,
+     "done_offset_ms_max": 436,
+     "wait_p50": 133.21
+    },
+    {
+     "done_rank_from": 27,
+     "done_rank_to": 52,
+     "done_offset_ms_max": 599,
+     "wait_p50": 297.26
+    },
+    {
+     "done_rank_from": 53,
+     "done_rank_to": 78,
+     "done_offset_ms_max": 746,
+     "wait_p50": 475.01
+    },
+    {
+     "done_rank_from": 79,
+     "done_rank_to": 104,
+     "done_offset_ms_max": 907,
+     "wait_p50": 639.77
+    },
+    {
+     "done_rank_from": 105,
+     "done_rank_to": 130,
+     "done_offset_ms_max": 1079,
+     "wait_p50": 811.63
+    },
+    {
+     "done_rank_from": 131,
+     "done_rank_to": 156,
+     "done_offset_ms_max": 1251,
+     "wait_p50": 953.93
+    },
+    {
+     "done_rank_from": 157,
+     "done_rank_to": 182,
+     "done_offset_ms_max": 1424,
+     "wait_p50": 1110.46
+    },
+    {
+     "done_rank_from": 183,
+     "done_rank_to": 208,
+     "done_offset_ms_max": 1569,
+     "wait_p50": 1282.65
+    },
+    {
+     "done_rank_from": 209,
+     "done_rank_to": 234,
+     "done_offset_ms_max": 1722,
+     "wait_p50": 1455.83
+    },
+    {
+     "done_rank_from": 235,
+     "done_rank_to": 260,
+     "done_offset_ms_max": 1895,
+     "wait_p50": 1626.59
+    }
+   ],
+   "server_conns": {
+    "time_to_reach_n_ms": null,
+    "start": 1,
+    "peak": 32,
+    "peak_at_ms": 324,
+    "conns_per_s": 95.7,
+    "timeline_ms_total_active": [
+     [
+      -489,
+      1,
+      0
+     ],
+     [
+      -387,
+      1,
+      0
+     ],
+     [
+      -286,
+      1,
+      0
+     ],
+     [
+      -184,
+      1,
+      0
+     ],
+     [
+      -82,
+      1,
+      0
+     ],
+     [
+      20,
+      2,
+      2
+     ],
+     [
+      122,
+      13,
+      13
+     ],
+     [
+      223,
+      23,
+      23
+     ],
+     [
+      324,
+      32,
+      32
+     ],
+     [
+      425,
+      32,
+      32
+     ],
+     [
+      526,
+      32,
+      32
+     ],
+     [
+      626,
+      32,
+      32
+     ],
+     [
+      727,
+      32,
+      32
+     ],
+     [
+      827,
+      32,
+      32
+     ],
+     [
+      927,
+      32,
+      32
+     ],
+     [
+      1029,
+      32,
+      32
+     ],
+     [
+      1130,
+      32,
+      32
+     ],
+     [
+      1230,
+      32,
+      32
+     ],
+     [
+      1330,
+      32,
+      32
+     ],
+     [
+      1430,
+      32,
+      32
+     ],
+     [
+      1530,
+      32,
+      32
+     ],
+     [
+      1631,
+      32,
+      32
+     ],
+     [
+      1731,
+      32,
+      23
+     ],
+     [
+      1831,
+      32,
+      11
+     ],
+     [
+      1933,
+      32,
+      0
+     ],
+     [
+      2036,
+      32,
+      0
+     ],
+     [
+      2138,
+      32,
+      1
+     ],
+     [
+      2238,
+      32,
+      0
+     ],
+     [
+      2340,
+      32,
+      0
+     ],
+     [
+      2442,
+      32,
+      32
+     ],
+     [
+      2544,
+      32,
+      32
+     ],
+     [
+      2646,
+      32,
+      32
+     ],
+     [
+      2748,
+      32,
+      32
+     ],
+     [
+      2850,
+      32,
+      32
+     ]
+    ]
+   },
+   "completion_rate_per_s": 137.2,
+   "probes": {
+    "dedicated": {
+     "n": 38,
+     "p50": 10.15,
+     "p95": 1623.86,
+     "p99": 1657.91,
+     "max": 1657.91,
+     "over20": 2,
+     "over50": 2
+    },
+    "direct": {
+     "n": 38,
+     "p50": 9.16,
+     "p95": 31.77,
+     "p99": 56.43,
+     "max": 56.43,
+     "over20": 3,
+     "over50": 1
+    }
+   }
+  },
+  {
+   "kind": "warm",
+   "pair": 2,
+   "n": 260,
+   "sleep_ms": 200,
+   "window_ms": 1823,
+   "wait": {
+    "n": 260,
+    "errors": 0,
+    "p50": 819.59,
+    "p95": 1422.28,
+    "max": 1620.62,
+    "mean": 732.01
+   },
+   "wait_by_arrival_rank": [
+    {
+     "rank_from": 1,
+     "rank_to": 26,
+     "p50": 19.06,
+     "max": 621.03
+    },
+    {
+     "rank_from": 27,
+     "rank_to": 52,
+     "p50": 213.77,
+     "max": 1422.41
+    },
+    {
+     "rank_from": 53,
+     "rank_to": 78,
+     "p50": 413.77,
+     "max": 1422.2
+    },
+    {
+     "rank_from": 79,
+     "rank_to": 104,
+     "p50": 415.81,
+     "max": 1222.77
+    },
+    {
+     "rank_from": 105,
+     "rank_to": 130,
+     "p50": 613.93,
+     "max": 1619.52
+    },
+    {
+     "rank_from": 131,
+     "rank_to": 156,
+     "p50": 620.26,
+     "max": 1619.37
+    },
+    {
+     "rank_from": 157,
+     "rank_to": 182,
+     "p50": 820.16,
+     "max": 1620.62
+    },
+    {
+     "rank_from": 183,
+     "rank_to": 208,
+     "p50": 1017.79,
+     "max": 1421.29
+    },
+    {
+     "rank_from": 209,
+     "rank_to": 234,
+     "p50": 1221.75,
+     "max": 1422.3
+    },
+    {
+     "rank_from": 235,
+     "rank_to": 260,
+     "p50": 1421.04,
+     "max": 1423.34
+    }
+   ],
+   "wait_by_completion_rank": [
+    {
+     "done_rank_from": 1,
+     "done_rank_to": 26,
+     "done_offset_ms_max": 220,
+     "wait_p50": 18.74
+    },
+    {
+     "done_rank_from": 27,
+     "done_rank_to": 52,
+     "done_offset_ms_max": 416,
+     "wait_p50": 211.9
+    },
+    {
+     "done_rank_from": 53,
+     "done_rank_to": 78,
+     "done_offset_ms_max": 616,
+     "wait_p50": 410.9
+    },
+    {
+     "done_rank_from": 79,
+     "done_rank_to": 104,
+     "done_offset_ms_max": 815,
+     "wait_p50": 417.51
+    },
+    {
+     "done_rank_from": 105,
+     "done_rank_to": 130,
+     "done_offset_ms_max": 1021,
+     "wait_p50": 620.24
+    },
+    {
+     "done_rank_from": 131,
+     "done_rank_to": 156,
+     "done_offset_ms_max": 1022,
+     "wait_p50": 820.18
+    },
+    {
+     "done_rank_from": 157,
+     "done_rank_to": 182,
+     "done_offset_ms_max": 1222,
+     "wait_p50": 1017.98
+    },
+    {
+     "done_rank_from": 183,
+     "done_rank_to": 208,
+     "done_offset_ms_max": 1424,
+     "wait_p50": 1217.26
+    },
+    {
+     "done_rank_from": 209,
+     "done_rank_to": 234,
+     "done_offset_ms_max": 1623,
+     "wait_p50": 1221.81
+    },
+    {
+     "done_rank_from": 235,
+     "done_rank_to": 260,
+     "done_offset_ms_max": 1823,
+     "wait_p50": 1422.24
+    }
+   ],
+   "server_conns": {
+    "time_to_reach_n_ms": null,
+    "start": 32,
+    "peak": 32,
+    "peak_at_ms": null,
+    "conns_per_s": null,
+    "timeline_ms_total_active": [
+     [
+      -478,
+      32,
+      0
+     ],
+     [
+      -375,
+      32,
+      0
+     ],
+     [
+      -273,
+      32,
+      1
+     ],
+     [
+      -173,
+      32,
+      0
+     ],
+     [
+      -71,
+      32,
+      0
+     ],
+     [
+      31,
+      32,
+      32
+     ],
+     [
+      133,
+      32,
+      32
+     ],
+     [
+      235,
+      32,
+      32
+     ],
+     [
+      337,
+      32,
+      32
+     ],
+     [
+      439,
+      32,
+      32
+     ],
+     [
+      539,
+      32,
+      32
+     ],
+     [
+      641,
+      32,
+      32
+     ],
+     [
+      743,
+      32,
+      32
+     ],
+     [
+      845,
+      32,
+      32
+     ],
+     [
+      947,
+      32,
+      32
+     ],
+     [
+      1049,
+      32,
+      32
+     ],
+     [
+      1151,
+      32,
+      32
+     ],
+     [
+      1253,
+      32,
+      32
+     ],
+     [
+      1355,
+      32,
+      32
+     ],
+     [
+      1457,
+      32,
+      32
+     ],
+     [
+      1559,
+      32,
+      32
+     ],
+     [
+      1661,
+      32,
+      4
+     ],
+     [
+      1763,
+      32,
+      4
+     ],
+     [
+      1865,
+      32,
+      0
+     ],
+     [
+      1967,
+      32,
+      0
+     ],
+     [
+      2069,
+      32,
+      0
+     ],
+     [
+      2170,
+      32,
+      0
+     ],
+     [
+      2272,
+      32,
+      0
+     ],
+     [
+      2374,
+      32,
+      0
+     ],
+     [
+      2476,
+      32,
+      0
+     ],
+     [
+      2577,
+      32,
+      0
+     ],
+     [
+      2679,
+      32,
+      0
+     ],
+     [
+      2781,
+      32,
+      0
+     ]
+    ]
+   },
+   "completion_rate_per_s": 142.6,
+   "probes": {
+    "dedicated": {
+     "n": 36,
+     "p50": 9.43,
+     "p95": 1559.87,
+     "p99": 1595.33,
+     "max": 1595.33,
+     "over20": 2,
+     "over50": 2
+    },
+    "direct": {
+     "n": 37,
+     "p50": 9.32,
+     "p95": 26.49,
+     "p99": 45.15,
+     "max": 45.15,
+     "over20": 2,
+     "over50": 0
+    }
+   }
+  },
+  {
+   "kind": "cold",
+   "pair": 3,
+   "n": 260,
+   "sleep_ms": 200,
+   "window_ms": 1892,
+   "wait": {
+    "n": 260,
+    "errors": 0,
+    "p50": 875.96,
+    "p95": 1624.04,
+    "max": 1689.8,
+    "mean": 879.11
+   },
+   "wait_by_arrival_rank": [
+    {
+     "rank_from": 1,
+     "rank_to": 26,
+     "p50": 218.36,
+     "max": 444.73
+    },
+    {
+     "rank_from": 27,
+     "rank_to": 52,
+     "p50": 275.04,
+     "max": 464.45
+    },
+    {
+     "rank_from": 53,
+     "rank_to": 78,
+     "p50": 467.79,
+     "max": 1662.62
+    },
+    {
+     "rank_from": 79,
+     "rank_to": 104,
+     "p50": 993.35,
+     "max": 1500.48
+    },
+    {
+     "rank_from": 105,
+     "rank_to": 130,
+     "p50": 839.7,
+     "max": 1662.31
+    },
+    {
+     "rank_from": 131,
+     "rank_to": 156,
+     "p50": 898.76,
+     "max": 1671.88
+    },
+    {
+     "rank_from": 157,
+     "rank_to": 182,
+     "p50": 846.52,
+     "max": 1680.49
+    },
+    {
+     "rank_from": 183,
+     "rank_to": 208,
+     "p50": 963.8,
+     "max": 1641.46
+    },
+    {
+     "rank_from": 209,
+     "rank_to": 234,
+     "p50": 1326.64,
+     "max": 1689.8
+    },
+    {
+     "rank_from": 235,
+     "rank_to": 260,
+     "p50": 1394.92,
+     "max": 1656.03
+    }
+   ],
+   "wait_by_completion_rank": [
+    {
+     "done_rank_from": 1,
+     "done_rank_to": 26,
+     "done_offset_ms_max": 434,
+     "wait_p50": 129.38
+    },
+    {
+     "done_rank_from": 27,
+     "done_rank_to": 52,
+     "done_offset_ms_max": 600,
+     "wait_p50": 294.94
+    },
+    {
+     "done_rank_from": 53,
+     "done_rank_to": 78,
+     "done_offset_ms_max": 743,
+     "wait_p50": 467.79
+    },
+    {
+     "done_rank_from": 79,
+     "done_rank_to": 104,
+     "done_offset_ms_max": 904,
+     "wait_p50": 637.97
+    },
+    {
+     "done_rank_from": 105,
+     "done_rank_to": 130,
+     "done_offset_ms_max": 1077,
+     "wait_p50": 809.47
+    },
+    {
+     "done_rank_from": 131,
+     "done_rank_to": 156,
+     "done_offset_ms_max": 1250,
+     "wait_p50": 954
+    },
+    {
+     "done_rank_from": 157,
+     "done_rank_to": 182,
+     "done_offset_ms_max": 1419,
+     "wait_p50": 1109.59
+    },
+    {
+     "done_rank_from": 183,
+     "done_rank_to": 208,
+     "done_offset_ms_max": 1569,
+     "wait_p50": 1281.35
+    },
+    {
+     "done_rank_from": 209,
+     "done_rank_to": 234,
+     "done_offset_ms_max": 1719,
+     "wait_p50": 1454.24
+    },
+    {
+     "done_rank_from": 235,
+     "done_rank_to": 260,
+     "done_offset_ms_max": 1892,
+     "wait_p50": 1624.04
+    }
+   ],
+   "server_conns": {
+    "time_to_reach_n_ms": null,
+    "start": 1,
+    "peak": 32,
+    "peak_at_ms": 335,
+    "conns_per_s": 92.5,
+    "timeline_ms_total_active": [
+     [
+      -475,
+      1,
+      0
+     ],
+     [
+      -373,
+      1,
+      0
+     ],
+     [
+      -271,
+      1,
+      0
+     ],
+     [
+      -171,
+      1,
+      0
+     ],
+     [
+      -69,
+      1,
+      0
+     ],
+     [
+      33,
+      4,
+      4
+     ],
+     [
+      135,
+      14,
+      14
+     ],
+     [
+      235,
+      24,
+      24
+     ],
+     [
+      335,
+      32,
+      32
+     ],
+     [
+      436,
+      32,
+      32
+     ],
+     [
+      536,
+      32,
+      32
+     ],
+     [
+      635,
+      32,
+      32
+     ],
+     [
+      735,
+      32,
+      32
+     ],
+     [
+      836,
+      32,
+      32
+     ],
+     [
+      936,
+      32,
+      32
+     ],
+     [
+      1035,
+      32,
+      32
+     ],
+     [
+      1136,
+      32,
+      32
+     ],
+     [
+      1236,
+      32,
+      32
+     ],
+     [
+      1336,
+      32,
+      32
+     ],
+     [
+      1437,
+      32,
+      32
+     ],
+     [
+      1537,
+      32,
+      32
+     ],
+     [
+      1638,
+      32,
+      32
+     ],
+     [
+      1739,
+      32,
+      24
+     ],
+     [
+      1839,
+      32,
+      9
+     ],
+     [
+      1941,
+      32,
+      0
+     ],
+     [
+      2043,
+      32,
+      0
+     ],
+     [
+      2145,
+      32,
+      0
+     ],
+     [
+      2247,
+      32,
+      0
+     ],
+     [
+      2349,
+      32,
+      0
+     ],
+     [
+      2451,
+      32,
+      32
+     ],
+     [
+      2553,
+      32,
+      32
+     ],
+     [
+      2654,
+      32,
+      32
+     ],
+     [
+      2757,
+      32,
+      32
+     ],
+     [
+      2859,
+      32,
+      32
+     ]
+    ]
+   },
+   "completion_rate_per_s": 137.4,
+   "probes": {
+    "dedicated": {
+     "n": 37,
+     "p50": 8.93,
+     "p95": 1599.5,
+     "p99": 1624.75,
+     "max": 1624.75,
+     "over20": 2,
+     "over50": 2
+    },
+    "direct": {
+     "n": 38,
+     "p50": 8.62,
+     "p95": 14.09,
+     "p99": 43.11,
+     "max": 43.11,
+     "over20": 1,
+     "over50": 0
+    }
+   }
+  },
+  {
+   "kind": "warm",
+   "pair": 3,
+   "n": 260,
+   "sleep_ms": 200,
+   "window_ms": 1823,
+   "wait": {
+    "n": 260,
+    "errors": 0,
+    "p50": 814.12,
+    "p95": 1424.8,
+    "max": 1622.01,
+    "mean": 731.59
+   },
+   "wait_by_arrival_rank": [
+    {
+     "rank_from": 1,
+     "rank_to": 26,
+     "p50": 12.54,
+     "max": 12.85
+    },
+    {
+     "rank_from": 27,
+     "rank_to": 52,
+     "p50": 213.94,
+     "max": 1425.51
+    },
+    {
+     "rank_from": 53,
+     "rank_to": 78,
+     "p50": 413.76,
+     "max": 1424.57
+    },
+    {
+     "rank_from": 79,
+     "rank_to": 104,
+     "p50": 419.37,
+     "max": 1424.46
+    },
+    {
+     "rank_from": 105,
+     "rank_to": 130,
+     "p50": 814.75,
+     "max": 1621.45
+    },
+    {
+     "rank_from": 131,
+     "rank_to": 156,
+     "p50": 1017.73,
+     "max": 1425
+    },
+    {
+     "rank_from": 157,
+     "rank_to": 182,
+     "p50": 1219.86,
+     "max": 1622.01
+    },
+    {
+     "rank_from": 183,
+     "rank_to": 208,
+     "p50": 1018.38,
+     "max": 1619.76
+    },
+    {
+     "rank_from": 209,
+     "rank_to": 234,
+     "p50": 820.35,
+     "max": 1424.34
+    },
+    {
+     "rank_from": 235,
+     "rank_to": 260,
+     "p50": 1015.83,
+     "max": 1223.07
+    }
+   ],
+   "wait_by_completion_rank": [
+    {
+     "done_rank_from": 1,
+     "done_rank_to": 26,
+     "done_offset_ms_max": 213,
+     "wait_p50": 12.54
+    },
+    {
+     "done_rank_from": 27,
+     "done_rank_to": 52,
+     "done_offset_ms_max": 415,
+     "wait_p50": 213.93
+    },
+    {
+     "done_rank_from": 53,
+     "done_rank_to": 78,
+     "done_offset_ms_max": 619,
+     "wait_p50": 411.79
+    },
+    {
+     "done_rank_from": 79,
+     "done_rank_to": 104,
+     "done_offset_ms_max": 816,
+     "wait_p50": 419.39
+    },
+    {
+     "done_rank_from": 105,
+     "done_rank_to": 130,
+     "done_offset_ms_max": 1015,
+     "wait_p50": 615.8
+    },
+    {
+     "done_rank_from": 131,
+     "done_rank_to": 156,
+     "done_offset_ms_max": 1022,
+     "wait_p50": 820.43
+    },
+    {
+     "done_rank_from": 157,
+     "done_rank_to": 182,
+     "done_offset_ms_max": 1219,
+     "wait_p50": 1017.35
+    },
+    {
+     "done_rank_from": 183,
+     "done_rank_to": 208,
+     "done_offset_ms_max": 1421,
+     "wait_p50": 1217.95
+    },
+    {
+     "done_rank_from": 209,
+     "done_rank_to": 234,
+     "done_offset_ms_max": 1623,
+     "wait_p50": 1223.9
+    },
+    {
+     "done_rank_from": 235,
+     "done_rank_to": 260,
+     "done_offset_ms_max": 1823,
+     "wait_p50": 1424.8
+    }
+   ],
+   "server_conns": {
+    "time_to_reach_n_ms": null,
+    "start": 32,
+    "peak": 32,
+    "peak_at_ms": null,
+    "conns_per_s": null,
+    "timeline_ms_total_active": [
+     [
+      -464,
+      32,
+      0
+     ],
+     [
+      -362,
+      32,
+      0
+     ],
+     [
+      -260,
+      32,
+      0
+     ],
+     [
+      -158,
+      32,
+      0
+     ],
+     [
+      -56,
+      32,
+      0
+     ],
+     [
+      46,
+      32,
+      32
+     ],
+     [
+      148,
+      32,
+      32
+     ],
+     [
+      249,
+      32,
+      32
+     ],
+     [
+      352,
+      32,
+      32
+     ],
+     [
+      454,
+      32,
+      32
+     ],
+     [
+      556,
+      32,
+      32
+     ],
+     [
+      658,
+      32,
+      32
+     ],
+     [
+      760,
+      32,
+      32
+     ],
+     [
+      862,
+      32,
+      32
+     ],
+     [
+      964,
+      32,
+      32
+     ],
+     [
+      1066,
+      32,
+      32
+     ],
+     [
+      1168,
+      32,
+      32
+     ],
+     [
+      1270,
+      32,
+      32
+     ],
+     [
+      1371,
+      32,
+      32
+     ],
+     [
+      1471,
+      32,
+      32
+     ],
+     [
+      1573,
+      32,
+      32
+     ],
+     [
+      1674,
+      32,
+      4
+     ],
+     [
+      1776,
+      32,
+      4
+     ],
+     [
+      1878,
+      32,
+      0
+     ],
+     [
+      1980,
+      32,
+      0
+     ],
+     [
+      2082,
+      32,
+      0
+     ],
+     [
+      2184,
+      32,
+      0
+     ],
+     [
+      2285,
+      32,
+      0
+     ]
+    ]
+   },
+   "completion_rate_per_s": 142.6,
+   "probes": {
+    "dedicated": {
+     "n": 36,
+     "p50": 8.9,
+     "p95": 1531.6,
+     "p99": 1555.12,
+     "max": 1555.12,
+     "over20": 2,
+     "over50": 2
+    },
+    "direct": {
+     "n": 36,
+     "p50": 8.55,
+     "p95": 23.34,
+     "p99": 50.07,
+     "max": 50.07,
+     "over20": 2,
+     "over50": 1
+    }
+   }
+  }
+ ]
+}
