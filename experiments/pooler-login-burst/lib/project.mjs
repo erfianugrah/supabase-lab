@@ -99,6 +99,9 @@ export async function imageVersion(ref) {
   return { app_version: v, eligibility_http: r.status, db_version: p.json?.database?.version ?? null, postgres_engine: p.json?.database?.postgres_engine ?? null, release_channel: p.json?.database?.release_channel ?? null };
 }
 
+/** GitHub's unauthenticated rate-limit message names the caller's public IPv4; keep it out of summaries. */
+export const redactIp = (s) => String(s).replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "<ip>");
+
 const GH = "https://api.github.com/repos/supabase/postgres";
 const RAW = "https://raw.githubusercontent.com/supabase/postgres";
 
@@ -110,7 +113,7 @@ export async function pgbouncerFromSource(appVersion) {
     const ref = await (await fetch(`${GH}/git/ref/tags/${tag}`, { signal: AbortSignal.timeout(20000) })).json();
     let sha = ref?.object?.sha;
     if (ref?.object?.type === "tag") sha = (await (await fetch(`${GH}/git/tags/${sha}`, { signal: AbortSignal.timeout(20000) })).json())?.object?.sha ?? sha;
-    if (!sha) return { resolved: false, tag, reason: `tag not found in supabase/postgres (${ref?.message ?? "no sha"})` };
+    if (!sha) return { resolved: false, tag, reason: `tag not found in supabase/postgres (${redactIp(ref?.message ?? "no sha")})` };
     // Newer images install PgBouncer from nix (ansible/tasks/setup-pgbouncer.yml,
     // nix_store_paths['pgbouncer']) and pin it in nix/pgbouncer.nix as
     // tag = "pgbouncer_1_26_2"; older ones set pgbouncer_release in ansible/vars.yml.
@@ -137,6 +140,6 @@ export async function pgbouncerFromSource(appVersion) {
       note: "bundled version per source at the image tag; the running process was not asked for its version",
     };
   } catch (e) {
-    return { resolved: false, tag, reason: String(e?.message ?? e).slice(0, 200) };
+    return { resolved: false, tag, reason: redactIp(String(e?.message ?? e)).slice(0, 200) };
   }
 }

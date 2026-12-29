@@ -126,12 +126,18 @@ Singapore (about 9 ms p50 idle on both paths).
 | S24 | tls (rep 2) | 400 (120) | 9.8/1064.6/1780.6 | 11.1/22.9/37.4 | 124/5 | 652 | 3.3 (42.6) |
 
 Read (H1): at about 180 new TLS logins per second the held 6543 connections
-slowed by about 40-50 ms at p50 and about 110-130 ms at p99 while the direct
-probe from the same host stayed flat and Postgres CPU stayed under 7 %. The
+slowed by about 40-50 ms at p50 and about 125-140 ms at p99 while the direct
+probe from the same host barely moved (p50 11 ms; its p99 rose to 33-38 ms,
+as it also did under plaintext 200, so that part is the vantage) and Postgres
+CPU stayed under 7 %. (Corrected in the audit after the control run: the p99
+rise first read 110-130 ms and the direct probe "flat".) The
 same login rate without TLS (SCRAM + `auth_query` still on every login) left
-the probe flat, and a TLS handshake with no auth reproduced most of the rise.
-So on this setup the stall tracks TLS handshake work in the single PgBouncer
-process, not authentication. Repeats: tls 200 twice (S04, S23); plaintext
+the probe flat, and a TLS handshake with no auth reproduced about half of the
+p50 rise and most of the p99 rise. So on this setup the stall needs TLS:
+authentication without TLS does not register, while the full login over TLS
+(handshake plus the encrypted SCRAM exchange) costs more than the handshake
+alone. (Corrected after the control run: this read first said "most of the
+rise".) Repeats: tls 200 twice (S04, S23); plaintext
 200-800 and tlsonly once each (repeat 2 of those was the part cut off).
 
 Not read as pooler limits: from about 200 attempted logins per second this Mac
@@ -164,3 +170,51 @@ Cleanup: not run by the harness (killed with its session; SIGHUP was not
 handled). The project was still `ACTIVE_HEALTHY` at about 05:50 UTC and was
 removed with `orchestrate.mjs --sweep` (DELETE 200, verified absent), so it
 ran about 65 minutes. SIGHUP now triggers the same cleanup.
+
+### Control run - 2026-12-29 05:53-06:11 UTC (4XL, image 17.12.0.012) - complete
+
+`out/20261229-055353/`, `PLB_ARMS=controls`: one pass of baseline, tls 200
+(twice, as anchors), plaintext 200/400/800, tlsonly 200/400/800 and reuse 200
+on a fresh project. Same Mac, same comparison path (direct 5432). PgBouncer
+version unresolved this time: the unauthenticated GitHub API hit its rate
+limit, and the message carried this host's public IPv4 into `summary.json`
+(scrubbed by hand; `redactIp` in `lib/project.mjs` now drops it, with a
+test). Same image tag as full run 1, which resolved 1.26.2.
+
+| step | variant | logins/s target (ok/s) | 6543 p50/p95/p99 ms | direct p50/p95/p99 ms | samples >50 ms 6543/direct | 6543 samples | DB cpu % (max core) |
+|---|---|---|---|---|---|---|---|
+| S01 | baseline | 0 | 8.8/13.7/17.7 | 8.5/13.4/16.3 | 2/1 | 1200 | 0.5 (1.4) |
+| S02 | tls | 200 (187) | 49.0/104.5/135.7 | 9.6/14.3/23.9 | 583/4 | 1201 | 2.1 (23.7) |
+| S09 | tls | 200 (182) | 47.0/97.4/111.7 | 10.0/14.4/18.0 | 557/0 | 1200 | 6.5 (48.4) |
+| S03 | plaintext | 200 (190) | 9.2/12.9/15.6 | 9.0/12.6/14.8 | 0/0 | 1200 | 1.5 (2.3) |
+| S04 | plaintext | 400 (227) | 9.9/14.6/19.2 | 9.7/13.9/19.2 | 1/1 | 1200 | 1.3 (2.3) |
+| S05 | plaintext | 800 (252) | 9.8/15.7/23.1 | 9.6/15.5/24.0 | 0/1 | 1200 | 2.3 (5.6) |
+| S06 | tlsonly | 200 (184) | 23.7/49.4/59.0 | 9.5/13.4/17.7 | 52/0 | 1200 | 2.5 (28.3) |
+| S07 | tlsonly | 400 (215) | 9.5/984.5/1066.5 | 10.1/14.7/18.7 | 153/0 | 1167 | 5.8 (65.7) |
+| S08 | tlsonly | 800 (256) | 9.5/960.9/1079.9 | 9.9/15.7/21.7 | 159/2 | 877 | 3.5 (47.7) |
+| S10 | reuse | 200 q/s (200) | 8.5/11.5/13.5 | 8.2/11.0/12.7 | 0/0 | 1200 | 0.8 (5.2) |
+
+Read: the full-run result holds on a second project. tls at about 185/s
+raised held-connection p50 to 47-49 ms and p99 to 112-136 ms (n=4 across both
+runs: S04, S23, S02, S09); plaintext stayed flat (n=2 at about 190 and 227/s,
+plus 243 and 252/s once each); a TLS handshake with no auth at about
+185/s raised p50 to 24 ms and p99 to 59 ms (full run 1: 30 and 121), so TLS
+alone gives part of the rise. Reuse flat. Pooler waiting 0 in every step
+(one 60 s snapshot each).
+
+Repeated, and missing from the full run 1 table above: tlsonly at 215 and 256
+achieved handshakes/s gave the held 6543 connections a tail near 1 s (p95
+960-985 ms, p99 1067-1080 ms, 150-160 samples over 50 ms) with p50 flat at
+9.5 ms, and the probe recorded fewer samples (1167 and 877 of about 1200), so
+some probe queries waited long enough to skip slots. Full run 1 had the same
+for tlsonly 400/800 (S18, S19: 223-225 achieved/s, p99 1084-1583 ms), and a
+longer one for tls at 400/800 attempted (S05, S06, S24, S25: 110-130
+achieved/s, p99 1630-2250 ms, max 3929 ms, p50 9.8 ms except S25 at 30.7
+ms). The local connect failures on this Mac do not explain it: plaintext at
+800 attempted had the same failure count (32,879 vs 32,610 for tlsonly 800)
+and a flat probe, and the direct probe on the same address stayed at its
+baseline. Why the tail clusters at 1-2 s (a stalled loop, a retransmit
+timer) is not established. (Audit after the control run: this paragraph
+first called the tail new and left out S06, S18, S19 and S25.)
+
+Cleanup: DELETE 200, verified absent at 06:11 UTC (about 18 minutes).

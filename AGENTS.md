@@ -7707,15 +7707,20 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   `AUTHENTIK_TOKEN`, the fixture OIDC client env, `HOSTED_STATE` outside the
   repo); `lib/signin.ts` drives one sign-in plus REST, forge, hook and refresh.
 
-## experiments/pooler-login-burst - key facts (2026-12-29, Team org, 4XL, ap-southeast-1, image 17.12.0.012, PgBouncer 1.26.2; macOS load generator in Singapore; run cut off at S28)
+## experiments/pooler-login-burst - key facts (2026-12-29, Team org, 4XL, ap-southeast-1, image 17.12.0.012, PgBouncer 1.26.2; macOS load generator in Singapore; full run 1 cut off at S28, control run complete)
 
 - **New TLS logins stall held dedicated-pooler connections; logins without TLS
   did not** (full run 1): about 180 new TLS logins/s raised `SELECT 1` on held
   6543 connections from about 9 ms to 51-57 ms p50 and 144-162 ms p99 (S04,
-  S23), direct 5432 from the same host flat, Postgres CPU under 7 %. Plaintext
+  S23), direct 5432 from the same host near baseline (p50 11 ms), Postgres CPU under 7 %. Plaintext
   at 189-243 logins/s (SCRAM + `auth_query` on every login) flat; TLS
-  handshake with no auth (S17) about 30 ms p50, 121 ms p99. n=2 for tls 200,
-  n=1 for the plaintext and tlsonly arms.
+  handshake with no auth (S17) about 30 ms p50, 121 ms p99. Control run on a
+  second project (2026-12-29 05:53) repeated it: tls 200 n=4 (p50 47-57 ms),
+  plaintext flat n=2, tlsonly about 185/s n=2 (p50 24-30 ms). At 400+
+  attempted TLS connections/s (achieved 110-130/s with auth, 215-256/s
+  handshake only; both runs) held connections got a 1-2 s tail (p99
+  1.08-2.25 s, max 3.9 s) with p50 mostly flat; plaintext at the same local connect-failure count stayed
+  flat; cause not established (work-supabase-lab#452).
 - **"Client waiting" can be logins waiting for the password lookup**: at 400
   and 800 attempted logins/s the `auth_query` pool (user `pgbouncer`,
   database `postgres`, pool size 32) reached 999 waiting vs 121 in the

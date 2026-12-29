@@ -1,0 +1,1269 @@
+{
+ "facts": {
+  "mode": "full",
+  "stamp": "20261229-055353",
+  "plan": "team (lab org)",
+  "region": "ap-southeast-1",
+  "size": "4xlarge",
+  "vantage": "darwin arm64, 10 cores, node v26.15.1; comparison via direct_5432",
+  "config": {
+   "durS": 60,
+   "restS": 30,
+   "warmS": 20,
+   "reps": 2,
+   "rates": [
+    50,
+    100,
+    200,
+    400,
+    800
+   ],
+   "tlsonlyRates": [
+    200,
+    400,
+    800
+   ]
+  },
+  "healthy_s": 1034,
+  "image": {
+   "app_version": "supabase-postgres-17.12.0.012",
+   "eligibility_http": 200,
+   "db_version": "17.12.0.012",
+   "postgres_engine": "17",
+   "release_channel": "ga"
+  },
+  "pgbouncer": {
+   "resolved": false,
+   "tag": "17.12.0.012",
+   "reason": "tag not found in supabase/postgres (API rate limit exceeded for <ip>. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.))"
+  },
+  "pooler_config": {
+   "pool_mode": "transaction"
+  },
+  "comparison_path": "direct_5432",
+  "comparison_reason": "direct host resolves AAAA 1, A 0; direct 5432 reachable from this vantage",
+  "plaintext": {
+   "accepted": true,
+   "detail": ""
+  },
+  "pgbouncer_families": [
+   "pgbouncer_cached_dns_names",
+   "pgbouncer_cached_dns_zones",
+   "pgbouncer_config_max_client_connections",
+   "pgbouncer_config_max_user_connections",
+   "pgbouncer_databases",
+   "pgbouncer_databases_current_connections",
+   "pgbouncer_databases_disabled",
+   "pgbouncer_databases_max_connections",
+   "pgbouncer_databases_paused",
+   "pgbouncer_databases_pool_size",
+   "pgbouncer_free_clients",
+   "pgbouncer_free_servers",
+   "pgbouncer_in_flight_dns_queries",
+   "pgbouncer_login_clients",
+   "pgbouncer_pools",
+   "pgbouncer_pools_client_active_cancel_connections",
+   "pgbouncer_pools_client_active_connections",
+   "pgbouncer_pools_client_maxwait_seconds",
+   "pgbouncer_pools_client_waiting_cancel_connections",
+   "pgbouncer_pools_client_waiting_connections",
+   "pgbouncer_pools_server_active_cancel_connections",
+   "pgbouncer_pools_server_active_connections",
+   "pgbouncer_pools_server_being_canceled_connections",
+   "pgbouncer_pools_server_idle_connections",
+   "pgbouncer_pools_server_login_connections",
+   "pgbouncer_pools_server_testing_connections",
+   "pgbouncer_pools_server_used_connections",
+   "pgbouncer_stats_client_wait_seconds_total",
+   "pgbouncer_stats_queries_duration_seconds_total",
+   "pgbouncer_stats_queries_pooled_total",
+   "pgbouncer_stats_received_bytes_total",
+   "pgbouncer_stats_sent_bytes_total",
+   "pgbouncer_stats_server_in_transaction_seconds_total",
+   "pgbouncer_stats_sql_transactions_pooled_total",
+   "pgbouncer_up",
+   "pgbouncer_used_clients",
+   "pgbouncer_used_servers",
+   "pgbouncer_users",
+   "pgbouncer_version_info",
+   "process_cpu_seconds_total"
+  ],
+  "probe_error_lines": 0,
+  "probe_samples": 37420,
+  "activity_samples": 470,
+  "metrics_scrapes": 313,
+  "host_drift_ms": 8,
+  "cleanup": {
+   "deleted": true,
+   "delete_http": 200,
+   "verified_absent": true
+  }
+ },
+ "steps": [
+  {
+   "id": "S01",
+   "variant": "baseline",
+   "target_rate": 0,
+   "rep": 1,
+   "t_start": 1798523747348,
+   "t_end": 1798523807349,
+   "load": null,
+   "probe": {
+    "pooler_6543": {
+     "n": 1200,
+     "p50": 8.81,
+     "p95": 13.74,
+     "p99": 17.67,
+     "max": 52.45,
+     "over20": 4,
+     "over50": 2
+    },
+    "comparison": {
+     "n": 1200,
+     "p50": 8.53,
+     "p95": 13.4,
+     "p99": 16.29,
+     "max": 52.42,
+     "over20": 6,
+     "over50": 1
+    },
+    "probe_errors": 0,
+    "pooler_6543_rest_after": {
+     "n": 600,
+     "p50": 8.65,
+     "p95": 12,
+     "p99": 19.18,
+     "max": 24.32,
+     "over20": 4,
+     "over50": 0
+    },
+    "comparison_rest_after": {
+     "n": 600,
+     "p50": 8.39,
+     "p95": 11.35,
+     "p99": 20.77,
+     "max": 76.06,
+     "over20": 8,
+     "over50": 3
+    }
+   },
+   "metrics": {
+    "scrapes": 20,
+    "gauges_max": {
+     "client_waiting_connections": 0,
+     "client_maxwait_seconds": 0,
+     "client_active_connections": 3,
+     "server_active_connections": 0,
+     "server_idle_connections": 2,
+     "server_login_connections": 0,
+     "server_used_connections": 0
+    },
+    "counter_delta": {
+     "client_wait_seconds_total": 0,
+     "queries_pooled_total": 1259,
+     "queries_duration_seconds_total": 0.199
+    },
+    "cpu": {
+     "overall": 0.5,
+     "max_core": 1.4,
+     "cores": {
+      "0": 1,
+      "1": 0.2,
+      "2": 0.1,
+      "3": 0.3,
+      "4": 0.5,
+      "5": 0.8,
+      "6": 1.4,
+      "7": 0.2,
+      "8": 0.4,
+      "9": 0.4,
+      "10": 0.2,
+      "11": 1,
+      "12": 0.3,
+      "13": 0.3,
+      "14": 0.1,
+      "15": 0.4
+     }
+    }
+   },
+   "activity": {
+    "samples": 30,
+    "auth_backends_max": 1,
+    "total_max": 6,
+    "active_max": 0,
+    "idle_in_txn_max": 0,
+    "idle_mean": 6
+   }
+  },
+  {
+   "id": "S02",
+   "variant": "tls",
+   "target_rate": 200,
+   "rep": 1,
+   "t_start": 1798523837432,
+   "t_end": 1798523897432,
+   "load": {
+    "procs": 2,
+    "attempts": 11998,
+    "ok": 11210,
+    "errors": {
+     "connect Unknown system error -65534 <redacted>:6543": 788
+    },
+    "errors_total": 788,
+    "skipped_inflight_cap": 0,
+    "achieved_ok_per_s": 186.8,
+    "achieved_attempts_per_s": 200,
+    "loadgen_cpu_pct_sum": 25.9,
+    "loadgen_event_loop_lag_ms": {
+     "p99_worst_proc": 7.32,
+     "max": 38.5
+    },
+    "inflight_max_sum": 146,
+    "connect_ms_worst_proc": {
+     "p50": 273.03,
+     "p95": 378.39,
+     "p99": 453.59,
+     "max": 581.8494999999966
+    }
+   },
+   "probe": {
+    "pooler_6543": {
+     "n": 1201,
+     "p50": 48.97,
+     "p95": 104.5,
+     "p99": 135.69,
+     "max": 176.32,
+     "over20": 960,
+     "over50": 583
+    },
+    "comparison": {
+     "n": 1200,
+     "p50": 9.61,
+     "p95": 14.29,
+     "p99": 23.88,
+     "max": 100.26,
+     "over20": 17,
+     "over50": 4
+    },
+    "probe_errors": 0,
+    "pooler_6543_rest_after": {
+     "n": 600,
+     "p50": 8.65,
+     "p95": 11.32,
+     "p99": 16.97,
+     "max": 94.5,
+     "over20": 5,
+     "over50": 3
+    },
+    "comparison_rest_after": {
+     "n": 600,
+     "p50": 8.21,
+     "p95": 10.47,
+     "p99": 11.98,
+     "max": 53.96,
+     "over20": 3,
+     "over50": 1
+    }
+   },
+   "metrics": {
+    "scrapes": 20,
+    "gauges_max": {
+     "client_waiting_connections": 0,
+     "client_maxwait_seconds": 0,
+     "client_active_connections": 28,
+     "server_active_connections": 0,
+     "server_idle_connections": 40,
+     "server_login_connections": 0,
+     "server_used_connections": 0
+    },
+    "counter_delta": {
+     "client_wait_seconds_total": 1.207,
+     "queries_pooled_total": 4392,
+     "queries_duration_seconds_total": 90.914
+    },
+    "cpu": {
+     "overall": 2.1,
+     "max_core": 23.7,
+     "cores": {
+      "0": 0.5,
+      "1": 0.4,
+      "2": 1.4,
+      "3": 0.4,
+      "4": 1.2,
+      "5": 0.6,
+      "6": 0.4,
+      "7": 0.6,
+      "8": 0.6,
+      "9": 0.6,
+      "10": 0.9,
+      "11": 0.5,
+      "12": 23.7,
+      "13": 0.6,
+      "14": 0.4,
+      "15": 1.1
+     }
+    }
+   },
+   "activity": {
+    "samples": 30,
+    "auth_backends_max": 24,
+    "total_max": 55,
+    "active_max": 0,
+    "idle_in_txn_max": 0,
+    "idle_mean": 47.6
+   }
+  },
+  {
+   "id": "S03",
+   "variant": "plaintext",
+   "target_rate": 200,
+   "rep": 1,
+   "t_start": 1798523927717,
+   "t_end": 1798523987717,
+   "load": {
+    "procs": 2,
+    "attempts": 11998,
+    "ok": 11378,
+    "errors": {
+     "connect Unknown system error -65534 <redacted>:6543": 620
+    },
+    "errors_total": 620,
+    "skipped_inflight_cap": 0,
+    "achieved_ok_per_s": 189.6,
+    "achieved_attempts_per_s": 200,
+    "loadgen_cpu_pct_sum": 13.2,
+    "loadgen_event_loop_lag_ms": {
+     "p99_worst_proc": 6.71,
+     "max": 14
+    },
+    "inflight_max_sum": 28,
+    "connect_ms_worst_proc": {
+     "p50": 49.95,
+     "p95": 63.05,
+     "p99": 77.66,
+     "max": 1053.9475410000014
+    }
+   },
+   "probe": {
+    "pooler_6543": {
+     "n": 1200,
+     "p50": 9.2,
+     "p95": 12.93,
+     "p99": 15.55,
+     "max": 37.98,
+     "over20": 6,
+     "over50": 0
+    },
+    "comparison": {
+     "n": 1200,
+     "p50": 9,
+     "p95": 12.55,
+     "p99": 14.8,
+     "max": 32.38,
+     "over20": 4,
+     "over50": 0
+    },
+    "probe_errors": 0,
+    "pooler_6543_rest_after": {
+     "n": 600,
+     "p50": 8.76,
+     "p95": 11.5,
+     "p99": 14.17,
+     "max": 20.66,
+     "over20": 1,
+     "over50": 0
+    },
+    "comparison_rest_after": {
+     "n": 600,
+     "p50": 8.48,
+     "p95": 11.14,
+     "p99": 12.86,
+     "max": 18.22,
+     "over20": 0,
+     "over50": 0
+    }
+   },
+   "metrics": {
+    "scrapes": 20,
+    "gauges_max": {
+     "client_waiting_connections": 0,
+     "client_maxwait_seconds": 0,
+     "client_active_connections": 9,
+     "server_active_connections": 0,
+     "server_idle_connections": 46,
+     "server_login_connections": 0,
+     "server_used_connections": 42
+    },
+    "counter_delta": {
+     "client_wait_seconds_total": 0.001,
+     "queries_pooled_total": 10995,
+     "queries_duration_seconds_total": 1.598
+    },
+    "cpu": {
+     "overall": 1.5,
+     "max_core": 2.3,
+     "cores": {
+      "0": 1.1,
+      "1": 0.9,
+      "2": 1.4,
+      "3": 2,
+      "4": 1.7,
+      "5": 1.6,
+      "6": 1.5,
+      "7": 1.2,
+      "8": 2.1,
+      "9": 2.1,
+      "10": 1.3,
+      "11": 1.3,
+      "12": 1,
+      "13": 2.1,
+      "14": 1,
+      "15": 2.3
+     }
+    }
+   },
+   "activity": {
+    "samples": 30,
+    "auth_backends_max": 24,
+    "total_max": 55,
+    "active_max": 1,
+    "idle_in_txn_max": 0,
+    "idle_mean": 55
+   }
+  },
+  {
+   "id": "S04",
+   "variant": "plaintext",
+   "target_rate": 400,
+   "rep": 1,
+   "t_start": 1798524017809,
+   "t_end": 1798524077809,
+   "load": {
+    "procs": 4,
+    "attempts": 23996,
+    "ok": 13591,
+    "errors": {
+     "connect Unknown system error -65534 <redacted>:6543": 9899,
+     "connect ENETUNREACH <redacted>:6543": 503,
+     "timeout expired": 3
+    },
+    "errors_total": 10405,
+    "skipped_inflight_cap": 0,
+    "achieved_ok_per_s": 226.5,
+    "achieved_attempts_per_s": 400,
+    "loadgen_cpu_pct_sum": 20.8,
+    "loadgen_event_loop_lag_ms": {
+     "p99_worst_proc": 6.73,
+     "max": 11.97
+    },
+    "inflight_max_sum": 784,
+    "connect_ms_worst_proc": {
+     "p50": 60.67,
+     "p95": 3060.37,
+     "p99": 4069.9,
+     "max": 7073.633582999999
+    }
+   },
+   "probe": {
+    "pooler_6543": {
+     "n": 1200,
+     "p50": 9.87,
+     "p95": 14.61,
+     "p99": 19.23,
+     "max": 62.28,
+     "over20": 8,
+     "over50": 1
+    },
+    "comparison": {
+     "n": 1200,
+     "p50": 9.65,
+     "p95": 13.87,
+     "p99": 19.18,
+     "max": 56.56,
+     "over20": 9,
+     "over50": 1
+    },
+    "probe_errors": 0,
+    "pooler_6543_rest_after": {
+     "n": 600,
+     "p50": 8.49,
+     "p95": 11.37,
+     "p99": 13.73,
+     "max": 22.07,
+     "over20": 2,
+     "over50": 0
+    },
+    "comparison_rest_after": {
+     "n": 600,
+     "p50": 8.24,
+     "p95": 10.72,
+     "p99": 12.22,
+     "max": 16.81,
+     "over20": 0,
+     "over50": 0
+    }
+   },
+   "metrics": {
+    "scrapes": 20,
+    "gauges_max": {
+     "client_waiting_connections": 0,
+     "client_maxwait_seconds": 0,
+     "client_active_connections": 9,
+     "server_active_connections": 0,
+     "server_idle_connections": 11,
+     "server_login_connections": 0,
+     "server_used_connections": 42
+    },
+    "counter_delta": {
+     "client_wait_seconds_total": 0.002,
+     "queries_pooled_total": 8722,
+     "queries_duration_seconds_total": 1.27
+    },
+    "cpu": {
+     "overall": 1.3,
+     "max_core": 2.3,
+     "cores": {
+      "0": 0.8,
+      "1": 2.3,
+      "2": 0.6,
+      "3": 1.3,
+      "4": 1.6,
+      "5": 1,
+      "6": 1.4,
+      "7": 1.1,
+      "8": 1,
+      "9": 1.9,
+      "10": 1,
+      "11": 1.1,
+      "12": 1.1,
+      "13": 1.6,
+      "14": 1.2,
+      "15": 1.3
+     }
+    }
+   },
+   "activity": {
+    "samples": 30,
+    "auth_backends_max": 24,
+    "total_max": 55,
+    "active_max": 1,
+    "idle_in_txn_max": 0,
+    "idle_mean": 55
+   }
+  },
+  {
+   "id": "S05",
+   "variant": "plaintext",
+   "target_rate": 800,
+   "rep": 1,
+   "t_start": 1798524107946,
+   "t_end": 1798524167946,
+   "load": {
+    "procs": 8,
+    "attempts": 47992,
+    "ok": 15113,
+    "errors": {
+     "connect Unknown system error -65534 <redacted>:6543": 29207,
+     "connect ENETUNREACH <redacted>:6543": 2215,
+     "timeout expired": 1457
+    },
+    "errors_total": 32879,
+    "skipped_inflight_cap": 0,
+    "achieved_ok_per_s": 252,
+    "achieved_attempts_per_s": 800,
+    "loadgen_cpu_pct_sum": 41,
+    "loadgen_event_loop_lag_ms": {
+     "p99_worst_proc": 8.55,
+     "max": 60.92
+    },
+    "inflight_max_sum": 3648,
+    "connect_ms_worst_proc": {
+     "p50": 1050.32,
+     "p95": 5076.4,
+     "p99": 7074.05,
+     "max": 7288.111917
+    }
+   },
+   "probe": {
+    "pooler_6543": {
+     "n": 1200,
+     "p50": 9.75,
+     "p95": 15.71,
+     "p99": 23.13,
+     "max": 41.4,
+     "over20": 23,
+     "over50": 0
+    },
+    "comparison": {
+     "n": 1200,
+     "p50": 9.6,
+     "p95": 15.52,
+     "p99": 24.03,
+     "max": 91.54,
+     "over20": 20,
+     "over50": 1
+    },
+    "probe_errors": 0,
+    "pooler_6543_rest_after": {
+     "n": 600,
+     "p50": 8.79,
+     "p95": 12.08,
+     "p99": 14.23,
+     "max": 17.75,
+     "over20": 0,
+     "over50": 0
+    },
+    "comparison_rest_after": {
+     "n": 600,
+     "p50": 8.53,
+     "p95": 11.62,
+     "p99": 13.28,
+     "max": 15.79,
+     "over20": 0,
+     "over50": 0
+    }
+   },
+   "metrics": {
+    "scrapes": 20,
+    "gauges_max": {
+     "client_waiting_connections": 0,
+     "client_maxwait_seconds": 0,
+     "client_active_connections": 3,
+     "server_active_connections": 0,
+     "server_idle_connections": 35,
+     "server_login_connections": 0,
+     "server_used_connections": 41
+    },
+    "counter_delta": {
+     "client_wait_seconds_total": 0.019,
+     "queries_pooled_total": 13400,
+     "queries_duration_seconds_total": 2.14
+    },
+    "cpu": {
+     "overall": 2.3,
+     "max_core": 5.6,
+     "cores": {
+      "0": 5.6,
+      "1": 3.8,
+      "2": 1.5,
+      "3": 1.4,
+      "4": 2.5,
+      "5": 2.4,
+      "6": 2.6,
+      "7": 2.4,
+      "8": 2.1,
+      "9": 2.3,
+      "10": 3.1,
+      "11": 1.8,
+      "12": 1.2,
+      "13": 1.2,
+      "14": 0.9,
+      "15": 2.6
+     }
+    }
+   },
+   "activity": {
+    "samples": 30,
+    "auth_backends_max": 24,
+    "total_max": 55,
+    "active_max": 0,
+    "idle_in_txn_max": 0,
+    "idle_mean": 55
+   }
+  },
+  {
+   "id": "S06",
+   "variant": "tlsonly",
+   "target_rate": 200,
+   "rep": 1,
+   "t_start": 1798524198035,
+   "t_end": 1798524258035,
+   "load": {
+    "procs": 2,
+    "attempts": 11998,
+    "ok": 11064,
+    "errors": {
+     "connect Unknown system error -65534 <redacted>:6543": 934
+    },
+    "errors_total": 934,
+    "skipped_inflight_cap": 0,
+    "achieved_ok_per_s": 184.4,
+    "achieved_attempts_per_s": 200,
+    "loadgen_cpu_pct_sum": 10.4,
+    "loadgen_event_loop_lag_ms": {
+     "p99_worst_proc": 6.65,
+     "max": 41.94
+    },
+    "inflight_max_sum": 29,
+    "connect_ms_worst_proc": {
+     "p50": 83.98,
+     "p95": 125.19,
+     "p99": 146.45,
+     "max": 185.1145419999957
+    }
+   },
+   "probe": {
+    "pooler_6543": {
+     "n": 1200,
+     "p50": 23.69,
+     "p95": 49.37,
+     "p99": 58.98,
+     "max": 81.88,
+     "over20": 683,
+     "over50": 52
+    },
+    "comparison": {
+     "n": 1200,
+     "p50": 9.52,
+     "p95": 13.41,
+     "p99": 17.68,
+     "max": 25.48,
+     "over20": 5,
+     "over50": 0
+    },
+    "probe_errors": 0,
+    "pooler_6543_rest_after": {
+     "n": 600,
+     "p50": 8.89,
+     "p95": 12.09,
+     "p99": 14.24,
+     "max": 24.36,
+     "over20": 3,
+     "over50": 0
+    },
+    "comparison_rest_after": {
+     "n": 600,
+     "p50": 8.66,
+     "p95": 11.4,
+     "p99": 13.41,
+     "max": 15.11,
+     "over20": 0,
+     "over50": 0
+    }
+   },
+   "metrics": {
+    "scrapes": 20,
+    "gauges_max": {
+     "client_waiting_connections": 0,
+     "client_maxwait_seconds": 0,
+     "client_active_connections": 3,
+     "server_active_connections": 0,
+     "server_idle_connections": 35,
+     "server_login_connections": 0,
+     "server_used_connections": 48
+    },
+    "counter_delta": {
+     "client_wait_seconds_total": 0,
+     "queries_pooled_total": 4182,
+     "queries_duration_seconds_total": 2.59
+    },
+    "cpu": {
+     "overall": 2.5,
+     "max_core": 28.3,
+     "cores": {
+      "0": 0.7,
+      "1": 0.4,
+      "2": 0.4,
+      "3": 0.5,
+      "4": 0.7,
+      "5": 1.4,
+      "6": 1.1,
+      "7": 0.5,
+      "8": 0.6,
+      "9": 28.3,
+      "10": 1.1,
+      "11": 1.2,
+      "12": 0.5,
+      "13": 0.4,
+      "14": 0.3,
+      "15": 1.3
+     }
+    }
+   },
+   "activity": {
+    "samples": 30,
+    "auth_backends_max": 24,
+    "total_max": 55,
+    "active_max": 0,
+    "idle_in_txn_max": 0,
+    "idle_mean": 55
+   }
+  },
+  {
+   "id": "S07",
+   "variant": "tlsonly",
+   "target_rate": 400,
+   "rep": 1,
+   "t_start": 1798524288133,
+   "t_end": 1798524348133,
+   "load": {
+    "procs": 4,
+    "attempts": 23996,
+    "ok": 12907,
+    "errors": {
+     "connect ENETUNREACH <redacted>:6543": 768,
+     "timeout": 755,
+     "connect Unknown system error -65534 <redacted>:6543": 9563,
+     "read ECONNRESET": 3
+    },
+    "errors_total": 11089,
+    "skipped_inflight_cap": 0,
+    "achieved_ok_per_s": 215.2,
+    "achieved_attempts_per_s": 400,
+    "loadgen_cpu_pct_sum": 17.3,
+    "loadgen_event_loop_lag_ms": {
+     "p99_worst_proc": 6.67,
+     "max": 18.63
+    },
+    "inflight_max_sum": 2390,
+    "connect_ms_worst_proc": {
+     "p50": 2448.2,
+     "p95": 9507.5,
+     "p99": 11179.79,
+     "max": 12879.158249999997
+    }
+   },
+   "probe": {
+    "pooler_6543": {
+     "n": 1167,
+     "p50": 9.45,
+     "p95": 984.45,
+     "p99": 1066.5,
+     "max": 1090.82,
+     "over20": 174,
+     "over50": 153
+    },
+    "comparison": {
+     "n": 1200,
+     "p50": 10.1,
+     "p95": 14.65,
+     "p99": 18.68,
+     "max": 34.73,
+     "over20": 9,
+     "over50": 0
+    },
+    "probe_errors": 0,
+    "pooler_6543_rest_after": {
+     "n": 633,
+     "p50": 9.06,
+     "p95": 12.7,
+     "p99": 16.98,
+     "max": 785.29,
+     "over20": 6,
+     "over50": 4
+    },
+    "comparison_rest_after": {
+     "n": 600,
+     "p50": 8.77,
+     "p95": 12.1,
+     "p99": 14.78,
+     "max": 27.03,
+     "over20": 1,
+     "over50": 0
+    }
+   },
+   "metrics": {
+    "scrapes": 20,
+    "gauges_max": {
+     "client_waiting_connections": 0,
+     "client_maxwait_seconds": 0,
+     "client_active_connections": 3,
+     "server_active_connections": 0,
+     "server_idle_connections": 3,
+     "server_login_connections": 0,
+     "server_used_connections": 48
+    },
+    "counter_delta": {
+     "client_wait_seconds_total": 0.042,
+     "queries_pooled_total": 1103,
+     "queries_duration_seconds_total": 48.738
+    },
+    "cpu": {
+     "overall": 5.8,
+     "max_core": 65.7,
+     "cores": {
+      "0": 1.2,
+      "1": 0.9,
+      "2": 0.4,
+      "3": 16.3,
+      "4": 1.8,
+      "5": 0.9,
+      "6": 0.5,
+      "7": 1,
+      "8": 0.5,
+      "9": 0.4,
+      "10": 0.6,
+      "11": 1.4,
+      "12": 65.7,
+      "13": 0.4,
+      "14": 0.6,
+      "15": 0.7
+     }
+    }
+   },
+   "activity": {
+    "samples": 30,
+    "auth_backends_max": 24,
+    "total_max": 55,
+    "active_max": 0,
+    "idle_in_txn_max": 0,
+    "idle_mean": 55
+   }
+  },
+  {
+   "id": "S08",
+   "variant": "tlsonly",
+   "target_rate": 800,
+   "rep": 1,
+   "t_start": 1798524380049,
+   "t_end": 1798524440049,
+   "load": {
+    "procs": 8,
+    "attempts": 47992,
+    "ok": 15382,
+    "errors": {
+     "connect ENETUNREACH <redacted>:6543": 2478,
+     "connect Unknown system error -65534 <redacted>:6543": 27747,
+     "timeout": 2379,
+     "read ECONNRESET": 6
+    },
+    "errors_total": 32610,
+    "skipped_inflight_cap": 0,
+    "achieved_ok_per_s": 256.4,
+    "achieved_attempts_per_s": 800,
+    "loadgen_cpu_pct_sum": 30.4,
+    "loadgen_event_loop_lag_ms": {
+     "p99_worst_proc": 7.03,
+     "max": 39.68
+    },
+    "inflight_max_sum": 4428,
+    "connect_ms_worst_proc": {
+     "p50": 3328.62,
+     "p95": 9530.87,
+     "p99": 10852.5,
+     "max": 12989.5645
+    }
+   },
+   "probe": {
+    "pooler_6543": {
+     "n": 877,
+     "p50": 9.53,
+     "p95": 960.85,
+     "p99": 1079.87,
+     "max": 1411.15,
+     "over20": 170,
+     "over50": 159
+    },
+    "comparison": {
+     "n": 1200,
+     "p50": 9.85,
+     "p95": 15.71,
+     "p99": 21.67,
+     "max": 71.62,
+     "over20": 17,
+     "over50": 2
+    },
+    "probe_errors": 0,
+    "pooler_6543_rest_after": {
+     "n": 923,
+     "p50": 8.72,
+     "p95": 11.81,
+     "p99": 1084.38,
+     "max": 1609.7,
+     "over20": 20,
+     "over50": 16
+    },
+    "comparison_rest_after": {
+     "n": 600,
+     "p50": 8.52,
+     "p95": 11.95,
+     "p99": 15.74,
+     "max": 20.05,
+     "over20": 1,
+     "over50": 0
+    }
+   },
+   "metrics": {
+    "scrapes": 20,
+    "gauges_max": {
+     "client_waiting_connections": 0,
+     "client_maxwait_seconds": 0,
+     "client_active_connections": 3,
+     "server_active_connections": 0,
+     "server_idle_connections": 3,
+     "server_login_connections": 0,
+     "server_used_connections": 48
+    },
+    "counter_delta": {
+     "client_wait_seconds_total": 0,
+     "queries_pooled_total": 924,
+     "queries_duration_seconds_total": 33.397
+    },
+    "cpu": {
+     "overall": 3.5,
+     "max_core": 47.7,
+     "cores": {
+      "0": 0.2,
+      "1": 0.3,
+      "2": 0.2,
+      "3": 47.7,
+      "4": 0.6,
+      "5": 1,
+      "6": 0.4,
+      "7": 1,
+      "8": 0.8,
+      "9": 0.4,
+      "10": 0.5,
+      "11": 0.8,
+      "12": 0.1,
+      "13": 0.2,
+      "14": 0.3,
+      "15": 0.9
+     }
+    }
+   },
+   "activity": {
+    "samples": 30,
+    "auth_backends_max": 24,
+    "total_max": 55,
+    "active_max": 0,
+    "idle_in_txn_max": 0,
+    "idle_mean": 55
+   }
+  },
+  {
+   "id": "S09",
+   "variant": "tls",
+   "target_rate": 200,
+   "rep": 2,
+   "t_start": 1798524477840,
+   "t_end": 1798524537840,
+   "load": {
+    "procs": 2,
+    "attempts": 11998,
+    "ok": 10936,
+    "errors": {
+     "connect Unknown system error -65534 <redacted>:6543": 1062
+    },
+    "errors_total": 1062,
+    "skipped_inflight_cap": 0,
+    "achieved_ok_per_s": 182.2,
+    "achieved_attempts_per_s": 200,
+    "loadgen_cpu_pct_sum": 24.2,
+    "loadgen_event_loop_lag_ms": {
+     "p99_worst_proc": 7.13,
+     "max": 24.82
+    },
+    "inflight_max_sum": 104,
+    "connect_ms_worst_proc": {
+     "p50": 271.86,
+     "p95": 351.45,
+     "p99": 382.86,
+     "max": 1093.3454159999965
+    }
+   },
+   "probe": {
+    "pooler_6543": {
+     "n": 1200,
+     "p50": 47.01,
+     "p95": 97.36,
+     "p99": 111.73,
+     "max": 121.66,
+     "over20": 912,
+     "over50": 557
+    },
+    "comparison": {
+     "n": 1200,
+     "p50": 10.02,
+     "p95": 14.42,
+     "p99": 18.03,
+     "max": 30.97,
+     "over20": 6,
+     "over50": 0
+    },
+    "probe_errors": 0,
+    "pooler_6543_rest_after": {
+     "n": 600,
+     "p50": 8.8,
+     "p95": 11.85,
+     "p99": 13.83,
+     "max": 36.94,
+     "over20": 1,
+     "over50": 0
+    },
+    "comparison_rest_after": {
+     "n": 600,
+     "p50": 8.51,
+     "p95": 10.82,
+     "p99": 12.38,
+     "max": 22.04,
+     "over20": 1,
+     "over50": 0
+    }
+   },
+   "metrics": {
+    "scrapes": 20,
+    "gauges_max": {
+     "client_waiting_connections": 0,
+     "client_maxwait_seconds": 0,
+     "client_active_connections": 16,
+     "server_active_connections": 0,
+     "server_idle_connections": 45,
+     "server_login_connections": 0,
+     "server_used_connections": 48
+    },
+    "counter_delta": {
+     "client_wait_seconds_total": 0.39,
+     "queries_pooled_total": 11348,
+     "queries_duration_seconds_total": 307.329
+    },
+    "cpu": {
+     "overall": 6.5,
+     "max_core": 48.4,
+     "cores": {
+      "0": 12.8,
+      "1": 1,
+      "2": 1,
+      "3": 23.6,
+      "4": 2.5,
+      "5": 1.7,
+      "6": 1.7,
+      "7": 1.5,
+      "8": 48.4,
+      "9": 1.5,
+      "10": 2.6,
+      "11": 1.4,
+      "12": 1.1,
+      "13": 1.2,
+      "14": 0.8,
+      "15": 1.9
+     }
+    }
+   },
+   "activity": {
+    "samples": 30,
+    "auth_backends_max": 24,
+    "total_max": 55,
+    "active_max": 1,
+    "idle_in_txn_max": 0,
+    "idle_mean": 49.5
+   }
+  },
+  {
+   "id": "S10",
+   "variant": "reuse",
+   "target_rate": 200,
+   "rep": 1,
+   "t_start": 1798524570895,
+   "t_end": 1798524630895,
+   "load": {
+    "procs": 2,
+    "attempts": 12000,
+    "ok": 12000,
+    "errors": {},
+    "errors_total": 0,
+    "skipped_inflight_cap": 0,
+    "achieved_ok_per_s": 200,
+    "achieved_attempts_per_s": 200,
+    "loadgen_cpu_pct_sum": 1.2,
+    "loadgen_event_loop_lag_ms": {
+     "p99_worst_proc": 6.64,
+     "max": 7.4
+    },
+    "inflight_max_sum": 0,
+    "connect_ms_worst_proc": {
+     "p50": 8.89,
+     "p95": 11.74,
+     "p99": 14.24,
+     "max": 253.28537499999948
+    }
+   },
+   "probe": {
+    "pooler_6543": {
+     "n": 1200,
+     "p50": 8.53,
+     "p95": 11.46,
+     "p99": 13.54,
+     "max": 17.9,
+     "over20": 0,
+     "over50": 0
+    },
+    "comparison": {
+     "n": 1200,
+     "p50": 8.22,
+     "p95": 11.01,
+     "p99": 12.73,
+     "max": 15.39,
+     "over20": 0,
+     "over50": 0
+    },
+    "probe_errors": 0,
+    "pooler_6543_rest_after": {
+     "n": 600,
+     "p50": 8.77,
+     "p95": 11.81,
+     "p99": 14.08,
+     "max": 16.89,
+     "over20": 0,
+     "over50": 0
+    },
+    "comparison_rest_after": {
+     "n": 600,
+     "p50": 8.47,
+     "p95": 11.37,
+     "p99": 13.96,
+     "max": 16.99,
+     "over20": 0,
+     "over50": 0
+    }
+   },
+   "metrics": {
+    "scrapes": 20,
+    "gauges_max": {
+     "client_waiting_connections": 0,
+     "client_maxwait_seconds": 0,
+     "client_active_connections": 43,
+     "server_active_connections": 0,
+     "server_idle_connections": 45,
+     "server_login_connections": 0,
+     "server_used_connections": 42
+    },
+    "counter_delta": {
+     "client_wait_seconds_total": 0,
+     "queries_pooled_total": 6236,
+     "queries_duration_seconds_total": 17.641
+    },
+    "cpu": {
+     "overall": 0.8,
+     "max_core": 5.2,
+     "cores": {
+      "0": 0.2,
+      "1": 0.1,
+      "2": 0.1,
+      "3": 0.2,
+      "4": 1.2,
+      "5": 0.4,
+      "6": 5.2,
+      "7": 0.5,
+      "8": 1.7,
+      "9": 0.3,
+      "10": 0.7,
+      "11": 0.7,
+      "12": 0.2,
+      "13": 0.1,
+      "14": 0.1,
+      "15": 0.3
+     }
+    }
+   },
+   "activity": {
+    "samples": 30,
+    "auth_backends_max": 21,
+    "total_max": 49,
+    "active_max": 0,
+    "idle_in_txn_max": 0,
+    "idle_mean": 49
+   }
+  }
+ ]
+}
