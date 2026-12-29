@@ -7706,6 +7706,22 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   `SUPABASE_ACCESS_TOKEN`, `PVLAB_ORG_TEAM`, `AUTHENTIK_URL`,
   `AUTHENTIK_TOKEN`, the fixture OIDC client env, `HOSTED_STATE` outside the
   repo); `lib/signin.ts` drives one sign-in plus REST, forge, hook and refresh.
+  `lib/merge.ts run|hook` drives Run 9 (needs `PUB` and `PWFILE` as well).
+- Run 9 (2026-12-30, hosted Team, Auth v2.201.0): folding an SSO user into an
+  older password user with SQL. Moving the `sso:<id>` identity row's
+  `user_id` is enough: the next SAML sign-in opens the older user (identity
+  found by provider and NameID, then `FindUserByID`). Setting `is_sso_user =
+  true` on it hides it from every email lookup: password grant
+  `invalid_credentials`, `PUT /user` password `user_sso_managed`, and a magic
+  link for the same email created a NEW password user (the duplicate again).
+  A Before User Created hook refusing non-`sso:` sign-ups on a domain in
+  `auth.sso_domains` blocked magic link, OTP and `/signup` and still admitted
+  first-time SSO users. Leaving the flag false and the email identity in place
+  gives one user with SAML plus password and magic link. Deleting sessions
+  kills refresh and Auth `/user` (403 `session_not_found`); issued access
+  tokens still pass REST as the old id until `exp`. Management API SQL runs as
+  `postgres`, which holds full DML on `auth.users`, `identities`, `sessions`,
+  `refresh_tokens`.
 
 ## experiments/pooler-login-burst - key facts (2026-12-29, Team org, 4XL, ap-southeast-1, image 17.12.0.012, PgBouncer 1.26.2; macOS load generator in Singapore; full run 1 cut off at S28, control run complete)
 

@@ -665,3 +665,109 @@ before and after. IdP app, provider and `pvlab-sso-dave` deleted (204, search
   types that allow or require SSO), carded.
 - Whether a full dashboard visit by an existing member re-applies the
   auto-join role; Enterprise-only behaviours (no Enterprise org in the lab).
+
+## Run 9 - MG: fold an SSO user into an older password user by direct auth-table writes, hosted, 2026-12-30
+
+Arm: one throwaway project in the Team lab org (Micro, ap-southeast-1,
+`ss-sso-*`, Auth `v2.201.0`), created by `lib/hosted.ts up` and deleted by
+`down` in the same sitting. Same IdP (authentik), users and
+attribute mapping as Runs 6-7; driver `lib/merge.ts` (`run` for MG0-MG3,
+`hook` for MG4). n=1 per cell.
+Logs (local only): `~/.local/state/agent-work/sso-428/run9/`.
+
+Question: with one SAML provider per tenant, a person who had a password
+account before their tenant's SSO was set up ends up with two `auth.users`
+rows for one email (no linking for SSO accounts, per the identity-linking
+docs). Can the app fold the SSO user into the older user with SQL in one
+transaction, and what follows from each step?
+
+Prior art cited, not re-run: identity-transfer IT01d (a direct
+`auth.identities` rewrite is followed by Auth on the next sign-in, the user
+row untouched); AGENTS.md `users_email_partial_key` fact; AU06 (2026-12-28:
+hook input names the provider, hook runs only on create); sso-authentik Run 6
+SA7b (ban/delete: refresh refused, pre-issued token still accepted at REST);
+supabase/auth source at `7912aac` (`models/linking.go`
+`DetermineAccountLinking`: an existing identity is found by provider and
+NameID, then `FindUserByID(identity.user_id)`; `FindUserByEmailAndAudience`
+filters `is_sso_user = false`; `is_sso_user` also gates `PUT /user`
+password/email/phone, one-time-token verify and passkey registration).
+
+### MG0 - setup and inventory
+
+| read | result |
+|---|---|
+| role of Management API SQL | `postgres` (current and session user) |
+| `postgres` grants | `SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER` on `auth.users`, `auth.identities`, `auth.sessions`, `auth.refresh_tokens` |
+| FKs to `auth.users` | `identities`, `mfa_factors`, `mfa_recovery_code_sets`, `oauth_authorizations`, `oauth_consents`, `one_time_tokens`, `sessions`, `webauthn_challenges`, `webauthn_credentials` (all on delete cascade); `scim_users` (set null) |
+| user-id columns with no FK (auth, storage) | `auth.flow_state.user_id`, `auth.refresh_tokens.user_id` (varchar), `storage.buckets.owner`/`owner_id`, `storage.objects.owner`/`owner_id`, `storage.s3_multipart_uploads.owner_id`, `storage.s3_multipart_uploads_parts.owner_id` |
+| `users_email_partial_key` | `UNIQUE (email) WHERE (is_sso_user = false)` |
+| alice, bob before | each: password user (admin API, `email_confirm`; identity `email`; `is_sso_user` false) + SSO user from a first SAML sign-in (identity `sso:<id>`, `is_sso_user` true); one session each |
+
+### MG1-MG3 - two merges, then the same checks
+
+Merge A (alice), one transaction: identity `sso:<id>` `user_id` -> password
+user; delete the password user's `email` identity; `is_sso_user = true` and
+`raw_app_meta_data.provider = sso:<id>` on it; `banned_until = now() + 100
+years` on the SSO user; delete both users' `auth.sessions`. Merge B (bob):
+the identity move, the ban and the session delete only (email identity kept,
+flag left false). Both committed.
+
+| check | A (flag set, email identity deleted) | B (email identity kept, flag false) |
+|---|---|---|
+| old SSO access token, `GET /auth/v1/user` | 403 `session_not_found` | 403 `session_not_found` |
+| old SSO access token, REST RPC `auth.uid()` | 200, the OLD SSO user id | 200, the old SSO user id |
+| old password access token, REST | 200, password user id | 200 |
+| old refresh tokens (both) | 400 `refresh_token_not_found` | same |
+| next SAML sign-in | session for the password user (sub = its id); `app_metadata` provider `sso:<id>`, providers recomputed to `[sso:<id>]` (they stayed `[email]` until this sign-in) | session for the password user; provider stays `email`, providers `[email, sso:<id>]` |
+| `GET /user` with that session | identities `[sso:<id>]` | `[email, sso:<id>]` |
+| password grant, old password | 400 `invalid_credentials` (hash still stored) | 200 |
+| `PUT /user {password}` from the SSO session | 422 `user_sso_managed` | 200 |
+| admin `generate_link magiclink` for the email | 200, type `signup`: a NEW user (`is_sso_user` false, identity `email`); `/verify` of that link gave a session for the new user | 200, type `magiclink`, the merged user; `/verify` session for it |
+| admin `generate_link recovery` | 200, resolved to the new duplicate user | the merged user |
+| admin create user, same email | 422 `email_exists` (the duplicate from the magic link held the email by then; so this row does not show the email was free, the magic-link row does) | 422 `email_exists` |
+| delete the banned SSO user (admin) | 200; next SAML sign-in still the password user | same |
+
+So the identity row decides which user a SAML sign-in opens: moving it is
+enough, and Auth then treats that user as the SSO account. Setting
+`is_sso_user` turns the email paths away from the merged user: password
+sign-in fails, and a magic link or OTP sign-up for the same email creates a
+new password user, which is the duplicate the merge set out to remove.
+Deleting sessions ends refresh, but access tokens already issued keep
+working at REST (and anything else that only checks the JWT) until `exp`
+(`jwt_exp` 3600 on this project, Run 6); only Auth's own endpoints check the
+session.
+
+### MG4 - a Before User Created hook against the duplicate
+
+Hook (Postgres function): refuse when the email's domain is in
+`auth.sso_domains` and `app_metadata.provider` does not start with `sso:`.
+The magic-link duplicate from MG3 deleted first.
+
+| call | result | hook input provider |
+|---|---|---|
+| admin `generate_link magiclink`, alice@ (SSO domain) | 403 with the hook's message | `email` |
+| `POST /otp` `create_user: true`, alice@ | 403, same | `email` |
+| `POST /signup` zed@ (SSO domain) | 403, same | `email` |
+| control: admin `generate_link signup`, other domain | 200, user created | `email` (allowed) |
+| control: first SAML sign-in carol@ | session, new SSO user | `sso:<id>` (allowed) |
+| merged alice SAML sign-in | session for the merged (former password) user | not called |
+
+The hook stops the email-path duplicate without blocking first-time SSO
+users. It does not run for `POST /auth/v1/admin/users` (source: no hook call
+in `admin.go` at `7912aac`; not exercised with the hook on).
+
+### Not covered
+
+- `banned_until = 'infinity'` (used a 100-year interval); MFA factors or
+  passkeys on the password user before a merge (whether an SSO session then
+  meets an AAL2 requirement); Storage objects or app tables owned by the SSO
+  user id; PKCE flows in flight at merge time (`flow_state.user_id`); SCIM.
+- Enterprise plan (no Enterprise org in the lab); local CLI stack (SAML off
+  there, AU06 note).
+- Access-token acceptance near `exp`.
+
+### Teardown
+
+`lib/hosted.ts down`: project DELETE 200, `ss-`/`au-` project list empty 20 s
+later; IdP app and provider `pvlab-sso-hosted-saml` deleted (204); OIDC
+redirect for the hosted callback removed (200).
