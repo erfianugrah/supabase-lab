@@ -1,0 +1,1 @@
+{"name":"rl-api","active":true,"conditionGroup":[{"conditions":[{"type":"path","op":"pre","value":"/api"}]}],"action":{"mitigate":{"action":"rate_limit","rateLimit":{"algo":"fixed_window","window":60,"limit":20,"keys":["ip"],"action":"deny"}}}}

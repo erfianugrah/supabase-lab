@@ -1,0 +1,4 @@
+{
+  "functions": { "api/*.js": { "regions": ["sin1"], "maxDuration": 60 } },
+  "rewrites": [{ "source": "/", "destination": "/api/page" }]
+}

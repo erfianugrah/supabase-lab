@@ -7766,3 +7766,35 @@ Local-rung battery over 6 probe modules: X03 (one API claim, ~150 lines, live pa
   2-3 ms of each other; the dedicated probe p50 rose with login rate (12.8,
   17.2, 29.8 ms) while shared stayed flat. Why the shared pooler logs in faster
   is not measured.
+
+## experiments/private-load-vercel-app - key facts (2026-12-30, Team org, two Micro projects, ap-southeast-1, Postgres 17.12; Vercel Hobby, Node.js functions in sin1; details RUNLOG.md)
+
+- **Empty allow lists close the shared pooler, not the HTTPS APIs** (A2): REST,
+  Auth and Storage stayed at 200 from a Vercel function and from a laptop while
+  6543 and 5432 refused both with `EADDRNOTALLOWED`. Direct 5432 not exercised
+  (no IPv6 locally); medium-serverless MS03 saw it time out under a restriction.
+- **Allow-listing one Vercel egress address fails under concurrency** (A3): 25
+  concurrent calls came from 20 and then 23 addresses, 0 and 1 connected; a
+  redeploy changed the address. Static IPs and Secure Compute not run.
+- **Behind a server-side app Supabase sees the app's address** (A5), so
+  office-IP rules belong on the app's front door. The project host asks for no
+  client certificate on TLS 1.2 or 1.3 (A4).
+- **Rejected with no recorded statement**: no key, malformed key, expired or
+  garbage token, unknown table (B2, n=50 each). A valid publishable key with no
+  user token returned `[]` and still cost two statements per request.
+- **An external issuer can send `role: service_role` and bypass RLS** (B7c,
+  n=2, 5 of 5 rows). A policy that omits an `iss` check accepts any `iss`
+  signed by the registered key (B7b).
+- **`set_config('request.jwt.claims', ..., false)` over the transaction pooler
+  leaked rows into 25 of 200 later transactions** (20 concurrent clients, 2
+  tainted backends); transaction-local claims leaked 0 of 200 (B5).
+- **A vanity subdomain does not hide the ref**: token `iss`, OpenAPI `host`,
+  `sb-project-ref` header, legacy anon key (B6).
+- **Key removal is not instant**: deleted publishable key last accepted at 6.9 s
+  REST, 10.0 s Auth, 11.0 s Storage; disabled legacy keys at 49.8, 59.1 and
+  58.0 s (B4, n=1).
+- **Vercel's firewall held an IP list and a 20-per-minute limit on Hobby** (A6):
+  an unlisted address got 403 one second after publishing (one of the next six
+  requests still passed), requests 21-26 of 26 were refused, and a forged
+  `x-forwarded-for` did not help. Publishing needs a person's approval in the
+  CLI. PrivateLink was not re-run.
